@@ -59,6 +59,9 @@ pub fn run() {
                 size_to_screen(&win, !background::started_hidden());
             }
             watch::watch_drives(app.handle().clone());
+            // Off the main thread: a few file deletes must not delay the first window.
+            #[cfg(windows)]
+            std::thread::spawn(search::helper::remove_old_user_files);
             Ok(())
         })
         .on_window_event(|win, event| {

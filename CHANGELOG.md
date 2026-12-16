@@ -17,6 +17,8 @@ Entries for 0.4.0 and older keep their original wording.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
 
 ### Security
+- Instant search: the helper that runs with admin rights now keeps all its files in its own folder under Program Files, which only admins can change, and starts Windows programs by their full path. Select **update** in the search footer once to install the new helper. (GHSA-6jqv-78f7-82xm, GHSA-5fm5-98wr-r5h6)
+- Uninstalling the app now also turns instant search off and removes its helper. If that step is skipped, the helper removes itself at the next sign-in. (GHSA-3qjq-ww99-vvj7)
 - Updated the JSON library (serde_json 1.0.157) for three published advisories: RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. Also updated crates whose versions were withdrawn (serde, pin-project-lite, sha2).
 ## [0.4.0] - 2026-12-16: faster start
 
