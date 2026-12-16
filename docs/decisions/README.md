@@ -1,0 +1,41 @@
+# Decision records
+
+One file for each decision with long effects. Read only the file you need.
+
+## Add a decision
+
+1. Copy the template below into `NNNN-short-title.md`. Use the next number.
+2. Write the options with their pros and cons. Then write the decision and its effects.
+3. Add the file to the list below in the same pull request.
+4. Do not change an accepted decision. To change it, add a new record that replaces it.
+
+## Template
+
+```markdown
+# NNNN. Title
+
+Status: proposed | accepted | replaced by NNNN
+Date: YYYY-MM-DD
+
+## Context
+What problem, and what limits apply.
+
+## Options
+### A. …
+- Pros: …
+- Cons: …
+
+## Decision
+What we chose and why.
+
+## Effects
+What changes, what to watch, what becomes harder.
+```
+
+## List
+
+| No. | Decision | Status |
+|---|---|---|
+| [0001](0001-record-decisions.md) | Record decisions in this folder | accepted |
+| [0002](0002-docs-and-writing-style.md) | Doc structure and writing style | accepted |
+| [0003](0003-earlier-product-decisions.md) | Earlier product decisions (before 2026-12-16) | accepted |

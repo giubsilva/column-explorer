@@ -1,45 +1,21 @@
-# Column Explorer: changes, updates and versions
+# Changelog
 
-The newest version is at the top. Installers are kept in `installer\`.
-A fresh build lands in `src-tauri\target\release\bundle\nsis\`.
+All changes that users can see, newest version first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [semantic versioning](https://semver.org).
 
-The copy in this folder on the PC is the source of truth. A copy kept in the cloud
-or in a chat can be older than this one, so always merge an update into these files,
-never extract it over them (that nearly happened with the tabs and terminals update).
+To find one version, search for `^## `. Do not read the whole file.
+Planned work is in [ROADMAP.md](ROADMAP.md). Reasons for decisions are in [docs/decisions/](docs/decisions/).
+Entries for 0.4.0 and older keep their original wording.
 
-How to log a change: add a line under **Unreleased** as you work. When an installer
-is built, rename **Unreleased** to the version number and date, and start a new
-**Unreleased** above it. Bump the version in all three files at once: `package.json`,
-`src-tauri\Cargo.toml` and `src-tauri\tauri.conf.json`.
+## [Unreleased]
 
----
+### Added
+- Project files for contributors: CONTRIBUTING, Code of Conduct, security policy, issue and pull request forms, architecture notes, glossary and decision records.
 
-## Planned
-See [ROADMAP.md](ROADMAP.md): the move to GitHub, feedback and issues, automatic
-update notices, user feedback to fix, and the text editor tab.
-
-## Decisions and known limits
-- **No automatic syncing between a terminal and the folder pane.** This was left out
-  on purpose, so moving around in one never changes the other by accident. Use
-  **Show folder** and **cd here** in the terminal header instead.
-- **"cd here" doesn't work in WSL Linux terminals** yet, because the app can't tell
-  when a command is running there.
-- **Restored terminals** reopen the shell in its last folder, but programs that were
-  running in them (dev servers, etc.) aren't restarted.
-- **No web browser tab.** It was considered and left out. Only the WebView2 (Edge)
-  engine could be embedded, at about 100 MB per tab, and with limits on drawing
-  menus over it.
-- **Ctrl+C doesn't stop `uvicorn --reload`** and some other dev servers on Windows.
-  This is a known Windows issue with how those programs handle Ctrl+C. Use the
-  terminal's **Stop** button.
-- **A normal start takes about 0.7 s at best,** because Windows has to start the
-  WebView2 engine. "Keep ready in the background" avoids this (about 0.03 s).
-
-## Unreleased
-- Project moved to git. Added ROADMAP.md. Installers and zips are left out of the
-  repository and will go on GitHub Releases.
-
-## 0.4.0 (2026-12-16): faster start
+### Changed
+- The source code is now public on GitHub under the MIT licence. Installers will be published on GitHub Releases.
+- The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
+## [0.4.0] - 2026-12-16: faster start
 
 Installer: `installer\Column Explorer_0.4.0_x64-setup.exe` (also in `src-tauri\target\release\bundle\nsis\`)
 
@@ -95,7 +71,7 @@ other runs, so a first start after a reboot is slower in both versions.
   and opening from the background. I haven't clicked through the tray icon or the
   Settings panel by hand yet.
 
-## 0.3.1 (2026-12-16): tabs and terminals
+## [0.3.1] - 2026-12-16: tabs and terminals
 
 Installer: `installer\Column Explorer_0.3.1_x64-setup.exe` (also in `src-tauri\target\release\bundle\nsis\`)
 
@@ -144,7 +120,7 @@ Installer: `installer\Column Explorer_0.3.1_x64-setup.exe` (also in `src-tauri\t
 
 ---
 
-## 0.3.0 (2026-12-15)
+## [0.3.0] - 2026-12-15
 - Folder watching: open folders and the sidebar drives update by themselves.
 - Drive used-space bars. Rename a drive from the sidebar.
 - Each folder remembers its own sort order.
@@ -153,14 +129,14 @@ Installer: `installer\Column Explorer_0.3.1_x64-setup.exe` (also in `src-tauri\t
 - The window opens centred at 60% of the screen. Large folders draw only visible rows.
 - New app icon.
 
-## 0.2.2 (2026-11-30)
+## [0.2.2] - 2026-11-30
 - Fixes after 0.2.1 (details not recorded).
 
-## 0.2.1 (2026-11-30)
+## [0.2.1] - 2026-11-30
 - Fixes after 0.2.0 (details not recorded).
 
-## 0.2.0 (2026-11-30)
+## [0.2.0] - 2026-11-30
 - Second release (details not recorded).
 
-## 0.1.0 (2026-11-29)
+## [0.1.0] - 2026-11-29
 - First release: column view file explorer built with Tauri.

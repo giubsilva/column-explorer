@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea for something new or better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for the idea. You can write in any language.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: 'Describe the task, not the solution. Example: "I want to know which network drive is which."'
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?
+      description: How often do you need it? What do you do now instead?
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea for a solution (optional)
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or sketch (optional)
