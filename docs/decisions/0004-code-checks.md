@@ -38,6 +38,7 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
 - Dependencies: `cargo-deny` checks licences, known security holes and sources.
   `npm audit` and GitHub's dependency review check npm packages. Dependabot proposes updates each week.
 - GitHub Actions are pinned to a full commit, so a changed tag cannot change the CI.
+- cargo-deny is installed as a prebuilt binary. The Docker-based action failed on Docker Hub rate limits.
 - CI runs on Windows, because the app is for Windows only.
 
 ## Effects
