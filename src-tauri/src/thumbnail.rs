@@ -7,8 +7,8 @@ use base64::Engine;
 /// Encode top-down BGRA pixels as a PNG data URL.
 fn bgra_to_png_data_url(width: u32, height: u32, mut px: Vec<u8>) -> Result<String, String> {
     // Many thumbnails leave alpha at 0 even though they are opaque.
-    let all_clear = px.chunks_exact(4).all(|p| p[3] == 0);
-    for p in px.chunks_exact_mut(4) {
+    let all_clear = px.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+    for p in px.as_chunks_mut::<4>().0 {
         p.swap(0, 2);
         if all_clear {
             p[3] = 255;
