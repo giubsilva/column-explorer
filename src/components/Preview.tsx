@@ -148,7 +148,11 @@ function FilePreview({
           <>
             <dt>Sync</dt>
             <dd>
-              {entry.sync === "cloud" ? "Online-only" : entry.sync === "pinned" ? "Always on this device" : "On this device"}
+              {entry.sync === "cloud"
+                ? "Online-only"
+                : entry.sync === "pinned"
+                  ? "Always on this device"
+                  : "On this device"}
             </dd>
           </>
         )}
@@ -165,7 +169,11 @@ function FilePreview({
           Open with…
         </button>
         {onSeeAll && mediaCount > 1 && (kind === "image" || kind === "video") && (
-          <button className="preview-open secondary" onClick={onSeeAll} title="Show every photo and video in this folder (Ctrl+G)">
+          <button
+            className="preview-open secondary"
+            onClick={onSeeAll}
+            title="Show every photo and video in this folder (Ctrl+G)"
+          >
             <Grid3x3 size={13} /> See all ({mediaCount})
           </button>
         )}

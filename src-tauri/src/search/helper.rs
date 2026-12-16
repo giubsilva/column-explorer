@@ -51,8 +51,16 @@ fn request(req: &Value) -> Result<Value, String> {
 
 /// Name search on one drive. Fails if the helper isn't running or that drive isn't ready,
 /// so the caller can fall back to walking.
-pub fn query(q: &Query, scope: Option<&str>, letter: char, hidden: bool, limit: usize) -> Result<(Vec<Hit>, usize), String> {
-    let v = request(&json!({ "op": "search", "q": q.phrase, "only": q.only.as_str(), "exts": q.exts, "scope": scope, "drive": letter.to_string(), "hidden": hidden, "limit": limit }))?;
+pub fn query(
+    q: &Query,
+    scope: Option<&str>,
+    letter: char,
+    hidden: bool,
+    limit: usize,
+) -> Result<(Vec<Hit>, usize), String> {
+    let v = request(
+        &json!({ "op": "search", "q": q.phrase, "only": q.only.as_str(), "exts": q.exts, "scope": scope, "drive": letter.to_string(), "hidden": hidden, "limit": limit }),
+    )?;
     let hits: Vec<Hit> = serde_json::from_value(v["hits"].clone()).map_err(|e| e.to_string())?;
     Ok((hits, v["total"].as_u64().unwrap_or(0) as usize))
 }
@@ -60,7 +68,10 @@ pub fn query(q: &Query, scope: Option<&str>, letter: char, hidden: bool, limit: 
 fn task_exists() -> bool {
     let mut cmd = std::process::Command::new("schtasks");
     cmd.args(["/Query", "/TN", TASK]);
-    crate::fs_ops::quiet(&mut cmd).output().map(|o| o.status.success()).unwrap_or(false)
+    crate::fs_ops::quiet(&mut cmd)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
 }
 
 pub fn status() -> InstantStatus {
@@ -94,7 +105,13 @@ fn user_sid() -> Result<String, String> {
     cmd.args(["/user", "/fo", "csv", "/nh"]);
     let out = crate::fs_ops::quiet(&mut cmd).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let sid = text.trim().rsplit(',').next().unwrap_or("").trim_matches('"').to_string();
+    let sid = text
+        .trim()
+        .rsplit(',')
+        .next()
+        .unwrap_or("")
+        .trim_matches('"')
+        .to_string();
     if sid.starts_with("S-1-") && sid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         Ok(sid)
     } else {
@@ -110,7 +127,11 @@ fn run_elevated(args: &str) -> Result<(), String> {
     use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let (verb, file, params) = (HSTRING::from("runas"), HSTRING::from(exe.as_os_str()), HSTRING::from(args));
+    let (verb, file, params) = (
+        HSTRING::from("runas"),
+        HSTRING::from(exe.as_os_str()),
+        HSTRING::from(args),
+    );
     let mut info = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,
@@ -120,7 +141,8 @@ fn run_elevated(args: &str) -> Result<(), String> {
         nShow: SW_HIDE.0,
         ..Default::default()
     };
-    unsafe { ShellExecuteExW(&mut info) }.map_err(|_| "Instant search wasn't turned on (the admin prompt was declined).".to_string())?;
+    unsafe { ShellExecuteExW(&mut info) }
+        .map_err(|_| "Instant search wasn't turned on (the admin prompt was declined).".to_string())?;
     if info.hProcess.is_invalid() {
         return Ok(());
     }
@@ -158,7 +180,9 @@ pub fn disable() -> Result<(), String> {
 // ---------------------------------------------------------------- install (runs elevated)
 
 fn helper_dir() -> PathBuf {
-    let pf = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).unwrap_or_else(|| r"C:\Program Files".into());
+    let pf = std::env::var_os("ProgramW6432")
+        .or_else(|| std::env::var_os("ProgramFiles"))
+        .unwrap_or_else(|| r"C:\Program Files".into());
     PathBuf::from(pf).join("Column Explorer").join("Search helper")
 }
 
@@ -172,7 +196,9 @@ pub fn write_install_error(e: &str) {
 }
 
 fn read_install_error() -> Option<String> {
-    std::fs::read_to_string(error_file()).ok().filter(|s| !s.trim().is_empty())
+    std::fs::read_to_string(error_file())
+        .ok()
+        .filter(|s| !s.trim().is_empty())
 }
 
 fn schtasks(args: &[&str]) -> Result<(), String> {
@@ -182,7 +208,10 @@ fn schtasks(args: &[&str]) -> Result<(), String> {
 }
 
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Copy this exe somewhere only admins can change (so the admin task can't be hijacked),
@@ -278,10 +307,12 @@ fn save(letter: char, index: &Index) {
     let path = index_file(letter);
     let _ = std::fs::create_dir_all(path.parent().unwrap());
     let tmp = path.with_extension("tmp");
-    let ok = std::fs::File::create(&tmp).map(std::io::BufWriter::new).and_then(|mut w| {
-        index.save(&mut w)?;
-        w.flush()
-    });
+    let ok = std::fs::File::create(&tmp)
+        .map(std::io::BufWriter::new)
+        .and_then(|mut w| {
+            index.save(&mut w)?;
+            w.flush()
+        });
     if ok.is_ok() {
         let _ = std::fs::rename(&tmp, &path);
     }
@@ -298,9 +329,18 @@ fn save_all() {
 }
 
 fn set_background(on: bool) {
-    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END};
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END,
+    };
     unsafe {
-        let _ = SetThreadPriority(GetCurrentThread(), if on { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END });
+        let _ = SetThreadPriority(
+            GetCurrentThread(),
+            if on {
+                THREAD_MODE_BACKGROUND_BEGIN
+            } else {
+                THREAD_MODE_BACKGROUND_END
+            },
+        );
     }
 }
 
@@ -360,7 +400,12 @@ fn follow(drive: Arc<Drive>) {
                         i.apply_changes(n, &buf[..got.clamp(8, buf.len())]);
                     }
                     std::thread::sleep(Duration::from_secs(1));
-                    let caught = drive.index.write().unwrap().as_mut().map(|i| i.catch_up(&vol, &mut buf));
+                    let caught = drive
+                        .index
+                        .write()
+                        .unwrap()
+                        .as_mut()
+                        .map(|i| i.catch_up(&vol, &mut buf));
                     if let Some(Err(_)) = caught {
                         break;
                     }
@@ -388,7 +433,12 @@ fn watch_drives() {
                 let known = drives.iter().position(|d| d.letter == letter);
                 let restart = known.is_some_and(|i| drives[i].state.lock().unwrap().as_str() == "offline");
                 if known.is_none() || restart {
-                    let d = Arc::new(Drive { letter, state: Mutex::new("building".into()), index: RwLock::new(None), dirty: AtomicBool::new(false) });
+                    let d = Arc::new(Drive {
+                        letter,
+                        state: Mutex::new("building".into()),
+                        index: RwLock::new(None),
+                        dirty: AtomicBool::new(false),
+                    });
                     match known {
                         Some(i) => drives[i] = d.clone(),
                         None => drives.push(d.clone()),
@@ -417,16 +467,33 @@ fn answer(req: &Value) -> Value {
             json!({ "version": VERSION, "drives": drives })
         }
         Some("search") => {
-            let exts: Vec<String> = req["exts"].as_array().map(|a| a.iter().filter_map(|e| e.as_str().map(String::from)).collect()).unwrap_or_default();
-            let q = Query::new(req["q"].as_str().unwrap_or("")).with_only(Only::parse(req["only"].as_str().unwrap_or("all"))).with_exts(exts);
+            let exts: Vec<String> = req["exts"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|e| e.as_str().map(String::from)).collect())
+                .unwrap_or_default();
+            let q = Query::new(req["q"].as_str().unwrap_or(""))
+                .with_only(Only::parse(req["only"].as_str().unwrap_or("all")))
+                .with_exts(exts);
             let scope = req["scope"].as_str().map(str::to_lowercase);
             let hidden = req["hidden"].as_bool().unwrap_or(false);
             let limit = req["limit"].as_u64().unwrap_or(500).min(5000) as usize;
-            let letter = req["drive"].as_str().and_then(|s| s.chars().next()).map(|c| c.to_ascii_uppercase());
-            let drive = DRIVES.lock().unwrap().iter().find(|d| Some(d.letter) == letter).cloned();
-            let Some(drive) = drive else { return json!({ "error": "That drive isn't indexed." }) };
+            let letter = req["drive"]
+                .as_str()
+                .and_then(|s| s.chars().next())
+                .map(|c| c.to_ascii_uppercase());
+            let drive = DRIVES
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|d| Some(d.letter) == letter)
+                .cloned();
+            let Some(drive) = drive else {
+                return json!({ "error": "That drive isn't indexed." });
+            };
             let guard = drive.index.read().unwrap();
-            let Some(idx) = guard.as_ref() else { return json!({ "error": "That drive is still being indexed." }) };
+            let Some(idx) = guard.as_ref() else {
+                return json!({ "error": "That drive is still being indexed." });
+            };
             let (mut hits, total) = idx.index.search(&q, scope.as_deref(), hidden, limit, &|| false);
             sort_hits(&mut hits);
             json!({ "hits": hits, "total": total })
@@ -443,16 +510,40 @@ fn answer(req: &Value) -> Value {
 /// app, which runs without admin rights, can still write to it.
 fn create_pipe(sid: &str, first: bool) -> Result<windows::Win32::Foundation::HANDLE, String> {
     use windows::core::HSTRING;
-    use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
+    use windows::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    };
     use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
     use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX};
-    use windows::Win32::System::Pipes::{CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT};
+    use windows::Win32::System::Pipes::{
+        CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
+    };
     let sddl = HSTRING::from(format!("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;{sid})S:(ML;;NW;;;ME)"));
     let mut sd = PSECURITY_DESCRIPTOR::default();
-    unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut sd, None) }.map_err(|e| e.message())?;
-    let sa = SECURITY_ATTRIBUTES { nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: sd.0, bInheritHandle: false.into() };
-    let mode = if first { PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE } else { PIPE_ACCESS_DUPLEX };
-    let h = unsafe { CreateNamedPipeW(&HSTRING::from(PIPE), mode, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 1 << 20, 1 << 16, 0, Some(&sa)) };
+    unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut sd, None) }
+        .map_err(|e| e.message())?;
+    let sa = SECURITY_ATTRIBUTES {
+        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: sd.0,
+        bInheritHandle: false.into(),
+    };
+    let mode = if first {
+        PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE
+    } else {
+        PIPE_ACCESS_DUPLEX
+    };
+    let h = unsafe {
+        CreateNamedPipeW(
+            &HSTRING::from(PIPE),
+            mode,
+            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+            1,
+            1 << 20,
+            1 << 16,
+            0,
+            Some(&sa),
+        )
+    };
     if h.is_invalid() {
         return Err("Another search helper is already running.".into());
     }

@@ -65,7 +65,9 @@ fn list() -> Result<Vec<App>, String> {
 #[tauri::command]
 pub async fn list_apps() -> Result<Vec<App>, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let mut apps = std::thread::spawn(list).join().map_err(|_| "Couldn't read the app list.".to_string())??;
+        let mut apps = std::thread::spawn(list)
+            .join()
+            .map_err(|_| "Couldn't read the app list.".to_string())??;
         apps.sort_by(|a, b| crate::fs_commands::natural_cmp(&a.name.to_lowercase(), &b.name.to_lowercase()));
         apps.dedup_by(|a, b| a.id == b.id);
         Ok(apps)
@@ -149,8 +151,7 @@ fn best_match<'a>(name: &str, id: &str, list: &'a [Installed]) -> Option<&'a Ins
             } else if let Some(f) = &folder {
                 let loc = e.location.to_lowercase();
                 let icon = e.icon.to_lowercase();
-                if (!loc.is_empty() && loc.trim_end_matches('\\').contains(f.as_str())) || icon.contains(f.as_str())
-                {
+                if (!loc.is_empty() && loc.trim_end_matches('\\').contains(f.as_str())) || icon.contains(f.as_str()) {
                     score = 90;
                 }
             }
@@ -197,15 +198,24 @@ fn installed_programs() -> Vec<Installed> {
         (HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY),
         (HKEY_CURRENT_USER, 0),
     ] {
-        let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(PATH, KEY_READ | view) else { continue };
+        let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(PATH, KEY_READ | view) else {
+            continue;
+        };
         for sub in root.enum_keys().flatten() {
-            let Ok(k) = root.open_subkey_with_flags(&sub, KEY_READ | view) else { continue };
+            let Ok(k) = root.open_subkey_with_flags(&sub, KEY_READ | view) else {
+                continue;
+            };
             let get = |v: &str| k.get_value::<String, _>(v).unwrap_or_default();
             let (name, uninstall) = (get("DisplayName"), get("UninstallString"));
             if name.is_empty() || uninstall.is_empty() {
                 continue;
             }
-            out.push(Installed { name, uninstall, location: get("InstallLocation"), icon: get("DisplayIcon") });
+            out.push(Installed {
+                name,
+                uninstall,
+                location: get("InstallLocation"),
+                icon: get("DisplayIcon"),
+            });
         }
     }
     out
@@ -218,7 +228,14 @@ fn shell_run(program: &str, args: &str) -> Result<(), String> {
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     // ShellExecute (not CreateProcess) so uninstallers that need admin rights get their UAC prompt.
     let r = unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(program), &HSTRING::from(args), None, SW_SHOWNORMAL)
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from(program),
+            &HSTRING::from(args),
+            None,
+            SW_SHOWNORMAL,
+        )
     };
     if r.0 as isize > 32 {
         Ok(())
@@ -269,9 +286,18 @@ pub struct UninstallPlan {
 #[tauri::command]
 pub async fn uninstall_plan(id: String, name: String) -> Result<UninstallPlan, String> {
     tauri::async_runtime::spawn_blocking(move || match plan(&id, &name) {
-        Plan::Store(_) => UninstallPlan { kind: "store", target: name },
-        Plan::Program(p) => UninstallPlan { kind: "program", target: p.name },
-        Plan::Settings => UninstallPlan { kind: "settings", target: name },
+        Plan::Store(_) => UninstallPlan {
+            kind: "store",
+            target: name,
+        },
+        Plan::Program(p) => UninstallPlan {
+            kind: "program",
+            target: p.name,
+        },
+        Plan::Settings => UninstallPlan {
+            kind: "settings",
+            target: name,
+        },
     })
     .await
     .map_err(|e| e.to_string())
@@ -286,14 +312,19 @@ fn uninstall(id: &str, name: &str) -> Result<&'static str, String> {
                  if (-not $p) {{ [Console]::Error.WriteLine('Windows does not let this app be uninstalled.'); exit 2 }}; \
                  $p | Remove-AppxPackage -ErrorAction Stop"
             );
-            crate::fs_ops::run(Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &script]))
-                .map_err(|e| {
-                    if e.contains("0x80073CFA") || e.contains("part of Windows") {
-                        "This app is part of Windows and can't be uninstalled.".to_string()
-                    } else {
-                        e
-                    }
-                })?;
+            crate::fs_ops::run(Command::new("powershell.exe").args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &script,
+            ]))
+            .map_err(|e| {
+                if e.contains("0x80073CFA") || e.contains("part of Windows") {
+                    "This app is part of Windows and can't be uninstalled.".to_string()
+                } else {
+                    e
+                }
+            })?;
             Ok("removed")
         }
         Plan::Program(found) => {
@@ -332,13 +363,24 @@ mod tests {
     use super::*;
 
     fn prog(name: &str, location: &str, icon: &str) -> Installed {
-        Installed { name: name.into(), uninstall: "x".into(), location: location.into(), icon: icon.into() }
+        Installed {
+            name: name.into(),
+            uninstall: "x".into(),
+            location: location.into(),
+            icon: icon.into(),
+        }
     }
 
     #[test]
     fn store_ids() {
-        assert_eq!(store_family("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe"));
-        assert_eq!(store_family(r"{6D809377-6AF0-444B-8957-A3773F02200E}\Google\Chrome\Application\chrome.exe"), None);
+        assert_eq!(
+            store_family("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"),
+            Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe")
+        );
+        assert_eq!(
+            store_family(r"{6D809377-6AF0-444B-8957-A3773F02200E}\Google\Chrome\Application\chrome.exe"),
+            None
+        );
         assert_eq!(store_family("bad'name!App"), None);
     }
 
@@ -346,21 +388,49 @@ mod tests {
     fn matches_programs() {
         let list = vec![
             prog("Google Chrome", r"C:\Program Files\Google\Chrome\Application", ""),
-            prog("Bluebeam Revu 21", "", r"C:\Program Files\Bluebeam Software\Bluebeam Revu\21\Revu\Revu.exe"),
+            prog(
+                "Bluebeam Revu 21",
+                "",
+                r"C:\Program Files\Bluebeam Software\Bluebeam Revu\21\Revu\Revu.exe",
+            ),
             prog("7-Zip 24.08 (x64)", r"C:\Program Files\7-Zip\", ""),
         ];
         let chrome = r"{6D809377-6AF0-444B-8957-A3773F02200E}\Google\Chrome\Application\chrome.exe";
-        assert_eq!(best_match("Google Chrome", chrome, &list).unwrap().name, "Google Chrome");
+        assert_eq!(
+            best_match("Google Chrome", chrome, &list).unwrap().name,
+            "Google Chrome"
+        );
         assert_eq!(best_match("Chrome", chrome, &list).unwrap().name, "Google Chrome");
-        assert_eq!(best_match("Bluebeam Revu 21", "x", &list).unwrap().name, "Bluebeam Revu 21");
-        assert_eq!(best_match("7-Zip File Manager", r"{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe", &list).unwrap().name, "7-Zip 24.08 (x64)");
+        assert_eq!(
+            best_match("Bluebeam Revu 21", "x", &list).unwrap().name,
+            "Bluebeam Revu 21"
+        );
+        assert_eq!(
+            best_match(
+                "7-Zip File Manager",
+                r"{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe",
+                &list
+            )
+            .unwrap()
+            .name,
+            "7-Zip 24.08 (x64)"
+        );
         assert!(best_match("Calculator", "x", &list).is_none());
     }
 
     #[test]
     fn splits_commands() {
-        assert_eq!(split_command(r#""C:\a b\unins000.exe" /SILENT"#), (r"C:\a b\unins000.exe".into(), "/SILENT".into()));
-        assert_eq!(split_command(r"MsiExec.exe /I{1234}"), ("MsiExec.exe".into(), "/I{1234}".into()));
-        assert_eq!(split_command(r"C:\Program Files\App\uninstall.exe --remove"), (r"C:\Program Files\App\uninstall.exe".into(), "--remove".into()));
+        assert_eq!(
+            split_command(r#""C:\a b\unins000.exe" /SILENT"#),
+            (r"C:\a b\unins000.exe".into(), "/SILENT".into())
+        );
+        assert_eq!(
+            split_command(r"MsiExec.exe /I{1234}"),
+            ("MsiExec.exe".into(), "/I{1234}".into())
+        );
+        assert_eq!(
+            split_command(r"C:\Program Files\App\uninstall.exe --remove"),
+            (r"C:\Program Files\App\uninstall.exe".into(), "--remove".into())
+        );
     }
 }

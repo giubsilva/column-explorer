@@ -23,7 +23,11 @@ pub(crate) fn run(cmd: &mut Command) -> Result<(), String> {
         Ok(())
     } else {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(if err.is_empty() { "The command failed.".into() } else { err })
+        Err(if err.is_empty() {
+            "The command failed.".into()
+        } else {
+            err
+        })
     }
 }
 
@@ -64,16 +68,25 @@ fn copy_recursive(from: &Path, to: &Path) -> std::io::Result<()> {
 fn is_inside(child: &Path, parent: &Path) -> bool {
     let c = child.to_string_lossy().to_lowercase();
     let p = parent.to_string_lossy().to_lowercase();
-    c == p || c.starts_with(&format!("{}\\", p.trim_end_matches('\\'))) || c.starts_with(&format!("{}/", p.trim_end_matches('/')))
+    c == p
+        || c.starts_with(&format!("{}\\", p.trim_end_matches('\\')))
+        || c.starts_with(&format!("{}/", p.trim_end_matches('/')))
 }
 
 fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBuf, String> {
-    let name = src.file_name().ok_or("Can't copy a drive.")?.to_string_lossy().into_owned();
+    let name = src
+        .file_name()
+        .ok_or("Can't copy a drive.")?
+        .to_string_lossy()
+        .into_owned();
     let is_dir = src.is_dir();
     if is_dir && is_inside(dest_dir, src) {
         return Err(format!("Can't put \"{}\" inside itself.", name));
     }
-    let same_folder = src.parent().map(|p| is_inside(p, dest_dir) && is_inside(dest_dir, p)).unwrap_or(false);
+    let same_folder = src
+        .parent()
+        .map(|p| is_inside(p, dest_dir) && is_inside(dest_dir, p))
+        .unwrap_or(false);
     if cut && same_folder {
         return Ok(src.to_path_buf()); // moving into the folder it's already in
     }
@@ -193,7 +206,14 @@ pub fn show_properties(path: String) -> Result<(), String> {
     {
         use windows_sys::Win32::UI::Shell::{SHObjectProperties, SHOP_FILEPATH};
         let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
-        let ok = unsafe { SHObjectProperties(std::ptr::null_mut(), SHOP_FILEPATH as _, wide.as_ptr(), std::ptr::null()) };
+        let ok = unsafe {
+            SHObjectProperties(
+                std::ptr::null_mut(),
+                SHOP_FILEPATH as _,
+                wide.as_ptr(),
+                std::ptr::null(),
+            )
+        };
         if ok == 0 {
             return Err("Windows couldn't open Properties for this item.".into());
         }
@@ -236,9 +256,15 @@ mod tests {
     fn copy_names() {
         let dir = std::env::temp_dir().join(format!("ce-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        assert_eq!(unique_copy_name(&dir, "a.txt", false).file_name().unwrap(), "a - Copy.txt");
+        assert_eq!(
+            unique_copy_name(&dir, "a.txt", false).file_name().unwrap(),
+            "a - Copy.txt"
+        );
         fs::write(dir.join("a - Copy.txt"), "").unwrap();
-        assert_eq!(unique_copy_name(&dir, "a.txt", false).file_name().unwrap(), "a - Copy (2).txt");
+        assert_eq!(
+            unique_copy_name(&dir, "a.txt", false).file_name().unwrap(),
+            "a - Copy (2).txt"
+        );
         assert_eq!(unique_copy_name(&dir, "v1.2", true).file_name().unwrap(), "v1.2 - Copy");
         fs::remove_dir_all(&dir).unwrap();
     }

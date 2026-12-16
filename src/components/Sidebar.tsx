@@ -150,7 +150,15 @@ function TreeNode(p: {
         title={p.usage ? `${p.path}\n${formatSize(p.usage.free)} free of ${formatSize(p.usage.total)}` : p.path}
         {...dropTarget(p.path)}
         onContextMenu={(e) =>
-          p.ctx.onMenu(e, { path: p.path, root: p.root, label: p.label, kind: p.kind, depth: p.depth, open, toggle: () => setOpen((o) => !o) })
+          p.ctx.onMenu(e, {
+            path: p.path,
+            root: p.root,
+            label: p.label,
+            kind: p.kind,
+            depth: p.depth,
+            open,
+            toggle: () => setOpen((o) => !o),
+          })
         }
       >
         <button
@@ -166,49 +174,49 @@ function TreeNode(p: {
         {p.ctx.renaming === p.path ? (
           <RenameBox initial={driveName(p.label)} onDone={(label) => p.ctx.onRenameDone(p.path, label)} />
         ) : (
-        <button
-          className={`side-item ${p.usage ? "has-usage" : ""}`}
-          onClick={() => p.ctx.onOpen(p.root, p.path)}
-          onDoubleClick={() => setOpen(!open)}
-          onKeyDown={(e) => {
-            // → opens a folder in the tree (or steps into it), ← closes it (or goes to its parent).
-            if (e.key === "ArrowRight") {
-              e.preventDefault();
-              if (!open) setOpen(true);
-              else focusStep(e.currentTarget, 1);
-            } else if (e.key === "ArrowLeft") {
-              e.preventDefault();
-              if (open) setOpen(false);
-              else
-                e.currentTarget
-                  .closest("ul")
-                  ?.closest("li")
-                  ?.querySelector<HTMLButtonElement>(":scope > .tree-row .side-item")
-                  ?.focus();
-            } else if (e.key === "Enter") {
-              // Show it, and hand the keyboard to the files.
-              e.preventDefault();
-              p.ctx.onOpen(p.root, p.path);
-              e.currentTarget.blur();
-            }
-          }}
-        >
-          {p.usage ? (
-            <>
-              <span className="side-line">
+          <button
+            className={`side-item ${p.usage ? "has-usage" : ""}`}
+            onClick={() => p.ctx.onOpen(p.root, p.path)}
+            onDoubleClick={() => setOpen(!open)}
+            onKeyDown={(e) => {
+              // → opens a folder in the tree (or steps into it), ← closes it (or goes to its parent).
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                if (!open) setOpen(true);
+                else focusStep(e.currentTarget, 1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                if (open) setOpen(false);
+                else
+                  e.currentTarget
+                    .closest("ul")
+                    ?.closest("li")
+                    ?.querySelector<HTMLButtonElement>(":scope > .tree-row .side-item")
+                    ?.focus();
+              } else if (e.key === "Enter") {
+                // Show it, and hand the keyboard to the files.
+                e.preventDefault();
+                p.ctx.onOpen(p.root, p.path);
+                e.currentTarget.blur();
+              }
+            }}
+          >
+            {p.usage ? (
+              <>
+                <span className="side-line">
+                  <PlaceIcon kind={p.kind} />
+                  <span className="side-label">{p.label}</span>
+                </span>
+                <UsageBar total={p.usage.total} free={p.usage.free} />
+              </>
+            ) : (
+              <>
                 <PlaceIcon kind={p.kind} />
                 <span className="side-label">{p.label}</span>
-              </span>
-              <UsageBar total={p.usage.total} free={p.usage.free} />
-            </>
-          ) : (
-            <>
-              <PlaceIcon kind={p.kind} />
-              <span className="side-label">{p.label}</span>
-              {p.sync === "cloud" && <SyncBadge state="cloud" />}
-            </>
-          )}
-        </button>
+                {p.sync === "cloud" && <SyncBadge state="cloud" />}
+              </>
+            )}
+          </button>
         )}
         {p.onRemove && (
           <button className="unpin" title="Remove from sidebar" onClick={p.onRemove}>
@@ -244,7 +252,9 @@ function focusStep(from: HTMLElement, delta: number) {
 }
 
 export function Sidebar(p: Props) {
-  const [menu, setMenu] = useState<{ x: number; y: number; items: (MenuItem | null)[]; quick?: QuickAction[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: (MenuItem | null)[]; quick?: QuickAction[] } | null>(
+    null,
+  );
   const [renaming, setRenaming] = useState<string | null>(null);
   const menuSeq = useRef(0);
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -280,7 +290,11 @@ export function Sidebar(p: Props) {
     const at = { x: e.clientX, y: e.clientY };
     const drive = t.depth === 0 && (t.kind === "drive" || t.kind === "removable");
     const quick: QuickAction[] = [
-      { label: "Copy path", icon: Copy, action: () => navigator.clipboard.writeText(`"${t.path}"`).then(() => p.shared.toast("Path copied."), fail) },
+      {
+        label: "Copy path",
+        icon: Copy,
+        action: () => navigator.clipboard.writeText(`"${t.path}"`).then(() => p.shared.toast("Path copied."), fail),
+      },
       ...(drive ? [{ label: "Rename", icon: PencilLine, action: () => setRenaming(t.path) }] : []),
     ];
     setMenu({ ...at, items: menuItems(t, []), quick });
@@ -298,14 +312,24 @@ export function Sidebar(p: Props) {
     const fromWindows = (match: RegExp, label: string, icon: LucideIcon): MenuItem[] => {
       const found = shell.find((s) => !s.children.length && match.test(s.label.trim()));
       return found
-        ? [{ label, icon, action: () => api.shellMenuInvoke(t.path, [found.label]).then(p.shared.bumpRefresh).catch(fail) }]
+        ? [
+            {
+              label,
+              icon,
+              action: () => api.shellMenuInvoke(t.path, [found.label]).then(p.shared.bumpRefresh).catch(fail),
+            },
+          ]
         : [];
     };
     const pinned = p.pinned.some((x) => samePath(x, t.path));
     return [
       { label: t.open ? "Collapse" : "Expand", icon: t.open ? SquareMinus : SquarePlus, action: t.toggle },
       null,
-      { label: "Open in new tab", icon: SquarePlus, action: () => p.shared.openTab({ kind: "explorer", base: t.root, path: t.path }) },
+      {
+        label: "Open in new tab",
+        icon: SquarePlus,
+        action: () => p.shared.openTab({ kind: "explorer", base: t.root, path: t.path }),
+      },
       { label: "Open in new window", icon: AppWindow, action: () => api.openNewWindow(t.path).catch(fail) },
       ...fromWindows(/^format/i, "Format…", Eraser),
       ...fromWindows(/^eject$/i, "Eject", Eject),
@@ -323,7 +347,11 @@ export function Sidebar(p: Props) {
       },
       { label: "Properties", icon: Wrench, action: () => api.showProperties(t.path).catch(fail) },
       null,
-      { label: "Show more options", icon: Ellipsis, action: () => setTimeout(() => api.shellMenuShow(t.path).then(p.shared.bumpRefresh).catch(fail), 60) },
+      {
+        label: "Show more options",
+        icon: Ellipsis,
+        action: () => setTimeout(() => api.shellMenuShow(t.path).then(p.shared.bumpRefresh).catch(fail), 60),
+      },
     ];
   };
 
@@ -337,8 +365,24 @@ export function Sidebar(p: Props) {
     onRenameDone: renameDone,
   };
 
-  const root = (path: string, label: string, kind: Kind, onRemove?: () => void, usage?: { total: number; free: number }) => (
-    <TreeNode key={path} path={path} label={label} kind={kind} depth={0} root={path} usage={usage} ctx={ctx} onRemove={onRemove} />
+  const root = (
+    path: string,
+    label: string,
+    kind: Kind,
+    onRemove?: () => void,
+    usage?: { total: number; free: number },
+  ) => (
+    <TreeNode
+      key={path}
+      path={path}
+      label={label}
+      kind={kind}
+      depth={0}
+      root={path}
+      usage={usage}
+      ctx={ctx}
+      onRemove={onRemove}
+    />
   );
 
   const section = (title: string, list: SidePlace[]) =>
@@ -347,7 +391,13 @@ export function Sidebar(p: Props) {
         <h3>{title}</h3>
         <ul>
           {list.map((s) =>
-            root(s.path, s.label, s.kind, undefined, s.total && s.free != null ? { total: s.total, free: s.free } : undefined),
+            root(
+              s.path,
+              s.label,
+              s.kind,
+              undefined,
+              s.total && s.free != null ? { total: s.total, free: s.free } : undefined,
+            ),
           )}
         </ul>
       </>

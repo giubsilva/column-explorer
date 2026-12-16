@@ -26,7 +26,20 @@ import type { TermInfo } from "./termTitle";
 import { ExplorerPane } from "./components/ExplorerPane";
 import { TutorialCard, TUTORIAL_STEPS } from "./components/TutorialCard";
 import { pressKeys, type Shortcut } from "./shortcuts";
-import { Eraser, Folder, GraduationCap, Keyboard, Palette, Pencil, Pin, PinOff, Search, Settings, SquareTerminal, X } from "lucide-react";
+import {
+  Eraser,
+  Folder,
+  GraduationCap,
+  Keyboard,
+  Palette,
+  Pencil,
+  Pin,
+  PinOff,
+  Search,
+  Settings,
+  SquareTerminal,
+  X,
+} from "lucide-react";
 import { applySizes, DEFAULT_ICON, DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "./sizes";
 import { ConfirmHost } from "./components/ConfirmDialog";
 
@@ -64,7 +77,9 @@ const lastSeg = (p: string) => baseName(p).replace(/\\$/, "") || p;
 export default function App() {
   // The sidebar and terminal lists from last time are drawn at once, then refreshed.
   const [places, setPlaces] = useState<Place[]>(() => stored("cache.places", []));
-  const [sources, setSources] = useState<SidebarSources>(() => stored("cache.sources", { cloud: [], drives: [], linux: [] }));
+  const [sources, setSources] = useState<SidebarSources>(() =>
+    stored("cache.sources", { cloud: [], drives: [], linux: [] }),
+  );
   const [shells, setShells] = useState<ShellInfo[]>(() => stored("cache.shells", []));
   const [pinned, setPinned] = useState<string[]>(() => stored("pinned", []));
   const [theme, setTheme] = useState<Theme>(() => stored("theme", systemTheme));
@@ -82,7 +97,9 @@ export default function App() {
   const [split, setSplit] = useState(0.5);
   /** Folder shown by each explorer pane, for tab titles and the sidebar highlight. */
   const [locations, setLocations] = useState<Record<string, string>>({});
-  const [navRequests, setNavRequests] = useState<Record<string, { seq: number; base: string; path: string; select?: string; rename?: boolean }>>({});
+  const [navRequests, setNavRequests] = useState<
+    Record<string, { seq: number; base: string; path: string; select?: string; rename?: boolean }>
+  >({});
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   /** The tutorial step on screen, or null when the tutorial is closed. */
@@ -137,7 +154,9 @@ export default function App() {
       try {
         await api.pasteItems(paths, dest, !copy);
         bumpRefresh();
-        setToast(`${copy ? "Copied" : "Moved"} ${paths.length === 1 ? `"${baseName(paths[0])}"` : `${paths.length} items`} to "${baseName(dest)}".`);
+        setToast(
+          `${copy ? "Copied" : "Moved"} ${paths.length === 1 ? `"${baseName(paths[0])}"` : `${paths.length} items`} to "${baseName(dest)}".`,
+        );
       } catch (e) {
         setToast(errorText(e));
       }
@@ -147,7 +166,11 @@ export default function App() {
   // Drives in the sidebar: again when one is plugged in or removed, after changes made in
   // the app, and every minute (for the free space shown under each drive).
   useEffect(() => {
-    const refresh = () => api.sidebarSources().then(setSources).catch(() => {});
+    const refresh = () =>
+      api
+        .sidebarSources()
+        .then(setSources)
+        .catch(() => {});
     if (refreshKey) refresh();
     const timer = window.setInterval(refresh, 60_000);
     const off = listen("drives-changed", refresh);
@@ -190,7 +213,10 @@ export default function App() {
   // folder is waited for; drives, cloud folders and shells fill in as they arrive (a
   // sleeping USB or network drive must not hold up the first folder).
   useEffect(() => {
-    api.sidebarSources().then(setSources).catch(() => {});
+    api
+      .sidebarSources()
+      .then(setSources)
+      .catch(() => {});
     api
       .listShells()
       .then((sh) => {
@@ -199,7 +225,9 @@ export default function App() {
         setGroups((gs) =>
           gs.map((g) => ({
             ...g,
-            tabs: g.tabs.map((t) => (t.kind === "terminal" ? { ...t, shell: sh.find((x) => x.id === t.shell.id) ?? t.shell } : t)),
+            tabs: g.tabs.map((t) =>
+              t.kind === "terminal" ? { ...t, shell: sh.find((x) => x.id === t.shell.id) ?? t.shell } : t,
+            ),
           })),
         );
       })
@@ -212,7 +240,10 @@ export default function App() {
         setHome(h);
         // A window opened with "Open in new window" starts with just that folder.
         const cachedShells = stored<ShellInfo[]>("cache.shells", []);
-        const saved = !urlPath && claimSession() && stored("restoreSession", true) ? loadSession(cachedShells.length ? cachedShells : null) : null;
+        const saved =
+          !urlPath && claimSession() && stored("restoreSession", true)
+            ? loadSession(cachedShells.length ? cachedShells : null)
+            : null;
         if (saved) {
           const gs = saved.groups;
           // Opened with a folder (Win+E, "Open in Column Explorer"): add it as a new tab.
@@ -224,7 +255,11 @@ export default function App() {
           }
           const shown = new Set(gs.map((g) => g.active));
           setWaiting(new Set(gs.flatMap((g) => g.tabs.map((t) => t.id)).filter((id) => !shown.has(id))));
-          setLocations(Object.fromEntries(gs.flatMap((g) => g.tabs.flatMap((t) => (t.kind === "explorer" ? [[t.id, t.path]] : [])))));
+          setLocations(
+            Object.fromEntries(
+              gs.flatMap((g) => g.tabs.flatMap((t) => (t.kind === "explorer" ? [[t.id, t.path]] : []))),
+            ),
+          );
           setGroups(gs);
           setFocusedGroup(saved.focused);
           setSplit(saved.split);
@@ -333,7 +368,10 @@ export default function App() {
     [shells, openSplit, openTab],
   );
 
-  const pin = useCallback((path: string) => setPinned((p) => (p.some((x) => samePath(x, path)) ? p : [...p, path])), []);
+  const pin = useCallback(
+    (path: string) => setPinned((p) => (p.some((x) => samePath(x, path)) ? p : [...p, path])),
+    [],
+  );
 
   const shared: Shared = useMemo(
     () => ({
@@ -355,7 +393,21 @@ export default function App() {
       setTextSize,
       setIconSize,
     }),
-    [showHidden, refreshKey, clipboard, shells, pin, bumpRefresh, openTab, openSplit, closePane, profiles, openProfile, textSize, iconSize],
+    [
+      showHidden,
+      refreshKey,
+      clipboard,
+      shells,
+      pin,
+      bumpRefresh,
+      openTab,
+      openSplit,
+      closePane,
+      profiles,
+      openProfile,
+      textSize,
+      iconSize,
+    ],
   );
 
   /** Sidebar click: show it in the focused explorer tab (or a new tab if a terminal has focus). */
@@ -371,7 +423,7 @@ export default function App() {
 
   /** Show a search result: a folder opens with its contents; a file is picked inside its folder. */
   const revealResult = (path: string, isDir: boolean) => {
-    const folder = isDir ? path : parentOf(path) ?? path;
+    const folder = isDir ? path : (parentOf(path) ?? path);
     const base = parentOf(folder) ?? folder;
     openFromSidebar(base, folder, isDir ? undefined : path);
   };
@@ -383,7 +435,10 @@ export default function App() {
       if (reset) {
         bumpRefresh();
         if (focusedPane?.kind === "explorer")
-          setNavRequests((r) => ({ ...r, [focusedPane.id]: { seq: (r[focusedPane.id]?.seq ?? 0) + 1, base: path, path } }));
+          setNavRequests((r) => ({
+            ...r,
+            [focusedPane.id]: { seq: (r[focusedPane.id]?.seq ?? 0) + 1, base: path, path },
+          }));
       } else {
         openTab({ kind: "explorer", base: path, path });
         setTutorial(0);
@@ -396,7 +451,9 @@ export default function App() {
   /** Move the keyboard to the sidebar, keeping its place on the open folder. */
   const focusSidebar = () => {
     const bar = document.querySelector(".sidebar");
-    (bar?.querySelector<HTMLElement>(".tree-row.active .side-item") ?? bar?.querySelector<HTMLElement>(".side-item"))?.focus();
+    (
+      bar?.querySelector<HTMLElement>(".tree-row.active .side-item") ?? bar?.querySelector<HTMLElement>(".side-item")
+    )?.focus();
   };
 
   /** Hand the keyboard to a tab group's visible pane (its terminal, or the file list). */
@@ -404,7 +461,9 @@ export default function App() {
     setFocusedGroup(id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(`[data-group="${id}"] .terminal-pane.focused .xterm-helper-textarea`)?.focus(),
+      document
+        .querySelector<HTMLElement>(`[data-group="${id}"] .terminal-pane.focused .xterm-helper-textarea`)
+        ?.focus(),
     );
   };
 
@@ -430,7 +489,11 @@ export default function App() {
     const target = e.target as HTMLElement;
     const inTerminal = !!target.closest?.(".xterm");
     const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
-    if ((e.ctrlKey && !e.shiftKey && k === "k" && !inTerminal) || e.key === "F1" || (e.key === "?" && !typing && !e.ctrlKey)) {
+    if (
+      (e.ctrlKey && !e.shiftKey && k === "k" && !inTerminal) ||
+      e.key === "F1" ||
+      (e.key === "?" && !typing && !e.ctrlKey)
+    ) {
       e.preventDefault();
       setShowShortcuts((v) => !v);
       return;
@@ -455,7 +518,13 @@ export default function App() {
       // Ctrl+` from a terminal: another one in the split. Ctrl+Shift+`: in a new tab.
       e.preventDefault();
       const t = focusedPane;
-      const pane = { kind: "terminal" as const, shell: t.shell, cwd: termInfo[t.id]?.cwd ?? t.cwd, scheme: t.scheme, linkedPane: t.linkedPane };
+      const pane = {
+        kind: "terminal" as const,
+        shell: t.shell,
+        cwd: termInfo[t.id]?.cwd ?? t.cwd,
+        scheme: t.scheme,
+        linkedPane: t.linkedPane,
+      };
       return e.shiftKey ? openTab(pane) : openSplit(t.id, pane);
     }
     if (e.ctrlKey && e.shiftKey && k === "a") {
@@ -540,7 +609,7 @@ export default function App() {
   const tabTooltip = (p: PaneModel) =>
     p.kind === "terminal"
       ? `${p.shell.label}${termInfo[p.id]?.label ? ` · ${termInfo[p.id].label}` : ""}\n${termInfo[p.id]?.cwd ?? p.cwd}`
-      : locations[p.id] ?? p.path;
+      : (locations[p.id] ?? p.path);
 
   /** The folder pane a terminal's "Show folder" / "cd here" works with: the one on screen in the other half, else the one it was opened from. */
   const folderPaneFor = (termId: string): string | null => {
@@ -559,7 +628,7 @@ export default function App() {
     const target = folderPaneFor(termId);
     if (!target) return openSplit(termId, { kind: "explorer", base: parentOf(path) ?? path, path });
     const b = bases[target];
-    const base = b && path.toLowerCase().startsWith(b.toLowerCase()) ? b : parentOf(path) ?? path;
+    const base = b && path.toLowerCase().startsWith(b.toLowerCase()) ? b : (parentOf(path) ?? path);
     setNavRequests((r) => ({ ...r, [target]: { seq: (r[target]?.seq ?? 0) + 1, base, path } }));
     setGroups((gs) => gs.map((g) => (g.tabs.some((t) => t.id === target) ? { ...g, active: target } : g)));
   };
@@ -621,7 +690,9 @@ export default function App() {
 
   const tabMenu = (p: PaneModel): (MenuItem | null)[] => [
     { label: "Rename tab", icon: Pencil, shortcut: "Shift+F2", action: () => setRenaming(p.id) },
-    ...(p.alias ? [{ label: "Use automatic name", icon: Eraser, action: () => setLabel(p.id, { alias: undefined }) }] : []),
+    ...(p.alias
+      ? [{ label: "Use automatic name", icon: Eraser, action: () => setLabel(p.id, { alias: undefined }) }]
+      : []),
     {
       label: "Tab colour",
       icon: Palette,
@@ -642,7 +713,10 @@ export default function App() {
             children: SCHEMES.map((sc) => ({
               label: sc.label,
               checked: (p.scheme ?? "") === sc.id,
-              action: () => setGroups((gs) => gs.map((g) => ({ ...g, tabs: g.tabs.map((t) => (t.id === p.id ? { ...t, scheme: sc.id } : t)) }))),
+              action: () =>
+                setGroups((gs) =>
+                  gs.map((g) => ({ ...g, tabs: g.tabs.map((t) => (t.id === p.id ? { ...t, scheme: sc.id } : t)) })),
+                ),
             })),
           },
         ]
@@ -656,10 +730,22 @@ export default function App() {
 
   const newMenu = (g: TabGroup): (MenuItem | null)[] => {
     const at = g.tabs.find((t) => t.id === g.active);
-    const cwd = (at?.kind === "explorer" ? locations[at.id] : at?.kind === "terminal" ? termInfo[at.id]?.cwd ?? at.cwd : null) ?? home ?? "C:\\";
+    const cwd =
+      (at?.kind === "explorer"
+        ? locations[at.id]
+        : at?.kind === "terminal"
+          ? (termInfo[at.id]?.cwd ?? at.cwd)
+          : null) ??
+      home ??
+      "C:\\";
     const from = at?.kind === "explorer" ? at.id : "";
     return [
-      { label: "Folder tab", icon: Folder, shortcut: "Ctrl+T", action: () => addTab(g.id, { kind: "explorer", base: cwd, path: cwd }) },
+      {
+        label: "Folder tab",
+        icon: Folder,
+        shortcut: "Ctrl+T",
+        action: () => addTab(g.id, { kind: "explorer", base: cwd, path: cwd }),
+      },
       null,
       ...shells.map((s) => ({
         label: s.label,
@@ -697,18 +783,16 @@ export default function App() {
 
   const tabBar = (g: TabGroup) => (
     <TabBar
-      tabs={g.tabs.map(
-        (t): TabInfo => ({
-          id: t.id,
-          title: tabTitle(t),
-          tooltip: tabTooltip(t),
-          shell: t.kind === "terminal" ? t.shell.kind : null,
-          ssh: t.kind === "terminal" ? termInfo[t.id]?.ssh : false,
-          color: t.color,
-          pinned: t.pinned,
-          renamed: !!t.alias,
-        }),
-      )}
+      tabs={g.tabs.map((t): TabInfo => ({
+        id: t.id,
+        title: tabTitle(t),
+        tooltip: tabTooltip(t),
+        shell: t.kind === "terminal" ? t.shell.kind : null,
+        ssh: t.kind === "terminal" ? termInfo[t.id]?.ssh : false,
+        color: t.color,
+        pinned: t.pinned,
+        renamed: !!t.alias,
+      }))}
       active={g.active}
       renaming={renaming}
       onSelect={(id) => {
@@ -756,28 +840,32 @@ export default function App() {
             />
           ) : (
             <Suspense fallback={null}>
-            <TerminalPane
-              shell={p.shell}
-              cwd={p.cwd}
-              title={tabTitle(p)}
-              color={p.color}
-              scheme={p.scheme}
-              integrate={integrate}
-              active={active}
-              visible={visible}
-              theme={theme}
-              paneFolder={(() => {
-                const f = folderPaneFor(p.id);
-                return f ? locations[f] ?? null : null;
-              })()}
-              onShowFolder={(path) => showTermFolder(p.id, path)}
-              onInfo={(info) => setTermInfo((m) => ({ ...m, [p.id]: info }))}
-              onNewTab={(cwd) => addTab(g.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })}
-              onSplit={(cwd) => openSplit(p.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })}
-              toast={setToast}
-              onFocus={focus}
-              onClose={() => closePane(p.id)}
-            />
+              <TerminalPane
+                shell={p.shell}
+                cwd={p.cwd}
+                title={tabTitle(p)}
+                color={p.color}
+                scheme={p.scheme}
+                integrate={integrate}
+                active={active}
+                visible={visible}
+                theme={theme}
+                paneFolder={(() => {
+                  const f = folderPaneFor(p.id);
+                  return f ? (locations[f] ?? null) : null;
+                })()}
+                onShowFolder={(path) => showTermFolder(p.id, path)}
+                onInfo={(info) => setTermInfo((m) => ({ ...m, [p.id]: info }))}
+                onNewTab={(cwd) =>
+                  addTab(g.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })
+                }
+                onSplit={(cwd) =>
+                  openSplit(p.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })
+                }
+                toast={setToast}
+                onFocus={focus}
+                onClose={() => closePane(p.id)}
+              />
             </Suspense>
           )}
         </div>
@@ -815,16 +903,32 @@ export default function App() {
                 {tabBar(g)}
                 {i === 0 && (
                   <div className="topbar-tools">
-                    <button className="toggle icon" onClick={() => setShowSearch(true)} title="Search files and folders (Ctrl+Shift+F)">
+                    <button
+                      className="toggle icon"
+                      onClick={() => setShowSearch(true)}
+                      title="Search files and folders (Ctrl+Shift+F)"
+                    >
                       <Search size={15} />
                     </button>
-                    <button className="toggle icon" onClick={() => startTutorial()} title="Tutorial: practice in a safe folder (Ctrl+Shift+H)">
+                    <button
+                      className="toggle icon"
+                      onClick={() => startTutorial()}
+                      title="Tutorial: practice in a safe folder (Ctrl+Shift+H)"
+                    >
                       <GraduationCap size={15} />
                     </button>
-                    <button className="toggle icon" onClick={() => setShowSettings(true)} title="Settings and terminal profiles">
+                    <button
+                      className="toggle icon"
+                      onClick={() => setShowSettings(true)}
+                      title="Settings and terminal profiles"
+                    >
                       <Settings size={15} />
                     </button>
-                    <button className="toggle icon" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (Ctrl+K)">
+                    <button
+                      className="toggle icon"
+                      onClick={() => setShowShortcuts(true)}
+                      title="Keyboard shortcuts (Ctrl+K)"
+                    >
                       <Keyboard size={15} />
                     </button>
                     <button
@@ -852,31 +956,31 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
       <Suspense fallback={null}>
-      {showSettings && (
-        <SettingsPanel
-          shells={shells}
-          profiles={profiles}
-          onProfiles={setProfiles}
-          integrate={integrate}
-          onIntegrate={setIntegrate}
-          restore={restoreTabs}
-          onRestore={setRestoreTabs}
-          keepReady={keepReady}
-          onKeepReady={setKeepReady}
-          onClose={() => setShowSettings(false)}
-        />
-      )}
-      <ConfirmHost />
-      {showSearch && (
-        <SearchPanel
-          folder={focusedPane?.kind === "explorer" ? currentLocation ?? null : home}
-          showHidden={showHidden}
-          onClose={() => setShowSearch(false)}
-          onToast={setToast}
-          onReveal={revealResult}
-        />
-      )}
-      {showShortcuts && <ShortcutsPanel onClose={() => setShowShortcuts(false)} onRun={runShortcut} />}
+        {showSettings && (
+          <SettingsPanel
+            shells={shells}
+            profiles={profiles}
+            onProfiles={setProfiles}
+            integrate={integrate}
+            onIntegrate={setIntegrate}
+            restore={restoreTabs}
+            onRestore={setRestoreTabs}
+            keepReady={keepReady}
+            onKeepReady={setKeepReady}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+        <ConfirmHost />
+        {showSearch && (
+          <SearchPanel
+            folder={focusedPane?.kind === "explorer" ? (currentLocation ?? null) : home}
+            showHidden={showHidden}
+            onClose={() => setShowSearch(false)}
+            onToast={setToast}
+            onReveal={revealResult}
+          />
+        )}
+        {showShortcuts && <ShortcutsPanel onClose={() => setShowShortcuts(false)} onRun={runShortcut} />}
       </Suspense>
       {tutorial != null && (
         <TutorialCard

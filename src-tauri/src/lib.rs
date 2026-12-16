@@ -20,7 +20,11 @@ const START_SIZE: f64 = 0.6;
 /// Size the window to 60% of its screen (without the taskbar), centered, then show it
 /// (unless `show` is false). The window starts hidden (tauri.conf.json) so it doesn't jump.
 pub(crate) fn size_to_screen(win: &tauri::WebviewWindow, show: bool) {
-    let monitor = win.current_monitor().ok().flatten().or_else(|| win.primary_monitor().ok().flatten());
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten());
     if let Some(m) = monitor {
         let area = m.work_area();
         let w = (area.size.width as f64 * START_SIZE) as u32;
@@ -43,7 +47,9 @@ pub fn run() {
     hotkey::on_start();
     tauri::Builder::default()
         // Must be the first plugin: a second start hands its folder to this one and exits.
-        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| background::second_start(app, args)))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            background::second_start(app, args)
+        }))
         .plugin(tauri_plugin_opener::init())
         .manage(terminal::Terminals::default())
         .manage(watch::Watches::default())

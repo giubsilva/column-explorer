@@ -70,7 +70,9 @@ pub fn set_drive_label(root: String, label: String) -> Result<(), String> {
         }
         let err = std::io::Error::last_os_error();
         Err(match err.raw_os_error() {
-            Some(5) => "Windows needs administrator rights to rename this drive. Open Properties to rename it there.".into(),
+            Some(5) => {
+                "Windows needs administrator rights to rename this drive. Open Properties to rename it there.".into()
+            }
             Some(123) => "That name has a character drives can't use.".into(),
             _ => format!("Couldn't rename the drive: {err}"),
         })
@@ -133,8 +135,12 @@ mod imp {
             let Ok(key) = RegKey::predef(hive).open_subkey(format!(r"Software\Classes\CLSID\{}", clsid)) else {
                 continue;
             };
-            let Ok(bag) = key.open_subkey(r"Instance\InitPropertyBag") else { continue };
-            let Ok(target) = bag.get_value::<String, _>("TargetFolderPath") else { continue };
+            let Ok(bag) = key.open_subkey(r"Instance\InitPropertyBag") else {
+                continue;
+            };
+            let Ok(target) = bag.get_value::<String, _>("TargetFolderPath") else {
+                continue;
+            };
             let target = expand(&target);
             if !Path::new(&target).is_dir() {
                 continue;
@@ -154,9 +160,13 @@ mod imp {
         let mut found: Vec<(u32, SidePlace)> = Vec::new();
         for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
             for ns in [NS_DESKTOP, NS_THIS_PC] {
-                let Ok(key) = RegKey::predef(hive).open_subkey(ns) else { continue };
+                let Ok(key) = RegKey::predef(hive).open_subkey(ns) else {
+                    continue;
+                };
                 for clsid in key.enum_keys().flatten() {
-                    let Some((name, target, order)) = clsid_info(&clsid) else { continue };
+                    let Some((name, target, order)) = clsid_info(&clsid) else {
+                        continue;
+                    };
                     if found.iter().any(|(_, p)| p.path.eq_ignore_ascii_case(&target)) {
                         continue;
                     }
@@ -168,11 +178,22 @@ mod imp {
                     } else {
                         name
                     };
-                    found.push((order, SidePlace { label, path: target, kind: "cloud".into(), ..Default::default() }));
+                    found.push((
+                        order,
+                        SidePlace {
+                            label,
+                            path: target,
+                            kind: "cloud".into(),
+                            ..Default::default()
+                        },
+                    ));
                 }
             }
         }
-        found.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.label.to_lowercase().cmp(&b.1.label.to_lowercase())));
+        found.sort_by(|a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| a.1.label.to_lowercase().cmp(&b.1.label.to_lowercase()))
+        });
         found.into_iter().map(|(_, p)| p).collect()
     }
 
@@ -274,7 +295,13 @@ mod imp {
                     (total, free) = (Some(t), Some(f));
                 }
             }
-            SidePlace { label: format!("{} ({}:)", name, letter), path: root, kind: k.into(), total, free }
+            SidePlace {
+                label: format!("{} ({}:)", name, letter),
+                path: root,
+                kind: k.into(),
+                total,
+                free,
+            }
         }
     }
 
@@ -305,7 +332,12 @@ mod imp {
         vec![]
     }
     pub fn drives() -> Vec<SidePlace> {
-        vec![SidePlace { label: "Root".into(), path: "/".into(), kind: "drive".into(), ..Default::default() }]
+        vec![SidePlace {
+            label: "Root".into(),
+            path: "/".into(),
+            kind: "drive".into(),
+            ..Default::default()
+        }]
     }
     pub fn linux_distros() -> Vec<SidePlace> {
         vec![]

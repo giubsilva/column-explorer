@@ -32,7 +32,15 @@ fn file_for(serial: u32) -> PathBuf {
 }
 
 /// Search the cache, if there is one. Returns (hits, total, fresh).
-pub fn search(serial: u32, root: &str, q: &Query, scope: Option<&str>, show_hidden: bool, limit: usize, stop: &dyn Fn() -> bool) -> Option<(Vec<Hit>, usize, bool)> {
+pub fn search(
+    serial: u32,
+    root: &str,
+    q: &Query,
+    scope: Option<&str>,
+    show_hidden: bool,
+    limit: usize,
+    stop: &dyn Fn() -> bool,
+) -> Option<(Vec<Hit>, usize, bool)> {
     // A drive seen before gets its saved cache loaded (and refreshed in the background).
     ensure(serial, root);
     let cache = CACHES.lock().unwrap().get(&serial).cloned()?;
@@ -52,8 +60,14 @@ pub fn ensure(serial: u32, root: &str) {
         .ok()
         .and_then(|f| Index::load(&mut std::io::BufReader::new(f)).ok())
         .filter(|i| i.root.eq_ignore_ascii_case(&with_slash(root)))
-        .map(|index| Data { children: children_of(&index), index });
-    let cache = Arc::new(Cache { data: RwLock::new(saved), fresh: AtomicBool::new(false) });
+        .map(|index| Data {
+            children: children_of(&index),
+            index,
+        });
+    let cache = Arc::new(Cache {
+        data: RwLock::new(saved),
+        fresh: AtomicBool::new(false),
+    });
     caches.insert(serial, cache.clone());
     drop(caches);
     let root = PathBuf::from(root);
@@ -81,7 +95,10 @@ fn run(serial: u32, root: &Path, cache: &Cache) {
     background(true);
     let Some(index) = crawl(root, true) else { return };
     background(false);
-    *cache.data.write().unwrap() = Some(Data { children: children_of(&index), index });
+    *cache.data.write().unwrap() = Some(Data {
+        children: children_of(&index),
+        index,
+    });
     save(serial, cache);
 
     // Follow changes. Events are gathered and applied a couple of seconds later in one go.
@@ -110,7 +127,10 @@ fn run(serial: u32, root: &Path, cache: &Cache) {
         }
         let changed: Vec<PathBuf> = pending.lock().unwrap().drain().collect();
         if !changed.is_empty() {
-            let folders: HashSet<PathBuf> = changed.iter().filter_map(|p| p.parent().map(Path::to_path_buf)).collect();
+            let folders: HashSet<PathBuf> = changed
+                .iter()
+                .filter_map(|p| p.parent().map(Path::to_path_buf))
+                .collect();
             let mut guard = cache.data.write().unwrap();
             if let Some(data) = guard.as_mut() {
                 for f in folders {
@@ -137,10 +157,12 @@ fn save(serial: u32, cache: &Cache) {
     let path = file_for(serial);
     let _ = std::fs::create_dir_all(path.parent().unwrap());
     let tmp = path.with_extension("tmp");
-    let ok = std::fs::File::create(&tmp).map(std::io::BufWriter::new).and_then(|mut w| {
-        data.index.save(&mut w)?;
-        std::io::Write::flush(&mut w)
-    });
+    let ok = std::fs::File::create(&tmp)
+        .map(std::io::BufWriter::new)
+        .and_then(|mut w| {
+            data.index.save(&mut w)?;
+            std::io::Write::flush(&mut w)
+        });
     if ok.is_ok() {
         let _ = std::fs::rename(&tmp, &path);
     }
@@ -150,8 +172,17 @@ fn save(serial: u32, cache: &Cache) {
 pub(crate) fn background(on: bool) {
     #[cfg(windows)]
     unsafe {
-        use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END};
-        let _ = SetThreadPriority(GetCurrentThread(), if on { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END });
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END,
+        };
+        let _ = SetThreadPriority(
+            GetCurrentThread(),
+            if on {
+                THREAD_MODE_BACKGROUND_BEGIN
+            } else {
+                THREAD_MODE_BACKGROUND_END
+            },
+        );
     }
     #[cfg(not(windows))]
     let _ = on;
@@ -177,7 +208,11 @@ fn list(dir: &Path) -> Option<Vec<(String, u16, bool)>> {
         let is_dir = ft.is_dir();
         // Never follow links or junctions (they can loop or point to other drives).
         let enter = is_dir && !ft.is_symlink() && a & 0x400 == 0;
-        out.push((e.file_name().to_string_lossy().into_owned(), flags_from_attrs(a, is_dir), enter));
+        out.push((
+            e.file_name().to_string_lossy().into_owned(),
+            flags_from_attrs(a, is_dir),
+            enter,
+        ));
     }
     Some(out)
 }
@@ -214,7 +249,11 @@ fn find(data: &Data, root: &Path, path: &Path) -> Option<u32> {
     let mut id = 0u32;
     for part in rel.components() {
         let name = part.as_os_str().to_string_lossy();
-        id = *data.children.get(&id)?.iter().find(|&&c| data.index.alive(c) && data.index.name(c).eq_ignore_ascii_case(&name))?;
+        id = *data
+            .children
+            .get(&id)?
+            .iter()
+            .find(|&&c| data.index.alive(c) && data.index.name(c).eq_ignore_ascii_case(&name))?;
     }
     Some(id)
 }
@@ -233,7 +272,14 @@ fn refresh(data: &mut Data, root: &Path, folder: &Path) {
         }
     };
     let Some(items) = list(&folder) else { return };
-    let old: Vec<u32> = data.children.get(&id).cloned().unwrap_or_default().into_iter().filter(|&c| data.index.alive(c)).collect();
+    let old: Vec<u32> = data
+        .children
+        .get(&id)
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|&c| data.index.alive(c))
+        .collect();
     let mut keep = Vec::new();
     let seen: HashMap<String, (u16, bool)> = items.into_iter().map(|(n, f, e)| (n, (f, e))).collect();
     let mut known = HashSet::new();
@@ -283,7 +329,10 @@ mod tests {
         std::fs::write(dir.join("a/b/report.txt"), "x").unwrap();
         std::fs::write(dir.join("notes.md"), "x").unwrap();
         let index = crawl(&dir, false).unwrap();
-        let mut data = Data { children: children_of(&index), index };
+        let mut data = Data {
+            children: children_of(&index),
+            index,
+        };
         let q = Query::new("report");
         let (hits, total) = data.index.search(&q, None, true, 10, &|| false);
         assert_eq!(total, 1);
@@ -301,7 +350,11 @@ mod tests {
         // Refreshing a folder that's gone falls back to the closest known parent.
         std::fs::remove_dir_all(dir.join("a/new")).unwrap();
         refresh(&mut data, &dir, &dir.join("a/new/deep"));
-        assert_eq!(data.index.search(&q, None, true, 10, &|| false).1, 1, "parent not refreshed yet");
+        assert_eq!(
+            data.index.search(&q, None, true, 10, &|| false).1,
+            1,
+            "parent not refreshed yet"
+        );
         refresh(&mut data, &dir, &dir.join("a"));
         assert_eq!(data.index.search(&q, None, true, 10, &|| false).1, 0);
         let _ = std::fs::remove_dir_all(&dir);

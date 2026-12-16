@@ -1,6 +1,19 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Check, ChevronDown, Cloud, File, FileText, Folder, FolderOpen, HardDrive, ListFilter, Search, X, Zap } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Cloud,
+  File,
+  FileText,
+  Folder,
+  FolderOpen,
+  HardDrive,
+  ListFilter,
+  Search,
+  X,
+  Zap,
+} from "lucide-react";
 import { api, errorText, type SearchKind, type SearchOnly } from "../api";
 import { baseName, parentOf } from "../paths";
 import type { Entry, InstantStatus, SearchDone, SearchHit } from "../types";
@@ -23,7 +36,9 @@ const termsOf = (query: string) =>
   query
     .toLowerCase()
     .split('"')
-    .flatMap((part, i) => (i % 2 ? [part.trim().replace(/\s+/g, " ")].filter(Boolean) : part.split(/\s+/).filter(Boolean)));
+    .flatMap((part, i) =>
+      i % 2 ? [part.trim().replace(/\s+/g, " ")].filter(Boolean) : part.split(/\s+/).filter(Boolean),
+    );
 
 /** Best first: exact name, then names starting with the search, then shorter paths. */
 function score(h: SearchHit, query: string) {
@@ -53,7 +68,19 @@ function Words({ text, query }: { text: string; query: string }) {
     if (last && last.hit === on[i]) last.s += text[i];
     else parts.push({ s: text[i], hit: on[i] });
   }
-  return <>{parts.map((p, i) => (p.hit ? <mark key={i} className="match">{p.s}</mark> : <span key={i}>{p.s}</span>))}</>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.hit ? (
+          <mark key={i} className="match">
+            {p.s}
+          </mark>
+        ) : (
+          <span key={i}>{p.s}</span>
+        ),
+      )}
+    </>
+  );
 }
 
 const ENGINE_LABEL: Record<string, string> = {
@@ -65,7 +92,8 @@ const ENGINE_LABEL: Record<string, string> = {
 };
 
 /** Can this folder be searched as a folder (a real drive or network path)? */
-const searchable = (p: string | null | undefined) => !!p && (/^[a-z]:[\\/]/i.test(p) || p.startsWith("\\\\") || p.startsWith("/"));
+const searchable = (p: string | null | undefined) =>
+  !!p && (/^[a-z]:[\\/]/i.test(p) || p.startsWith("\\\\") || p.startsWith("/"));
 
 /**
  * Search panel (Ctrl+Shift+F): finds files and folders by name in this folder, this drive
@@ -184,7 +212,7 @@ export function SearchPanel(p: {
       const id = nextSearch++;
       current.current = id;
       setBusy(true);
-      const scope = kind === "folder" ? p.folder ?? "" : p.folder && searchable(p.folder) ? p.folder : "C:\\";
+      const scope = kind === "folder" ? (p.folder ?? "") : p.folder && searchable(p.folder) ? p.folder : "C:\\";
       api.searchStart(id, q, scope, kind, only, extsOf(types), contents, p.showHidden).catch((e) => {
         setBusy(false);
         p.onToast(errorText(e));
@@ -196,7 +224,10 @@ export function SearchPanel(p: {
   const q = query.trim().toLowerCase();
   // Every result with its score and type; counts per type (and per extension of the type shown).
   const scored = useMemo(
-    () => hits.filter((h) => only === "all" || h.isDir === (only === "folders")).map((h) => ({ h, s: score(h, q), t: typeOf(h.name, h.isDir) })),
+    () =>
+      hits
+        .filter((h) => only === "all" || h.isDir === (only === "folders"))
+        .map((h) => ({ h, s: score(h, q), t: typeOf(h.name, h.isDir) })),
     [hits, q, only],
   );
   const counts = useMemo(() => {
@@ -229,7 +260,8 @@ export function SearchPanel(p: {
   }, [scored, view]);
   /** The results in the order shown, for the arrow keys. */
   const sorted = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const typeLabel = (id: string | null) => counts.types.find(([k]) => k === id)?.[1].label ?? FILE_TYPES.find((t) => t.id === id)?.label ?? "";
+  const typeLabel = (id: string | null) =>
+    counts.types.find(([k]) => k === id)?.[1].label ?? FILE_TYPES.find((t) => t.id === id)?.label ?? "";
   const sel = sorted[Math.min(at, sorted.length - 1)];
 
   useEffect(() => {
@@ -240,7 +272,14 @@ export function SearchPanel(p: {
   useEffect(() => {
     setEntry(null);
     if (!sel || sel.cloud) return;
-    const t = setTimeout(() => api.fileInfo(sel.path).then(setEntry).catch(() => {}), 120);
+    const t = setTimeout(
+      () =>
+        api
+          .fileInfo(sel.path)
+          .then(setEntry)
+          .catch(() => {}),
+      120,
+    );
     return () => clearTimeout(t);
   }, [sel?.path]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -310,7 +349,12 @@ export function SearchPanel(p: {
 
   const drive = p.folder && /^[a-z]:/i.test(p.folder) ? p.folder.slice(0, 2).toUpperCase() : "C:";
   const scopes: { k: SearchKind; label: string; icon: React.ReactNode; title: string }[] = [
-    { k: "folder", label: folderOk ? baseName(p.folder!) || p.folder! : "This folder", icon: <FolderOpen size={14} />, title: "This folder and everything inside it (Alt+1)" },
+    {
+      k: "folder",
+      label: folderOk ? baseName(p.folder!) || p.folder! : "This folder",
+      icon: <FolderOpen size={14} />,
+      title: "This folder and everything inside it (Alt+1)",
+    },
     { k: "drive", label: `Drive ${drive}`, icon: <HardDrive size={14} />, title: "The whole drive (Alt+2)" },
     { k: "all", label: "Everywhere", icon: <Search size={14} />, title: "Every drive on this PC (Alt+3)" },
   ];
@@ -335,7 +379,8 @@ export function SearchPanel(p: {
     if (only === "folders") setOnly("all");
   };
   const chosen = FILE_TYPES.filter((t) => types.includes(t.id)).map((t) => t.label);
-  const typeButton = chosen.length === 0 ? "Any type" : chosen.length === 1 ? chosen[0] : `${chosen[0]} +${chosen.length - 1}`;
+  const typeButton =
+    chosen.length === 0 ? "Any type" : chosen.length === 1 ? chosen[0] : `${chosen[0]} +${chosen.length - 1}`;
 
   return (
     <div className="modal-backdrop" onMouseDown={p.onClose}>
@@ -398,7 +443,11 @@ export function SearchPanel(p: {
                   aria-checked={only === k}
                   className={only === k ? "on" : ""}
                   disabled={k === "folders" && types.length > 0}
-                  title={k === "folders" && types.length > 0 ? "File types are chosen, so only files are searched" : undefined}
+                  title={
+                    k === "folders" && types.length > 0
+                      ? "File types are chosen, so only files are searched"
+                      : undefined
+                  }
                   onClick={() => (setOnly(k), input.current?.focus())}
                 >
                   {icon}
@@ -420,7 +469,11 @@ export function SearchPanel(p: {
               </button>
               {typeMenu && (
                 <div className="sp-type-menu" role="menu">
-                  <button role="menuitemcheckbox" aria-checked={types.length === 0} onClick={() => (setTypes([]), setView({ type: null, ext: null }))}>
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={types.length === 0}
+                    onClick={() => (setTypes([]), setView({ type: null, ext: null }))}
+                  >
                     <span className="sp-check">{types.length === 0 && <Check size={13} />}</span>
                     Any type
                   </button>
@@ -453,104 +506,126 @@ export function SearchPanel(p: {
 
         <div className="sp-body">
           <div className="sp-results">
-          {q && (scored.length > 0 || view.type) && (
-            <div className="sr-filter">
-              <div className="sr-chips" role="group" aria-label="Show results of one type">
-                <button className={`sp-chip ${!view.type ? "on" : ""}`} onClick={() => setView({ type: null, ext: null })}>
-                  <span>All</span>
-                  <span className="sr-n">{scored.length}</span>
-                </button>
-                {counts.types.map(([id, c]) => (
+            {q && (scored.length > 0 || view.type) && (
+              <div className="sr-filter">
+                <div className="sr-chips" role="group" aria-label="Show results of one type">
                   <button
-                    key={id}
-                    className={`sp-chip ${view.type === id ? "on" : ""}`}
-                    onClick={() => setView((v) => (v.type === id ? { type: null, ext: null } : { type: id, ext: null }))}
+                    className={`sp-chip ${!view.type ? "on" : ""}`}
+                    onClick={() => setView({ type: null, ext: null })}
                   >
-                    <span>{c.label}</span>
-                    <span className="sr-n">{c.n}</span>
+                    <span>All</span>
+                    <span className="sr-n">{scored.length}</span>
                   </button>
-                ))}
-                {view.type && !counts.types.some(([id]) => id === view.type) && (
-                  <button className="sp-chip on" onClick={() => setView({ type: null, ext: null })}>
-                    <span>{typeLabel(view.type) || "Other"}</span>
-                    <span className="sr-n">0</span>
-                  </button>
-                )}
-              </div>
-              {view.type && counts.exts.length > 1 && (
-                <div className="sr-chips sub" role="group" aria-label={`Show one kind of ${typeLabel(view.type)} file`}>
-                  <button className={`sp-chip ${view.ext == null ? "on" : ""}`} onClick={() => setView((v) => ({ ...v, ext: null }))}>
-                    <span>All {typeLabel(view.type)}</span>
-                  </button>
-                  {counts.exts.map(([e, n]) => (
+                  {counts.types.map(([id, c]) => (
                     <button
-                      key={e}
-                      className={`sp-chip ${view.ext === e ? "on" : ""}`}
-                      onClick={() => setView((v) => ({ ...v, ext: v.ext === e ? null : e }))}
+                      key={id}
+                      className={`sp-chip ${view.type === id ? "on" : ""}`}
+                      onClick={() =>
+                        setView((v) => (v.type === id ? { type: null, ext: null } : { type: id, ext: null }))
+                      }
                     >
-                      <span>{e ? `.${e}` : "No extension"}</span>
-                      <span className="sr-n">{n}</span>
+                      <span>{c.label}</span>
+                      <span className="sr-n">{c.n}</span>
                     </button>
                   ))}
+                  {view.type && !counts.types.some(([id]) => id === view.type) && (
+                    <button className="sp-chip on" onClick={() => setView({ type: null, ext: null })}>
+                      <span>{typeLabel(view.type) || "Other"}</span>
+                      <span className="sr-n">0</span>
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
-          <div className="sp-list" ref={list}>
-            {q && !busy && done && sorted.length === 0 && (
-              <div className="sc-empty">
-                {view.type
-                  ? `No ${view.ext != null ? (view.ext ? `.${view.ext}` : "") : typeLabel(view.type)} results for “${query.trim()}”.`
-                  : `No ${types.length ? chosen.join(", ") + " files" : only === "all" ? "files or folders" : only} match “${query.trim()}”.`}
+                {view.type && counts.exts.length > 1 && (
+                  <div
+                    className="sr-chips sub"
+                    role="group"
+                    aria-label={`Show one kind of ${typeLabel(view.type)} file`}
+                  >
+                    <button
+                      className={`sp-chip ${view.ext == null ? "on" : ""}`}
+                      onClick={() => setView((v) => ({ ...v, ext: null }))}
+                    >
+                      <span>All {typeLabel(view.type)}</span>
+                    </button>
+                    {counts.exts.map(([e, n]) => (
+                      <button
+                        key={e}
+                        className={`sp-chip ${view.ext === e ? "on" : ""}`}
+                        onClick={() => setView((v) => ({ ...v, ext: v.ext === e ? null : e }))}
+                      >
+                        <span>{e ? `.${e}` : "No extension"}</span>
+                        <span className="sr-n">{n}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-            {groups.map((g, gi) => {
-              const start = groups.slice(0, gi).reduce((n, x) => n + x.items.length, 0);
-              return (
-                <Fragment key={g.label}>
-                  {(groups.length > 1 || view.type) && (
-                    <div className="sr-group">
-                      {g.label}
-                      <span className="sr-n">{g.items.length}</span>
-                    </div>
-                  )}
-                  {g.items.map((h, k) => { const i = start + k; return (
-              <div
-                key={h.path}
-                className={`sr-row ${i === at ? "on" : ""}`}
-                onMouseMove={() => i !== at && setAt(i)}
-                onClick={() => setAt(i)}
-                onDoubleClick={() => open(h)}
-                title={h.path}
-              >
-                <span className="sr-icon">
-                  <SysIcon path={h.path} ext={h.isDir ? null : extOf(h.name)} isDir={h.isDir} />
-                </span>
-                <span className="sr-text">
-                  <span className="sr-name">
-                    <span className="sr-nm">
-                      <Words text={h.name} query={q} />
-                    </span>
-                    {h.cloud && (
-                      <span className="sr-cloud" title="Online-only: search shows its name but doesn't open or download it">
-                        <Cloud size={12} />
-                      </span>
+            <div className="sp-list" ref={list}>
+              {q && !busy && done && sorted.length === 0 && (
+                <div className="sc-empty">
+                  {view.type
+                    ? `No ${view.ext != null ? (view.ext ? `.${view.ext}` : "") : typeLabel(view.type)} results for “${query.trim()}”.`
+                    : `No ${types.length ? chosen.join(", ") + " files" : only === "all" ? "files or folders" : only} match “${query.trim()}”.`}
+                </div>
+              )}
+              {groups.map((g, gi) => {
+                const start = groups.slice(0, gi).reduce((n, x) => n + x.items.length, 0);
+                return (
+                  <Fragment key={g.label}>
+                    {(groups.length > 1 || view.type) && (
+                      <div className="sr-group">
+                        {g.label}
+                        <span className="sr-n">{g.items.length}</span>
+                      </div>
                     )}
-                  </span>
-                  <span className="sr-path">{parentOf(h.path) ?? h.path}</span>
-                  {h.line && (
-                    <span className="sr-line">
-                      {h.line[0] > 0 && <span className="sr-ln">{extOf(h.name) === "pdf" ? `p. ${h.line[0]}` : h.line[0]}</span>}
-                      <Words text={h.line[1]} query={q} />
-                    </span>
-                  )}
-                </span>
-              </div>
-                  ); })}
-                </Fragment>
-              );
-            })}
-          </div>
+                    {g.items.map((h, k) => {
+                      const i = start + k;
+                      return (
+                        <div
+                          key={h.path}
+                          className={`sr-row ${i === at ? "on" : ""}`}
+                          onMouseMove={() => i !== at && setAt(i)}
+                          onClick={() => setAt(i)}
+                          onDoubleClick={() => open(h)}
+                          title={h.path}
+                        >
+                          <span className="sr-icon">
+                            <SysIcon path={h.path} ext={h.isDir ? null : extOf(h.name)} isDir={h.isDir} />
+                          </span>
+                          <span className="sr-text">
+                            <span className="sr-name">
+                              <span className="sr-nm">
+                                <Words text={h.name} query={q} />
+                              </span>
+                              {h.cloud && (
+                                <span
+                                  className="sr-cloud"
+                                  title="Online-only: search shows its name but doesn't open or download it"
+                                >
+                                  <Cloud size={12} />
+                                </span>
+                              )}
+                            </span>
+                            <span className="sr-path">{parentOf(h.path) ?? h.path}</span>
+                            {h.line && (
+                              <span className="sr-line">
+                                {h.line[0] > 0 && (
+                                  <span className="sr-ln">
+                                    {extOf(h.name) === "pdf" ? `p. ${h.line[0]}` : h.line[0]}
+                                  </span>
+                                )}
+                                <Words text={h.line[1]} query={q} />
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </Fragment>
+                );
+              })}
+            </div>
           </div>
           <div className="sp-side">
             {sel && sel.cloud && (
@@ -559,7 +634,9 @@ export function SearchPanel(p: {
                   <Cloud size={56} />
                 </div>
                 <h2 className="preview-name">{sel.name}</h2>
-                <p className="sp-note">Online-only file. Search shows its name but doesn't open, preview or download it.</p>
+                <p className="sp-note">
+                  Online-only file. Search shows its name but doesn't open, preview or download it.
+                </p>
               </aside>
             )}
             {sel && !sel.cloud && entry && <Preview entry={entry} contents={!sel.isDir} />}
@@ -582,13 +659,21 @@ export function SearchPanel(p: {
           <span className="sp-status">{status}</span>
           <span className="sp-instant">
             {instant?.state === "off" && (
-              <button className="sp-enable" disabled={enabling} onClick={enable} title="Indexes your NTFS drives the way Everything does. Windows asks for admin permission once.">
+              <button
+                className="sp-enable"
+                disabled={enabling}
+                onClick={enable}
+                title="Indexes your NTFS drives the way Everything does. Windows asks for admin permission once."
+              >
                 <Zap size={13} /> {enabling ? "Waiting for permission…" : "Turn on instant search"}
               </button>
             )}
             {instant?.state === "starting" && (
               <span className="sp-indexing">
-                <Zap size={13} /> {indexing?.length ? `Indexing ${indexing.join(", ")}…` : instant.message ?? "Instant search is starting…"}
+                <Zap size={13} />{" "}
+                {indexing?.length
+                  ? `Indexing ${indexing.join(", ")}…`
+                  : (instant.message ?? "Instant search is starting…")}
               </span>
             )}
             {instant?.state === "ready" && (
@@ -607,9 +692,16 @@ export function SearchPanel(p: {
             )}
           </span>
           <span className="sp-keys">
-            <span><kbd>Enter</kbd> open</span>
-            <span><kbd>Ctrl</kbd><kbd>Enter</kbd> show in folder</span>
-            <span><kbd>Esc</kbd> close</span>
+            <span>
+              <kbd>Enter</kbd> open
+            </span>
+            <span>
+              <kbd>Ctrl</kbd>
+              <kbd>Enter</kbd> show in folder
+            </span>
+            <span>
+              <kbd>Esc</kbd> close
+            </span>
           </span>
         </div>
       </div>

@@ -16,7 +16,9 @@ pub fn root() -> PathBuf {
 
 /// True when `path` is inside the practice folder (deletes there skip the Recycle Bin).
 pub fn contains(path: &Path) -> bool {
-    let Ok(root) = fs::canonicalize(root()) else { return false };
+    let Ok(root) = fs::canonicalize(root()) else {
+        return false;
+    };
     match fs::canonicalize(path) {
         Ok(p) => p != root && p.starts_with(&root),
         Err(_) => false,
@@ -57,13 +59,31 @@ fn build(root: &Path) -> std::io::Result<()> {
     write(root.join("1 - Start here.txt"), START_HERE)?;
     write(root.join("Rename me.txt"), "Select me and press F2 to rename.\r\n")?;
     write(root.join("Delete me.txt"), "Select me and press Delete.\r\n")?;
-    write(root.join("Move me.txt"), "Cut me with Ctrl+X, open the Archive folder and paste with Ctrl+V.\r\n")?;
+    write(
+        root.join("Move me.txt"),
+        "Cut me with Ctrl+X, open the Archive folder and paste with Ctrl+V.\r\n",
+    )?;
 
     let projects = root.join("Projects");
     for (name, files) in [
-        ("Harbour View Tower", vec![("Schedule.txt", "Week 1: site prep\r\nWeek 2: foundations\r\n"), ("Budget.csv", "Item,Cost\r\nConcrete,12000\r\nSteel,18500\r\n")]),
-        ("Maple Street Depot", vec![("Notes.md", "# Maple Street Depot\r\n\r\n- Order irrigation parts\r\n- Call the city inspector\r\n")]),
-        ("Riverside Park", vec![("Plant list.csv", "Plant,Qty\r\nMaple,12\r\nFern,40\r\n")]),
+        (
+            "Harbour View Tower",
+            vec![
+                ("Schedule.txt", "Week 1: site prep\r\nWeek 2: foundations\r\n"),
+                ("Budget.csv", "Item,Cost\r\nConcrete,12000\r\nSteel,18500\r\n"),
+            ],
+        ),
+        (
+            "Maple Street Depot",
+            vec![(
+                "Notes.md",
+                "# Maple Street Depot\r\n\r\n- Order irrigation parts\r\n- Call the city inspector\r\n",
+            )],
+        ),
+        (
+            "Riverside Park",
+            vec![("Plant list.csv", "Plant,Qty\r\nMaple,12\r\nFern,40\r\n")],
+        ),
     ] {
         let dir = projects.join(name);
         fs::create_dir_all(&dir)?;
@@ -80,13 +100,22 @@ fn build(root: &Path) -> std::io::Result<()> {
 
     let notes = root.join("Notes");
     fs::create_dir_all(&notes)?;
-    write(notes.join("Meeting notes.txt"), "Monday meeting\r\n- Review the schedule\r\n- Plan site visits\r\n")?;
+    write(
+        notes.join("Meeting notes.txt"),
+        "Monday meeting\r\n- Review the schedule\r\n- Plan site visits\r\n",
+    )?;
     write(notes.join("To do.md"), "# To do\r\n\r\n- [ ] Learn the arrow keys\r\n- [ ] Try type-to-search\r\n- [ ] Open the shortcuts list with Ctrl+K\r\n")?;
-    write(notes.join("Shopping list.txt"), "Gloves\r\nSafety glasses\r\nMarking paint\r\n")?;
+    write(
+        notes.join("Shopping list.txt"),
+        "Gloves\r\nSafety glasses\r\nMarking paint\r\n",
+    )?;
 
     let archive = root.join("Archive");
     fs::create_dir_all(archive.join("2025"))?;
-    write(archive.join("2025").join("Old report.txt"), "An old report you can safely delete.\r\n")?;
+    write(
+        archive.join("2025").join("Old report.txt"),
+        "An old report you can safely delete.\r\n",
+    )?;
     Ok(())
 }
 
@@ -114,7 +143,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ce-tutorial-test-{}", std::process::id()));
         let root = dir.join(FOLDER_NAME);
         build(&root).unwrap();
-        assert!(root.join("Projects").join("Harbour View Tower").join("Budget.csv").is_file());
+        assert!(root
+            .join("Projects")
+            .join("Harbour View Tower")
+            .join("Budget.csv")
+            .is_file());
         assert!(root.join("Photos").join("Lake.svg").is_file());
         assert!(root.join("Rename me.txt").is_file());
         fs::remove_dir_all(&dir).unwrap();
