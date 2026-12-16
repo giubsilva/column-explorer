@@ -14,9 +14,7 @@
 
 ## Checks
 
-- [ ] `npm run typecheck`
-- [ ] `cargo test` and `cargo clippy --all-targets` (in `src-tauri`)
-- [ ] `npm run build`
+- [ ] All checks in CONTRIBUTING.md pass (types, lint, format, build, Clippy, Rust tests)
 - [ ] Tests added or updated for the change
 - [ ] Tried in the app (`npm run tauri dev`). What I tried:
 - [ ] `CHANGELOG.md` **Unreleased** updated (if users can see the change)

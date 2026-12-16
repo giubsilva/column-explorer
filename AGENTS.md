@@ -36,6 +36,7 @@ Public repository. Other people install and use the app.
 - Run the checks in `CONTRIBUTING.md` ("Checks") before each commit.
 - Do not skip a check because a change is small.
 - Never use `--no-verify`. If a check fails, fix the cause.
+- Never add an entry to `eslint-suppressions.json`. When you fix an old finding, run `npx eslint src --prune-suppressions`.
 - Add or update a test for each fix and each new piece of logic.
 - Tests use temporary folders only. A test must never touch real user files.
 

@@ -49,9 +49,16 @@ Run these before each commit. All must pass.
 | Check | Command | Folder |
 |---|---|---|
 | Types | `npm run typecheck` | project |
-| Rust tests | `cargo test` | `src-tauri` |
-| Rust lint | `cargo clippy --all-targets` | `src-tauri` |
+| UI lint | `npm run lint` | project |
+| UI format | `npm run format` | project |
 | Build | `npm run build` | project |
+| Rust lint | `cargo clippy --all-targets -- -D warnings` | `src-tauri` |
+| Rust format | `cargo fmt` | `src-tauri` |
+| Rust tests | `cargo test` | `src-tauri` |
+
+GitHub runs the same checks on each pull request. It also checks dependency licences and known security holes.
+The rules and their reasons are in [docs/decisions/0004-code-checks.md](docs/decisions/0004-code-checks.md).
+Never add an entry to `eslint-suppressions.json` to make a check pass.
 
 ## Rules for code
 
