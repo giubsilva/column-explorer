@@ -245,14 +245,28 @@ pub async fn read_text_preview(path: String, max_bytes: usize) -> Result<Option<
     Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
 }
 
-fn check_name(name: &str) -> Result<(), String> {
+/// Check a new file or folder name typed by the user. Callers use `name.trim()`.
+/// A name must stay inside its folder (no separators, no `..`) and be one Windows accepts.
+pub(crate) fn check_name(name: &str) -> Result<(), String> {
     const BAD: &[char] = &['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+    /// Device names: Windows treats "CON" or "CON.txt" as the device, not a file.
+    const RESERVED: &[&str] = &[
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1",
+        "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    ];
     let trimmed = name.trim();
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
         return Err("Please enter a name.".into());
     }
-    if trimmed.contains(BAD) {
+    if trimmed.contains(BAD) || trimmed.chars().any(|c| c.is_control()) {
         return Err("A name can't contain \\ / : * ? \" < > |".into());
+    }
+    if trimmed.ends_with('.') {
+        return Err("A name can't end with a dot.".into());
+    }
+    let stem = trimmed.split('.').next().unwrap_or("").trim_end();
+    if RESERVED.iter().any(|r| r.eq_ignore_ascii_case(stem)) {
+        return Err(format!("\"{stem}\" is reserved by Windows. Choose another name."));
     }
     Ok(())
 }
@@ -311,7 +325,7 @@ pub fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::natural_cmp;
+    use super::{check_name, natural_cmp};
     use std::cmp::Ordering;
 
     #[test]
@@ -320,5 +334,44 @@ mod tests {
         assert_eq!(natural_cmp("file10", "file2"), Ordering::Greater);
         assert_eq!(natural_cmp("a", "b"), Ordering::Less);
         assert_eq!(natural_cmp("img007", "img7"), Ordering::Equal);
+    }
+
+    #[test]
+    fn names_that_windows_accepts_pass() {
+        for ok in [
+            "Report.docx",
+            "New Text Document.txt",
+            ".gitignore",
+            "a b",
+            "  padded  ",
+            "CONSOLE.txt",
+            "com10",
+        ] {
+            assert!(check_name(ok).is_ok(), "{ok:?} should pass");
+        }
+    }
+
+    #[test]
+    fn names_that_leave_the_folder_fail() {
+        for bad in ["..", ".", "", "   ", "..\\x", "../x", "a\\b", "a/b", "C:x"] {
+            assert!(check_name(bad).is_err(), "{bad:?} should fail");
+        }
+    }
+
+    #[test]
+    fn names_that_windows_rejects_fail() {
+        for bad in [
+            "CON",
+            "con.txt",
+            "Nul",
+            "COM1.log",
+            "lpt9",
+            "AUX .txt",
+            "name.",
+            "a*b",
+            "tab\there",
+        ] {
+            assert!(check_name(bad).is_err(), "{bad:?} should fail");
+        }
     }
 }

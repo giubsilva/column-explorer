@@ -17,6 +17,8 @@ Entries for 0.4.0 and older keep their original wording.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
 
 ### Security
+- The window now has a Content Security Policy: only the app's own scripts run, and nothing loads from the internet. The window may use fewer Tauri functions. (#22)
+- New file names are checked the same way as folder names and renames. Windows' reserved names (CON, NUL, COM1, …) and names that end with a dot are refused.
 - Updated the JSON library (serde_json 1.0.157) for three published advisories: RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. Also updated crates whose versions were withdrawn (serde, pin-project-lite, sha2).
 ## [0.4.0] - 2026-12-16: faster start
 

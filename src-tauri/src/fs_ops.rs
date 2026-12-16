@@ -124,11 +124,13 @@ pub async fn paste_items(paths: Vec<String>, dest: String, cut: bool) -> Result<
 /// Create an empty file such as "New Text Document.txt"; returns its path.
 #[tauri::command]
 pub fn create_file(parent: String, name: String) -> Result<String, String> {
+    crate::fs_commands::check_name(&name)?;
+    let name = name.trim();
     let dir = Path::new(&parent);
-    let mut target = dir.join(&name);
+    let mut target = dir.join(name);
     let (stem, ext) = match name.rfind('.') {
         Some(i) if i > 0 => (&name[..i], &name[i..]),
-        _ => (name.as_str(), ""),
+        _ => (name, ""),
     };
     let mut n = 2;
     while target.exists() {
