@@ -1,0 +1,50 @@
+# Rust side (Tauri 2): code map
+
+## Commands (run in `src-tauri/`)
+
+- Tests: `cargo test`
+- One module's tests: `cargo test --lib search::index`
+- Lint: `cargo clippy --all-targets -- -D warnings`
+- Format: `cargo fmt`
+
+## Where things are
+
+| Module | Purpose | Tauri commands |
+|---|---|---|
+| `lib.rs` | App start, window size, command list | — |
+| `fs_commands.rs` | List folders, file info, text preview, new folder, rename, Recycle Bin | `list_dir`, `quick_access`, `file_info`, `read_text_preview`, `create_folder`, `rename_path`, `delete_to_trash` |
+| `fs_ops.rs` | Paste, new file, zip, Open with, Properties, new window | `paste_items`, `create_file`, `compress_to_zip`, `set_keep_on_device`, `open_with`, `show_properties`, `open_new_window`, `initial_path`, `open_windows_terminal` |
+| `places.rs` | Sidebar places, drives (name, size), Linux distros | `sidebar_sources`, `set_drive_label` |
+| `watch.rs` | Folder and drive change notices | `watch_folders` |
+| `shell_menu.rs` | Windows' own right-click menu | `shell_menu_items`, `shell_menu_invoke`, `shell_menu_show` |
+| `thumbnail.rs` | Shell icons and thumbnails | `shell_icon`, `shell_thumbnail` |
+| `terminal.rs` | Terminals (ConPTY), prompt hook | `list_shells`, `term_spawn`, `term_write`, `term_resize`, `term_kill`, `term_stop_children` |
+| `apps.rs` | Apps view: list, start, uninstall | `list_apps`, `launch_app`, `app_icon`, `uninstall_plan`, `uninstall_app` |
+| `background.rs` | Keep ready in the background, tray, single instance | `set_keep_ready` |
+| `hotkey.rs` | Global shortcut (Ctrl+Alt+E) | `hotkey_status`, `set_hotkey` |
+| `perf.rs` | Start-up timings, memory use | `startup_done`, `shown_done`, `memory_use` |
+| `tutorial.rs` | Tutorial playground folder | `tutorial_folder` |
+| `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
+
+## Search (`src/search/`)
+
+| Module | Purpose |
+|---|---|
+| `mod.rs` | Search commands, engine choice: `search_start`, `search_cancel`, `instant_search_status`, `enable_instant_search`, `disable_instant_search` |
+| `matcher.rs` | `Query`: words, quoted phrases, file types |
+| `index.rs` | Name index in memory, save and load |
+| `ntfs.rs` | Reads the NTFS master file table (instant search) |
+| `helper.rs` | Elevated helper as a scheduled task, pipe protocol (`VERSION`) |
+| `crawl.rs` | Drive cache for drives without the helper |
+| `walk.rs` | Folder walk, content search, skips build and cache folders |
+| `wsearch.rs` | Windows Search index (OLE DB) |
+| `docs.rs` | Text from Word, Excel, PowerPoint and PDF |
+
+## Rules
+
+- Register each new command in `lib.rs` and add it to `src/api.ts`.
+- Slow work (disk, network, shell) runs off the main thread.
+- Network drives can hang. Never ask an offline share for data while the sidebar waits.
+- Each `unsafe` block gets a `// SAFETY:` comment.
+- If you change the helper's pipe protocol, increase `VERSION` in `helper.rs`.
+- After an icon change, run `touch build.rs` and `cargo clean --release -p column-explorer` before a release build.

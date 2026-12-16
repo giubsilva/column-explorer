@@ -1,0 +1,62 @@
+# Architecture
+
+How the parts of Column Explorer fit together. For file-level detail, see the code maps:
+`src/CLAUDE.md` (UI) and `src-tauri/CLAUDE.md` (Rust).
+
+## Parts
+
+| Part | Technology | Job |
+|---|---|---|
+| Window and UI | React 19 + TypeScript in WebView2 (Edge engine) | Everything the user sees |
+| Native layer | Rust, Tauri 2, `windows` crate | Disk, shell, terminals, search, Windows APIs |
+| Search helper | Same `.exe` with a command-line flag, run as an elevated scheduled task | Reads the NTFS master file table for instant name search |
+| Installer | NSIS (Tauri bundler), per-user install | Installs to the user's profile; no admin rights needed |
+
+The UI calls Rust through Tauri commands (`invoke`). All calls go through `src/api.ts`.
+Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal output.
+
+## Threads
+
+- Tauri commands that touch the disk, the shell or the network run off the window's main thread.
+- Each drive is asked for its details on its own thread, with a 1.5 s limit.
+- Content search walks run at background priority.
+- Folder watching uses one non-recursive watcher per open folder. Bursts of changes are merged.
+
+## Data the app stores
+
+| Where | What |
+|---|---|
+| WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
+| `%LOCALAPPDATA%\Column Explorer\index\` | Search index files |
+| `%LOCALAPPDATA%\Column Explorer\Tutorial Playground\` | Sample files for the tutorial |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Column Explorer` | Only when "Keep ready in the background" is on. The uninstaller removes it. |
+| Scheduled task `Column Explorer Search` | Only when instant search is turned on. Turning it off removes the task. |
+
+The app identifier is `com.giuliano.column-explorer`. Changing it would move the WebView data, so users would lose their settings.
+
+## Network
+
+The app sends no data anywhere and has no tracking. It reads network drives only when the user opens them.
+A planned update check (issue #2) will download one file from GitHub Releases. It needs a decision record first.
+
+## Security model
+
+- Permissions for the UI: `src-tauri/capabilities/default.json`.
+- The UI can open any path and read any file through the asset protocol. A file explorer needs wide access.
+  Narrowing it is planned (step 2 of the project setup).
+- No Content Security Policy is set yet (`"csp": null` in `tauri.conf.json`). Adding one is planned.
+- The search helper runs elevated. It talks to the app over a named pipe and only answers search requests.
+
+## Performance budgets
+
+Measured on the owner's PC with a release build. A change that goes over a budget needs a reason in its pull request.
+
+| Measure | Now (0.4.0) | Budget |
+|---|---|---|
+| Normal start, launch to first folder drawn | about 0.78 s | 1.0 s |
+| Open while kept ready in the background | about 0.03 s | 0.1 s |
+| Main JavaScript loaded at start | 348 KB | 400 KB |
+| List `C:\Windows\System32` | about 10 ms | 50 ms |
+| Installer size | about 5.3 MB | 8 MB |
+
+Set the environment variable `COLUMN_EXPLORER_PERF_LOG` to a file path to log start-up timings.

@@ -4,31 +4,16 @@ A Windows file explorer built around a column view: click a folder and its
 contents open in a new column to the right. Built with Tauri 2, React and
 TypeScript, with a small Rust layer for disk access.
 
-## One-time setup (Windows)
+## Install
 
-1. **Visual Studio C++ Build Tools**: install from
-   https://visualstudio.microsoft.com/visual-cpp-build-tools/ and tick
-   "Desktop development with C++".
-2. **Rust**: install from https://rustup.rs (accept the defaults).
-3. **Node.js LTS**: from https://nodejs.org (skip if `node -v` already works).
-4. WebView2 is already part of Windows 10/11.
+1. Go to [Releases](https://github.com/giubsilva/column-explorer/releases).
+2. Download `Column Explorer_X.Y.Z_x64-setup.exe` from the newest release.
+3. Run it. The app installs for your Windows account only, so it needs no admin rights.
 
-Open a new terminal after installing so the tools are on your PATH.
+The installer is not code-signed yet. Windows SmartScreen can show "Windows protected your PC".
+Select **More info**, then **Run anyway**.
 
-## Run it
-
-```powershell
-cd "file-explorer"
-npm install
-npm run tauri dev
-```
-
-The first `tauri dev` compiles the Rust side and takes a few minutes; after
-that it starts in seconds and React changes reload live.
-
-To build an installer: `npm run tauri build` (output in
-`src-tauri/target/release/bundle/`).
-
+Requires Windows 10 or 11 (64-bit).
 ## Using it
 
 | Action | How |
@@ -102,27 +87,32 @@ tabs stay on the left and Ctrl+W / middle-click don't close them. Restored
 terminals start in their last folder: the visible ones right away, the others one
 by one in the background.
 
-## Project layout
+## Known limits
 
-```
-src/                     React UI
-  App.tsx                state: columns, history, keyboard, actions
-  components/            Sidebar, Toolbar, ColumnView, DetailsView, SearchPanel,
-                         Preview, ContextMenu, TabBar, TerminalPane, SettingsPanel
-  session.ts             saves and restores tabs between runs
-  termTitle.ts           terminal tab titles from the shell
-  api.ts                 typed calls into Rust
-  paths.ts               Windows path helpers
-  folderSort.ts          each folder's remembered sort order
-  fileTypes.ts           file types for search (filter and result groups)
-  windowed.ts            long lists draw only the rows in view
-src-tauri/
-  src/fs_commands.rs     list folders, drives, rename, new folder, Recycle Bin
-  src/places.rs          sidebar places, drives (size, free space, rename)
-  src/watch.rs           folder and drive change notices
-  src/search/            search: instant index (helper, ntfs), drive cache
-                         (crawl), folder walk (walk), Windows Search (wsearch),
-                         documents (docs: Word, Excel, PowerPoint, PDF)
-  tauri.conf.json        window and security settings
-  capabilities/          what the UI is allowed to call
-```
+- A terminal and the folder pane don't follow each other. Use **Show folder** and **cd here** in the terminal header.
+- **cd here** doesn't work in WSL Linux terminals yet.
+- Restored terminals open in their last folder. Programs that ran in them (dev servers and so on) don't restart.
+- There is no web browser tab.
+- Ctrl+C doesn't stop `uvicorn --reload` and some other dev servers on Windows. Use the terminal's **Stop** button.
+- A normal start takes about 0.7 s, because Windows has to start the WebView2 engine. "Keep ready in the background" avoids this.
+
+The reasons are in [docs/decisions/](docs/decisions/0003-earlier-product-decisions.md).
+
+## Privacy
+
+The app sends no data anywhere. It has no tracking, no account and no ads.
+It reads network drives only when you open them.
+
+## Feedback and bugs
+
+- Found a bug or have an idea? [Open an issue](https://github.com/giubsilva/column-explorer/issues/new/choose). You can write in any language.
+- Found a security problem? Read [SECURITY.md](SECURITY.md). Don't open a public issue.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, workflow and checks.
+Planned work: [ROADMAP.md](ROADMAP.md). Changes in each version: [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+[MIT](LICENSE)
