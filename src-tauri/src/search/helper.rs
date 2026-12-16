@@ -418,8 +418,19 @@ pub fn uninstall() -> Result<(), String> {
     let result = schtasks(&["/Delete", "/TN", TASK, "/F"]);
     std::thread::sleep(Duration::from_millis(500));
     // The whole admin-only folder: the exe, its index and any error file.
-    let _ = std::fs::remove_dir_all(helper_dir());
+    let dir = helper_dir();
+    let _ = std::fs::remove_dir_all(&dir);
+    remove_if_empty(dir.parent());
     result
+}
+
+/// Remove `Program Files\Column Explorer` only when nothing else is in it. A machine-wide
+/// install of the app uses the same folder, so `remove_dir_all` would be wrong here.
+fn remove_if_empty(dir: Option<&std::path::Path>) {
+    if let Some(dir) = dir {
+        // `remove_dir` fails on a folder that is not empty, which is what we want.
+        let _ = std::fs::remove_dir(dir);
+    }
 }
 
 // ---------------------------------------------------------------- the helper itself
@@ -814,5 +825,18 @@ mod tests {
         left.sort();
         assert_eq!(left, ["notes.txt", "ntfs-D.bin", "volume-0001ABCD.bin"]);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn parent_folder_is_removed_only_when_empty() {
+        let dir = std::env::temp_dir().join(format!("ce-helper-parent-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("column-explorer.exe"), "x").unwrap();
+        remove_if_empty(Some(&dir));
+        assert!(dir.join("column-explorer.exe").exists(), "an app installed here stays");
+        std::fs::remove_file(dir.join("column-explorer.exe")).unwrap();
+        remove_if_empty(Some(&dir));
+        assert!(!dir.exists(), "an empty folder goes");
+        remove_if_empty(None);
     }
 }
