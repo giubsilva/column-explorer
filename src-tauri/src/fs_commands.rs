@@ -96,8 +96,7 @@ fn sync_state(_meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
 }
 
 fn entry_from(path: &Path, in_root: bool) -> Result<Entry, String> {
-    let link_meta =
-        fs::symlink_metadata(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+    let link_meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {}", path.display(), e))?;
     entry_with(path, link_meta, in_root)
 }
 
@@ -109,7 +108,11 @@ fn entry_with(path: &Path, link_meta: fs::Metadata, in_root: bool) -> Result<Ent
         return Err(format!("{}: compatibility link", path.display()));
     }
     // Follow links so folder links (e.g. OneDrive) open like normal folders, falling back if broken.
-    let followed = if link_meta.file_type().is_symlink() { fs::metadata(path).ok() } else { None };
+    let followed = if link_meta.file_type().is_symlink() {
+        fs::metadata(path).ok()
+    } else {
+        None
+    };
     let meta = followed.as_ref().unwrap_or(&link_meta);
     let name = path
         .file_name()
@@ -293,7 +296,11 @@ pub fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
         paths.into_iter().partition(|p| crate::tutorial::contains(Path::new(p)));
     for p in &practice {
         let path = Path::new(p);
-        let res = if path.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) };
+        let res = if path.is_dir() {
+            fs::remove_dir_all(path)
+        } else {
+            fs::remove_file(path)
+        };
         res.map_err(|e| format!("{}: {}", path.display(), e))?;
     }
     if real.is_empty() {

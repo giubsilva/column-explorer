@@ -60,7 +60,12 @@ impl Index {
         }
         Index {
             root,
-            nodes: vec![Node { parent: 0, name_off: 0, name_len: 0, flags: DIR }],
+            nodes: vec![Node {
+                parent: 0,
+                name_off: 0,
+                name_len: 0,
+                flags: DIR,
+            }],
             names: String::new(),
             keys: vec![0],
             garbage: 0,
@@ -76,7 +81,12 @@ impl Index {
     pub fn add(&mut self, parent: u32, name: &str, flags: u16, key: u64) -> u32 {
         let name = truncate(name);
         let id = self.nodes.len() as u32;
-        self.nodes.push(Node { parent, name_off: self.names.len() as u32, name_len: name.len() as u16, flags });
+        self.nodes.push(Node {
+            parent,
+            name_off: self.names.len() as u32,
+            name_len: name.len() as u16,
+            flags,
+        });
         self.names.push_str(name);
         self.keys.push(key);
         id
@@ -94,7 +104,12 @@ impl Index {
         let off = self.names.len() as u32;
         if let Some(n) = self.nodes.get_mut(id as usize) {
             self.garbage += n.name_len as usize;
-            *n = Node { parent, name_off: off, name_len: name.len() as u16, flags };
+            *n = Node {
+                parent,
+                name_off: off,
+                name_len: name.len() as u16,
+                flags,
+            };
             self.names.push_str(name);
         }
     }
@@ -168,7 +183,14 @@ impl Index {
 
     /// Name search. `scope` (lower-case, ending in `\`) keeps only results under that folder.
     /// Returns the best `limit` hits and how many matched in all.
-    pub fn search(&self, q: &Query, scope: Option<&str>, show_hidden: bool, limit: usize, stop: &dyn Fn() -> bool) -> (Vec<Hit>, usize) {
+    pub fn search(
+        &self,
+        q: &Query,
+        scope: Option<&str>,
+        show_hidden: bool,
+        limit: usize,
+        stop: &dyn Fn() -> bool,
+    ) -> (Vec<Hit>, usize) {
         let mut hits = Vec::new();
         let mut total = 0;
         for (i, n) in self.nodes.iter().enumerate().skip(1) {
@@ -182,7 +204,9 @@ impl Index {
             if !q.wants_item(n.flags & DIR != 0, name) || !q.matches_name(name) {
                 continue;
             }
-            let Some(path) = self.path_where(i as u32, !show_hidden) else { continue };
+            let Some(path) = self.path_where(i as u32, !show_hidden) else {
+                continue;
+            };
             if let Some(scope) = scope {
                 if !starts_with_ci(&path, scope) {
                     continue;
@@ -237,7 +261,12 @@ impl Index {
             }
             map[i] = nodes.len() as u32;
             let name = &self.names[n.name_off as usize..n.name_off as usize + n.name_len as usize];
-            nodes.push(Node { parent: n.parent, name_off: names.len() as u32, name_len: n.name_len, flags: n.flags });
+            nodes.push(Node {
+                parent: n.parent,
+                name_off: names.len() as u32,
+                name_len: n.name_len,
+                flags: n.flags,
+            });
             names.push_str(name);
             keys.push(self.keys[i]);
         }
@@ -315,11 +344,19 @@ impl Index {
         // Every name must sit on character boundaries inside the buffer.
         for n in &nodes {
             let (a, b) = (n.name_off as usize, n.name_off as usize + n.name_len as usize);
-            if b > names.len() || !names.is_char_boundary(a) || !names.is_char_boundary(b) || n.parent as usize >= count {
+            if b > names.len() || !names.is_char_boundary(a) || !names.is_char_boundary(b) || n.parent as usize >= count
+            {
                 return Err(bad());
             }
         }
-        Ok(Index { root, nodes, names, keys, garbage: 0, meta })
+        Ok(Index {
+            root,
+            nodes,
+            names,
+            keys,
+            garbage: 0,
+            meta,
+        })
     }
 }
 
@@ -336,7 +373,12 @@ fn truncate(name: &str) -> &str {
 }
 
 pub fn sort_hits(hits: &mut [Hit]) {
-    hits.sort_by(|a, b| b.rank.cmp(&a.rank).then_with(|| a.path.len().cmp(&b.path.len())).then_with(|| a.path.cmp(&b.path)));
+    hits.sort_by(|a, b| {
+        b.rank
+            .cmp(&a.rank)
+            .then_with(|| a.path.len().cmp(&b.path.len()))
+            .then_with(|| a.path.cmp(&b.path))
+    });
 }
 
 /// Case-insensitive "starts with" where `prefix` is already lower-case.
@@ -420,7 +462,10 @@ mod tests {
         let back = Index::load(&mut buf.as_slice()).unwrap();
         assert_eq!(back.len(), ix.len());
         assert_eq!(back.meta, [1, 2, 3, 4]);
-        assert_eq!(back.path(4).as_deref(), Some("C:\\Users\\Sam\\Documents\\Budget 2026.xlsx"));
+        assert_eq!(
+            back.path(4).as_deref(),
+            Some("C:\\Users\\Sam\\Documents\\Budget 2026.xlsx")
+        );
         assert!(Index::load(&mut &b"nope"[..]).is_err());
     }
 }

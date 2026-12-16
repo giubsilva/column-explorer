@@ -141,7 +141,17 @@ const OWN_ICON = new Set(["exe", "lnk", "ico", "url", "msc", "cpl", "scr", "appr
  * their type's icon, so it's fetched once per extension; folders, programs and shortcuts
  * can have their own. Our drawn icon shows until it arrives, or if Windows has none.
  */
-export function SysIcon({ path, ext, isDir, size = 16 }: { path: string; ext: string | null; isDir: boolean; size?: number }) {
+export function SysIcon({
+  path,
+  ext,
+  isDir,
+  size = 16,
+}: {
+  path: string;
+  ext: string | null;
+  isDir: boolean;
+  size?: number;
+}) {
   const fetch = size <= 20 ? 32 : size <= 32 ? 48 : size <= 64 ? 96 : 256;
   const key = !isDir && ext && !OWN_ICON.has(ext) ? `icon:.${ext}@${fetch}` : `icon:${path}@${fetch}`;
   const url = usePicture(key, () => api.shellIcon(path, fetch));

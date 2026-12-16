@@ -19,12 +19,12 @@ const STEPS: Step[] = [
   },
   {
     title: "Search by typing",
-    text: "Just start typing to filter the column you're in. Letters can be spread out: \"mst\" finds Maple Street. Press Enter to open the result, Esc to clear.",
+    text: 'Just start typing to filter the column you\'re in. Letters can be spread out: "mst" finds Maple Street. Press Enter to open the result, Esc to clear.',
     keys: [["m"], ["s"], ["t"], ["Enter"]],
   },
   {
     title: "Rename",
-    text: "Go back to the top folder, pick \"Rename me.txt\" and press F2. Type a new name and press Enter.",
+    text: 'Go back to the top folder, pick "Rename me.txt" and press F2. Type a new name and press Enter.',
     keys: [["F2"]],
   },
   {
@@ -34,12 +34,15 @@ const STEPS: Step[] = [
   },
   {
     title: "Move and copy",
-    text: "Pick \"Move me.txt\" and press Ctrl+X. Open the Archive folder and press Ctrl+V to drop it there. Ctrl+C copies instead of moving.",
-    keys: [["Ctrl", "X"], ["Ctrl", "V"]],
+    text: 'Pick "Move me.txt" and press Ctrl+X. Open the Archive folder and press Ctrl+V to drop it there. Ctrl+C copies instead of moving.',
+    keys: [
+      ["Ctrl", "X"],
+      ["Ctrl", "V"],
+    ],
   },
   {
     title: "Delete",
-    text: "Pick \"Delete me.txt\" and press Delete. In the practice folder things are removed for good. Everywhere else they go to the Recycle Bin.",
+    text: 'Pick "Delete me.txt" and press Delete. In the practice folder things are removed for good. Everywhere else they go to the Recycle Bin.',
     keys: [["Delete"]],
   },
   {

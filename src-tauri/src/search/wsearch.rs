@@ -14,11 +14,13 @@ use super::matcher::Query;
 use super::walk::{is_cloud_only, search_text};
 use std::path::{Path, PathBuf};
 use windows::core::{Interface, GUID, HSTRING, PWSTR};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED,
+};
 use windows::Win32::System::Search::{
-    CSearchManager, IAccessor, ICommandText, IDBCreateCommand, IDBCreateSession, IDBInitialize, IRowset, ISearchManager,
-    DBACCESSOR_ROWDATA, DBBINDING, DBMEMOWNER_CLIENTOWNED, DBPARAMIO_NOTPARAM, DBPART_LENGTH, DBPART_STATUS, DBPART_VALUE,
-    DBSTATUS_S_OK, DBTYPE_UI4, DBTYPE_WSTR, HACCESSOR,
+    CSearchManager, IAccessor, ICommandText, IDBCreateCommand, IDBCreateSession, IDBInitialize, IRowset,
+    ISearchManager, DBACCESSOR_ROWDATA, DBBINDING, DBMEMOWNER_CLIENTOWNED, DBPARAMIO_NOTPARAM, DBPART_LENGTH,
+    DBPART_STATUS, DBPART_VALUE, DBSTATUS_S_OK, DBTYPE_UI4, DBTYPE_WSTR, HACCESSOR,
 };
 
 /// Windows Search's OLE DB provider, and the default SQL dialect.
@@ -45,8 +47,12 @@ pub fn is_indexed(folder: &str) -> bool {
             s.push('\\');
         }
         unsafe {
-            let scope = manager()?.GetCatalog(&HSTRING::from("SystemIndex"))?.GetCrawlScopeManager()?;
-            Ok(scope.IncludedInCrawlScope(&HSTRING::from(format!("file:///{s}")))?.as_bool())
+            let scope = manager()?
+                .GetCatalog(&HSTRING::from("SystemIndex"))?
+                .GetCrawlScopeManager()?;
+            Ok(scope
+                .IncludedInCrawlScope(&HSTRING::from(format!("file:///{s}")))?
+                .as_bool())
         }
     };
     ask().unwrap_or(false)
@@ -55,13 +61,21 @@ pub fn is_indexed(folder: &str) -> bool {
 /// Does the Windows Search service answer at all?
 pub fn available() -> bool {
     com();
-    unsafe { manager().and_then(|m| m.GetCatalog(&HSTRING::from("SystemIndex"))).is_ok() }
+    unsafe {
+        manager()
+            .and_then(|m| m.GetCatalog(&HSTRING::from("SystemIndex")))
+            .is_ok()
+    }
 }
 
 /// Windows' own search syntax treats some words as commands ("kind:", "OR", "-word"):
 /// quote each word so it is always looked for as it is.
 fn user_query(q: &Query) -> String {
-    q.words.iter().map(|w| format!("\"{}\"", w.replace('"', ""))).collect::<Vec<_>>().join(" ")
+    q.words
+        .iter()
+        .map(|w| format!("\"{}\"", w.replace('"', "")))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The SQL for `q` in `scope` (a folder or a drive root) and below.
@@ -73,7 +87,11 @@ fn sql_for(scope: &str, q: &Query, max: usize) -> windows::core::Result<String> 
         let mut restrict = format!("AND SCOPE='file:{scope}\\'");
         // Chosen file types, asked of the index itself so it returns only those.
         if !q.exts.is_empty() {
-            let types: Vec<String> = q.exts.iter().map(|e| format!("System.FileExtension = '.{}'", e.replace('\'', ""))).collect();
+            let types: Vec<String> = q
+                .exts
+                .iter()
+                .map(|e| format!("System.FileExtension = '.{}'", e.replace('\'', "")))
+                .collect();
             restrict.push_str(&format!(" AND ({})", types.join(" OR ")));
         }
         helper.SetQueryWhereRestrictions(&HSTRING::from(restrict))?;
@@ -136,7 +154,11 @@ fn parse_row(row: &[u8]) -> Option<(PathBuf, u32)> {
     let bytes = read::<usize>(row, OFF_URL_LEN).min(URL_CHARS * 2 - 2);
     let units: Vec<u16> = (0..bytes / 2).map(|i| read::<u16>(row, OFF_URL + i * 2)).collect();
     let path = path_of_item_url(&String::from_utf16_lossy(&units))?;
-    let attrs = if read::<u32>(row, OFF_ATTR_ST) == DBSTATUS_S_OK.0 as u32 { read::<u32>(row, OFF_ATTR) } else { 0 };
+    let attrs = if read::<u32>(row, OFF_ATTR_ST) == DBSTATUS_S_OK.0 as u32 {
+        read::<u32>(row, OFF_ATTR)
+    } else {
+        0
+    };
     Some((path, attrs))
 }
 
@@ -159,8 +181,13 @@ pub fn search(
     unsafe {
         let init: IDBInitialize = CoCreateInstance(&CLSID_COLLATOR_DSO, None, CLSCTX_INPROC_SERVER)?;
         init.Initialize()?;
-        let session = init.cast::<IDBCreateSession>()?.CreateSession(None, &IDBCreateCommand::IID)?;
-        let command: ICommandText = session.cast::<IDBCreateCommand>()?.CreateCommand(None, &ICommandText::IID)?.cast()?;
+        let session = init
+            .cast::<IDBCreateSession>()?
+            .CreateSession(None, &IDBCreateCommand::IID)?;
+        let command: ICommandText = session
+            .cast::<IDBCreateCommand>()?
+            .CreateCommand(None, &ICommandText::IID)?
+            .cast()?;
         command.SetCommandText(&DBGUID_DEFAULT, &HSTRING::from(sql))?;
         let mut rows_out = None;
         command.Execute(None, &IRowset::IID, None, None, Some(&mut rows_out))?;
@@ -168,11 +195,25 @@ pub fn search(
         let rowset: IRowset = rows_out.cast()?;
         let accessor: IAccessor = rowset.cast()?;
         let bindings = [
-            binding(1, DBTYPE_WSTR.0 as u16, OFF_URL, Some(OFF_URL_LEN), OFF_URL_ST, URL_CHARS * 2),
+            binding(
+                1,
+                DBTYPE_WSTR.0 as u16,
+                OFF_URL,
+                Some(OFF_URL_LEN),
+                OFF_URL_ST,
+                URL_CHARS * 2,
+            ),
             binding(2, DBTYPE_UI4.0 as u16, OFF_ATTR, None, OFF_ATTR_ST, 4),
         ];
         let mut handle = HACCESSOR::default();
-        accessor.CreateAccessor(DBACCESSOR_ROWDATA.0 as u32, bindings.len(), bindings.as_ptr(), ROW, &mut handle, None)?;
+        accessor.CreateAccessor(
+            DBACCESSOR_ROWDATA.0 as u32,
+            bindings.len(),
+            bindings.as_ptr(),
+            ROW,
+            &mut handle,
+            None,
+        )?;
         let mut row = vec![0u8; ROW];
         let mut handles = [0usize; 64];
         while !stopped() && sent < max {
@@ -198,14 +239,23 @@ pub fn search(
                 let Some((path, attrs)) = parse_row(&row) else { continue };
                 let is_dir = attrs & 0x10 != 0;
                 let hidden = attrs & 0x6 != 0;
-                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
                 if (hidden && !show_hidden) || !q.wants_item(is_dir, &name) || !keep(&path) {
                     continue;
                 }
                 let cloud = is_cloud_only(attrs);
                 // For a text file, show the line that matched (the index doesn't say where it is).
                 // Documents aren't opened for this: it would slow the answer down.
-                let line = if is_dir || cloud { None } else { std::fs::metadata(&path).ok().and_then(|m| search_text(&path, Some(&m), q)) };
+                let line = if is_dir || cloud {
+                    None
+                } else {
+                    std::fs::metadata(&path)
+                        .ok()
+                        .and_then(|m| search_text(&path, Some(&m), q))
+                };
                 batch.push(Hit {
                     rank: q.rank(&name) + if q.matches_name(&name) { 0 } else { -300 },
                     path: path.to_string_lossy().into_owned(),
@@ -216,7 +266,13 @@ pub fn search(
                     line,
                 });
             }
-            let _ = rowset.ReleaseRows(got, handles.as_ptr(), std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut());
+            let _ = rowset.ReleaseRows(
+                got,
+                handles.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            );
             sent += batch.len();
             if !batch.is_empty() {
                 on_hits(batch);
@@ -233,14 +289,23 @@ mod tests {
 
     #[test]
     fn item_urls_to_paths() {
-        assert_eq!(path_of_item_url("file:C:/Users/Me/Docs/a b.pdf"), Some(PathBuf::from(r"C:\Users\Me\Docs\a b.pdf")));
+        assert_eq!(
+            path_of_item_url("file:C:/Users/Me/Docs/a b.pdf"),
+            Some(PathBuf::from(r"C:\Users\Me\Docs\a b.pdf"))
+        );
         assert_eq!(path_of_item_url("file:///C:/x.txt"), Some(PathBuf::from(r"C:\x.txt")));
-        assert_eq!(path_of_item_url("file://server/share/x.txt"), Some(PathBuf::from(r"\\server\share\x.txt")));
+        assert_eq!(
+            path_of_item_url("file://server/share/x.txt"),
+            Some(PathBuf::from(r"\\server\share\x.txt"))
+        );
         assert_eq!(path_of_item_url("mapi://x"), None);
     }
 
     #[test]
     fn words_are_quoted() {
-        assert_eq!(user_query(&Query::new("kind:pdf OR \"x\"")), "\"kind:pdf\" \"or\" \"x\"");
+        assert_eq!(
+            user_query(&Query::new("kind:pdf OR \"x\"")),
+            "\"kind:pdf\" \"or\" \"x\""
+        );
     }
 }

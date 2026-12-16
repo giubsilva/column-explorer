@@ -7,25 +7,19 @@ export type SearchOnly = "all" | "folders" | "files";
 
 // Thin typed wrappers around the Rust commands in src-tauri/src/fs_commands.rs.
 export const api = {
-  listDir: (path: string, showHidden: boolean) =>
-    invoke<Entry[]>("list_dir", { path, showHidden }),
+  listDir: (path: string, showHidden: boolean) => invoke<Entry[]>("list_dir", { path, showHidden }),
   sidebarSources: () => invoke<SidebarSources>("sidebar_sources"),
   setDriveLabel: (root: string, label: string) => invoke<void>("set_drive_label", { root, label }),
   /** The folders a pane has open, watched for changes made outside the app ([] when it closes). */
   watchFolders: (pane: string, paths: string[]) => invoke<void>("watch_folders", { pane, paths }),
   quickAccess: () => invoke<Place[]>("quick_access"),
   fileInfo: (path: string) => invoke<Entry>("file_info", { path }),
-  readTextPreview: (path: string, maxBytes = 8192) =>
-    invoke<string | null>("read_text_preview", { path, maxBytes }),
-  createFolder: (parent: string, name = "New folder") =>
-    invoke<string>("create_folder", { parent, name }),
-  renamePath: (path: string, newName: string) =>
-    invoke<string>("rename_path", { path, newName }),
+  readTextPreview: (path: string, maxBytes = 8192) => invoke<string | null>("read_text_preview", { path, maxBytes }),
+  createFolder: (parent: string, name = "New folder") => invoke<string>("create_folder", { parent, name }),
+  renamePath: (path: string, newName: string) => invoke<string>("rename_path", { path, newName }),
   deleteToTrash: (paths: string[]) => invoke<void>("delete_to_trash", { paths }),
-  pasteItems: (paths: string[], dest: string, cut: boolean) =>
-    invoke<string[]>("paste_items", { paths, dest, cut }),
-  createFile: (parent: string, name = "New Text Document.txt") =>
-    invoke<string>("create_file", { parent, name }),
+  pasteItems: (paths: string[], dest: string, cut: boolean) => invoke<string[]>("paste_items", { paths, dest, cut }),
+  createFile: (parent: string, name = "New Text Document.txt") => invoke<string>("create_file", { parent, name }),
   compressToZip: (paths: string[]) => invoke<string>("compress_to_zip", { paths }),
   setKeepOnDevice: (path: string, keep: boolean) => invoke<void>("set_keep_on_device", { path, keep }),
   openWith: (path: string) => invoke<void>("open_with", { path }),
@@ -61,8 +55,16 @@ export const api = {
   termResize: (id: number, cols: number, rows: number) => invoke<void>("term_resize", { id, cols, rows }),
   termKill: (id: number) => invoke<void>("term_kill", { id }),
   /** `exts`: file types wanted (extensions without the dot); empty for any type. */
-  searchStart: (id: number, query: string, scope: string, kind: SearchKind, only: SearchOnly, exts: string[], contents: boolean, showHidden: boolean) =>
-    invoke<void>("search_start", { id, query, scope, kind, only, exts, contents, showHidden }),
+  searchStart: (
+    id: number,
+    query: string,
+    scope: string,
+    kind: SearchKind,
+    only: SearchOnly,
+    exts: string[],
+    contents: boolean,
+    showHidden: boolean,
+  ) => invoke<void>("search_start", { id, query, scope, kind, only, exts, contents, showHidden }),
   searchCancel: (id: number) => invoke<void>("search_cancel", { id }),
   instantSearchStatus: () => invoke<InstantStatus>("instant_search_status"),
   enableInstantSearch: () => invoke<void>("enable_instant_search"),

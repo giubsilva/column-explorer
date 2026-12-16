@@ -51,7 +51,11 @@ export function loadSession(shells: ShellInfo[] | null): SavedSession | null {
     if (!s || !Array.isArray(s.groups)) return null;
     const ok = (p: PaneModel) =>
       typeof p?.id === "string" &&
-      (p.kind === "explorer" ? typeof p.path === "string" : p.kind === "terminal" && typeof p.shell?.id === "string" && (!shells || shells.some((x) => x.id === p.shell.id)));
+      (p.kind === "explorer"
+        ? typeof p.path === "string"
+        : p.kind === "terminal" &&
+          typeof p.shell?.id === "string" &&
+          (!shells || shells.some((x) => x.id === p.shell.id)));
     const groups = s.groups
       .map((g) => {
         const tabs = (g.tabs ?? []).filter(ok);

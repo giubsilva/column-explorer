@@ -126,7 +126,10 @@ export function ExplorerPane(props: Props) {
   /** Whether Ctrl+Alt+E opens this app (a key on its Start menu shortcut). */
   const [hotkey, setHotkey] = useState(false);
   useEffect(() => {
-    api.hotkeyStatus().then(setHotkey).catch(() => {});
+    api
+      .hotkeyStatus()
+      .then(setHotkey)
+      .catch(() => {});
   }, []);
   const toggleHotkey = async () => {
     try {
@@ -655,12 +658,14 @@ export function ExplorerPane(props: Props) {
 
   const terminalItems = (cwd: string): (MenuItem | null)[] => [
     ...shared.shells.map((s) => ({
-      label: `${s.label} in a new tab`, icon: Terminal,
+      label: `${s.label} in a new tab`,
+      icon: Terminal,
       action: () => shared.openTab({ kind: "terminal", shell: s, cwd, linkedPane: props.paneId }),
     })),
     null,
     ...shared.shells.map((s) => ({
-      label: `${s.label} in split screen`, icon: Rows2,
+      label: `${s.label} in split screen`,
+      icon: Rows2,
       action: () => shared.openSplit(props.paneId, { kind: "terminal", shell: s, cwd, linkedPane: props.paneId }),
     })),
     ...(shared.profiles.length
@@ -677,7 +682,11 @@ export function ExplorerPane(props: Props) {
         ]
       : []),
     null,
-    { label: "Windows Terminal (separate window)", icon: SquareTerminal, action: () => api.openWindowsTerminal(cwd).catch(fail) },
+    {
+      label: "Windows Terminal (separate window)",
+      icon: SquareTerminal,
+      action: () => api.openWindowsTerminal(cwd).catch(fail),
+    },
   ];
 
   const newItems = (dir: string): MenuItem[] => [
@@ -685,7 +694,8 @@ export function ExplorerPane(props: Props) {
     { label: "Text document", icon: FilePlus, action: () => newTextFile(dir) },
   ];
 
-  const sortBy = (key: SortKey) => setSort((s) => ({ ...s, key, asc: s.key === key ? s.asc : key === "name" || key === "type" }));
+  const sortBy = (key: SortKey) =>
+    setSort((s) => ({ ...s, key, asc: s.key === key ? s.asc : key === "name" || key === "type" }));
   const sortItems = (): (MenuItem | null)[] => [
     { label: "Name", checked: sort.key === "name", action: () => sortBy("name") },
     { label: "Date modified", checked: sort.key === "modified", action: () => sortBy("modified") },
@@ -693,10 +703,25 @@ export function ExplorerPane(props: Props) {
     { label: "Type", checked: sort.key === "type", action: () => sortBy("type") },
     { label: "Size", checked: sort.key === "size", action: () => sortBy("size") },
     null,
-    { label: "Ascending", icon: ArrowUpNarrowWide, checked: sort.asc, action: () => setSort((s) => ({ ...s, asc: true })) },
-    { label: "Descending", icon: ArrowDownWideNarrow, checked: !sort.asc, action: () => setSort((s) => ({ ...s, asc: false })) },
+    {
+      label: "Ascending",
+      icon: ArrowUpNarrowWide,
+      checked: sort.asc,
+      action: () => setSort((s) => ({ ...s, asc: true })),
+    },
+    {
+      label: "Descending",
+      icon: ArrowDownWideNarrow,
+      checked: !sort.asc,
+      action: () => setSort((s) => ({ ...s, asc: false })),
+    },
     null,
-    { label: "Folders first", icon: Folders, checked: sort.foldersFirst !== false, action: () => setSort((s) => ({ ...s, foldersFirst: s.foldersFirst === false })) },
+    {
+      label: "Folders first",
+      icon: Folders,
+      checked: sort.foldersFirst !== false,
+      action: () => setSort((s) => ({ ...s, foldersFirst: s.foldersFirst === false })),
+    },
   ];
 
   const viewItems = (): (MenuItem | null)[] => [
@@ -704,14 +729,16 @@ export function ExplorerPane(props: Props) {
     { label: "Details", icon: List, checked: view === "details", action: () => setView("details") },
     null,
     {
-      label: "Details pane", icon: PanelRight,
+      label: "Details pane",
+      icon: PanelRight,
       checked: view === "columns" || showPreview,
       disabled: view === "columns",
       action: () => setShowPreview((v) => !v),
     },
     null,
     {
-      label: "Text size", icon: CaseSensitive,
+      label: "Text size",
+      icon: CaseSensitive,
       children: TEXT_SIZES.map((t) => ({
         label: t.label,
         checked: shared.textSize === t.px,
@@ -720,7 +747,8 @@ export function ExplorerPane(props: Props) {
       })),
     },
     {
-      label: "Icon size", icon: Shapes,
+      label: "Icon size",
+      icon: Shapes,
       children: ICON_SIZES.map((t) => ({
         label: t.label,
         checked: shared.iconSize === t.px,
@@ -729,7 +757,8 @@ export function ExplorerPane(props: Props) {
     },
     null,
     {
-      label: "Show preview", icon: ScanEye,
+      label: "Show preview",
+      icon: ScanEye,
       checked: previewContents,
       disabled: view === "details" && !showPreview,
       action: () => setPreviewContents((v) => !v),
@@ -744,7 +773,15 @@ export function ExplorerPane(props: Props) {
 
   /** Fill in the OneDrive submenu from the Windows menu, once it has loaded. */
   const loadOneDrive = (path: string, seq: number) => {
-    const KNOWN = ["Share", "Copy link", "Manage access", "View online", "Version history", "Folder colour", "Folder color"];
+    const KNOWN = [
+      "Share",
+      "Copy link",
+      "Manage access",
+      "View online",
+      "Version history",
+      "Folder colour",
+      "Folder color",
+    ];
     api
       .shellMenuItems(path)
       .then((all: ShellMenuItem[]) => {
@@ -767,7 +804,9 @@ export function ExplorerPane(props: Props) {
       })
       .catch(() =>
         setMenu((m) =>
-          m && menuSeq.current === seq ? { ...m, items: trimSeparators(m.items.filter((it) => it?.label !== "OneDrive")) } : m,
+          m && menuSeq.current === seq
+            ? { ...m, items: trimSeparators(m.items.filter((it) => it?.label !== "OneDrive")) }
+            : m,
         ),
       );
   };
@@ -793,8 +832,17 @@ export function ExplorerPane(props: Props) {
         ...at,
         items: entry
           ? [
-              { label: `Open ${entry.name}`, icon: ExternalLink, shortcut: "Enter", action: () => openEntry(col, entry) },
-              { label: "Copy name", icon: Link2, action: () => navigator.clipboard.writeText(entry.name).then(() => toast("Name copied."), fail) },
+              {
+                label: `Open ${entry.name}`,
+                icon: ExternalLink,
+                shortcut: "Enter",
+                action: () => openEntry(col, entry),
+              },
+              {
+                label: "Copy name",
+                icon: Link2,
+                action: () => navigator.clipboard.writeText(entry.name).then(() => toast("Name copied."), fail),
+              },
               null,
               { label: "Uninstall…", icon: Trash2, danger: true, action: () => uninstall(entry) },
             ]
@@ -815,7 +863,12 @@ export function ExplorerPane(props: Props) {
           { label: `${several.length} items selected`, disabled: true },
           null,
           { label: "Compress to ZIP file", icon: FileArchive, action: () => compress(several) },
-          { label: "Copy as path", icon: Link2, shortcut: "Ctrl+Shift+C", action: () => copyPath(several.map((x) => x.path)) },
+          {
+            label: "Copy as path",
+            icon: Link2,
+            shortcut: "Ctrl+Shift+C",
+            action: () => copyPath(several.map((x) => x.path)),
+          },
         ],
         quick,
       });
@@ -827,21 +880,43 @@ export function ExplorerPane(props: Props) {
         { label: "Open", icon: ExternalLink, shortcut: "Enter", action: () => openEntry(col, entry) },
         ...(entry.isDir
           ? [
-              { label: "Open in new tab", icon: SquarePlus, action: () => shared.openTab({ kind: "explorer", base: entry.path, path: entry.path }) },
+              {
+                label: "Open in new tab",
+                icon: SquarePlus,
+                action: () => shared.openTab({ kind: "explorer", base: entry.path, path: entry.path }),
+              },
               { label: "Open in new window", icon: AppWindow, action: () => api.openNewWindow(entry.path).catch(fail) },
-              { label: "Open in split screen", icon: Rows2, action: () => shared.openSplit(props.paneId, { kind: "explorer", base: entry.path, path: entry.path }) },
+              {
+                label: "Open in split screen",
+                icon: Rows2,
+                action: () => shared.openSplit(props.paneId, { kind: "explorer", base: entry.path, path: entry.path }),
+              },
               { label: "Pin to sidebar", icon: Pin, action: () => shared.pin(entry.path) },
             ]
           : [{ label: "Open with…", icon: AppWindow, action: () => api.openWith(entry.path).catch(fail) }]),
         { label: "Compress to ZIP file", icon: FileArchive, action: () => compress([entry]) },
         { label: "Copy as path", icon: Link2, shortcut: "Ctrl+Shift+C", action: () => copyPath(entry.path) },
-        { label: "Show in Windows Explorer", icon: FolderSearch, action: () => api.revealInExplorer(entry.path).catch(fail) },
+        {
+          label: "Show in Windows Explorer",
+          icon: FolderSearch,
+          action: () => api.revealInExplorer(entry.path).catch(fail),
+        },
         { label: "Properties", icon: Wrench, shortcut: "Alt+Enter", action: () => properties(entry.path) },
         null,
         ...(entry.sync
           ? [
-              { label: "Always keep on this device", icon: CloudDownload, checked: entry.sync === "pinned", action: () => keepOnDevice(entry, true) },
-              { label: "Free up space", icon: Cloud, disabled: entry.sync === "cloud", action: () => keepOnDevice(entry, false) },
+              {
+                label: "Always keep on this device",
+                icon: CloudDownload,
+                checked: entry.sync === "pinned",
+                action: () => keepOnDevice(entry, true),
+              },
+              {
+                label: "Free up space",
+                icon: Cloud,
+                disabled: entry.sync === "cloud",
+                action: () => keepOnDevice(entry, false),
+              },
               { label: "OneDrive", icon: Cloud, children: [{ label: "Loading…", disabled: true }] },
               null,
             ]
@@ -885,7 +960,8 @@ export function ExplorerPane(props: Props) {
     }
   };
 
-  const buttonMenu = (e: React.MouseEvent, items: (MenuItem | null)[]) => menuBelow(e.currentTarget as HTMLElement, items);
+  const buttonMenu = (e: React.MouseEvent, items: (MenuItem | null)[]) =>
+    menuBelow(e.currentTarget as HTMLElement, items);
   const menuBelow = (el: Element | null | undefined, items: (MenuItem | null)[]) => {
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -898,7 +974,9 @@ export function ExplorerPane(props: Props) {
     const row = root.current?.querySelector<HTMLElement>(
       view === "details" ? ".drow.selected" : `[data-col="${col}"] .row.selected`,
     );
-    const box = (row ?? root.current?.querySelector(view === "details" ? ".details-wrap" : `[data-col="${col}"]`))?.getBoundingClientRect();
+    const box = (
+      row ?? root.current?.querySelector(view === "details" ? ".details-wrap" : `[data-col="${col}"]`)
+    )?.getBoundingClientRect();
     if (!box) return;
     const fake = {
       preventDefault() {},
@@ -944,7 +1022,9 @@ export function ExplorerPane(props: Props) {
     if (e.altKey && (k === "v" || k === "t")) {
       // Alt+V: View menu. Alt+T: terminal menu.
       e.preventDefault();
-      const btn = root.current?.querySelector(k === "v" ? '.tool-btn[title="Change view"]' : '.tool-btn[title="Open a terminal here"]');
+      const btn = root.current?.querySelector(
+        k === "v" ? '.tool-btn[title="Change view"]' : '.tool-btn[title="Open a terminal here"]',
+      );
       return menuBelow(btn, k === "v" ? viewItems() : terminalItems(current));
     }
     if (e.ctrlKey && e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
@@ -1097,9 +1177,11 @@ export function ExplorerPane(props: Props) {
         if (!list.length) return;
         const page = 10;
         const next =
-          e.key === "Home" ? 0
-          : e.key === "End" ? list.length - 1
-          : Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + (e.key === "PageDown" ? page : -page)));
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? list.length - 1
+              : Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + (e.key === "PageDown" ? page : -page)));
         if (next === idx) return;
         if (e.shiftKey) pick(col, list[next], { ctrl: false, shift: true });
         else if (view === "details") selectOnly(list[next]);
@@ -1116,10 +1198,7 @@ export function ExplorerPane(props: Props) {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  const cutPaths = useMemo(
-    () => new Set(shared.clipboard?.cut ? shared.clipboard.paths : []),
-    [shared.clipboard],
-  );
+  const cutPaths = useMemo(() => new Set(shared.clipboard?.cut ? shared.clipboard.paths : []), [shared.clipboard]);
   const lastCol = columns[lastIdx];
 
   // The photos and videos next to the previewed file, for "See all".

@@ -53,7 +53,9 @@ mod imp {
             let cm: IContextMenu = item.BindToHandler(None, &BHID_SFUIObject).map_err(|e| e.message())?;
             let menu = CreatePopupMenu().map_err(|e| e.message())?;
             let m = Menu { cm, menu };
-            m.cm.QueryContextMenu(m.menu, 0, FIRST_ID, 0x7FFF, CMF_NORMAL).ok().map_err(|e| e.message())?;
+            m.cm.QueryContextMenu(m.menu, 0, FIRST_ID, 0x7FFF, CMF_NORMAL)
+                .ok()
+                .map_err(|e| e.message())?;
             Ok(m)
         }
     }
@@ -96,8 +98,16 @@ mod imp {
             if label.trim().is_empty() {
                 continue;
             }
-            let sub = if info.hSubMenu.is_invalid() { None } else { Some(info.hSubMenu) };
-            out.push(Raw { label, id: info.wID, sub });
+            let sub = if info.hSubMenu.is_invalid() {
+                None
+            } else {
+                Some(info.hSubMenu)
+            };
+            out.push(Raw {
+                label,
+                id: info.wID,
+                sub,
+            });
         }
         out
     }
@@ -114,7 +124,10 @@ mod imp {
                     }
                     _ => vec![],
                 };
-                ShellItem { label: r.label, children }
+                ShellItem {
+                    label: r.label,
+                    children,
+                }
             })
             .collect()
     }

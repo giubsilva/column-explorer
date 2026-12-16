@@ -187,9 +187,9 @@ export function TerminalPane(p: Props) {
       : p.shell.kind === "linux"
         ? "Not available in Linux terminals yet (the app can't tell when a command is running)"
         : info.idle !== true
-        ? exited
-          ? "The shell has ended"
-          : "Available when the terminal is waiting at its prompt (nothing running)"
+          ? exited
+            ? "The shell has ended"
+            : "Available when the terminal is waiting at its prompt (nothing running)"
           : `cd to ${p.paneFolder}`;
   const accent = p.color ? TAB_COLORS[p.color] : undefined;
   // Force stop: for programs that ignore Ctrl+C. Linux shells handle Ctrl+C themselves.
@@ -198,7 +198,11 @@ export function TerminalPane(p: Props) {
     if (termId.current == null) return;
     try {
       const n = await api.termStopChildren(termId.current);
-      p.toast(n ? `Stopped ${n === 1 ? "the running program" : `${n} running processes`}.` : "Nothing is running in this terminal.");
+      p.toast(
+        n
+          ? `Stopped ${n === 1 ? "the running program" : `${n} running processes`}.`
+          : "Nothing is running in this terminal.",
+      );
       term.current?.focus();
     } catch (e) {
       p.toast(errorText(e));
@@ -235,16 +239,28 @@ export function TerminalPane(p: Props) {
           <span>cd here</span>
         </button>
         {canStop && (
-          <button className="tool-btn stop-btn" onClick={stop} title="Force-stop the program running here, when Ctrl+C doesn't work (the shell stays open)">
+          <button
+            className="tool-btn stop-btn"
+            onClick={stop}
+            title="Force-stop the program running here, when Ctrl+C doesn't work (the shell stays open)"
+          >
             <Square size={12} />
             <span>Stop</span>
           </button>
         )}
         <span className="header-sep" />
-        <button className="tool-btn icon" onClick={() => p.onNewTab(cwd)} title={`New ${p.shell.label} tab here (Ctrl+Shift+\`)`}>
+        <button
+          className="tool-btn icon"
+          onClick={() => p.onNewTab(cwd)}
+          title={`New ${p.shell.label} tab here (Ctrl+Shift+\`)`}
+        >
           <SquarePlus size={14} />
         </button>
-        <button className="tool-btn icon" onClick={() => p.onSplit(cwd)} title={`New ${p.shell.label} in split screen (Ctrl+\`)`}>
+        <button
+          className="tool-btn icon"
+          onClick={() => p.onSplit(cwd)}
+          title={`New ${p.shell.label} in split screen (Ctrl+\`)`}
+        >
           <Rows2 size={14} />
         </button>
         <button className="tool-btn icon" onClick={p.onClose} title="Close terminal">
