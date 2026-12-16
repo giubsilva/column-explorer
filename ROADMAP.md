@@ -1,8 +1,8 @@
 # Column Explorer: roadmap
 
 What is planned and what is waiting to be fixed. Finished work moves to
-[CHANGELOG.md](CHANGELOG.md). Once the GitHub repository is live, each item here
-also gets a GitHub issue, and this file links to it.
+[CHANGELOG.md](CHANGELOG.md). Each item has a GitHub issue, linked below:
+[all open issues](https://github.com/giubsilva/column-explorer/issues).
 
 ---
 
@@ -11,13 +11,15 @@ also gets a GitHub issue, and this file links to it.
 - [x] `git init`, `.gitignore` covers build output, installers and zips
 - [x] Public repository created: https://github.com/giubsilva/column-explorer
 - [x] MIT licence added
-- [ ] Add a short "Install" section in the README that points to the Releases page
+- [ ] Add a short "Install" section in the README that points to the Releases page ([#3](https://github.com/giubsilva/column-explorer/issues/3))
 - [ ] Put the existing installers (0.1.0 to 0.4.0) on GitHub Releases instead of in
       the repository. `installer\` stays on this PC only.
 - [ ] Workflow from now on: one change per branch, merged into `main` by a pull
       request. CHANGELOG **Unreleased** is updated in the same pull request.
 
 ## 2. Feedback and issues on GitHub
+
+Issue [#6](https://github.com/giubsilva/column-explorer/issues/6)
 
 Users need one clear place to report problems and suggest ideas, without needing
 to know how GitHub works.
@@ -38,6 +40,8 @@ to know how GitHub works.
 - [ ] README section "Feedback and bugs" with the links
 
 ## 3. Updates for installed copies
+
+Issue [#2](https://github.com/giubsilva/column-explorer/issues/2)
 
 Goal: people who installed the app hear about a new version and can install it in
 one click. They aren't told about every change on GitHub, only about real releases.
@@ -88,7 +92,7 @@ one click. They aren't told about every change on GitHub, only about real releas
 ## To do: feedback from users
 
 ### Mapped network drives show "Network drive" instead of their names
-*Reported 2026-12-16 (user feedback, Windows 11, several mapped drives)*
+*Reported 2026-12-16 (user feedback, Windows 11, several mapped drives). Issue [#5](https://github.com/giubsilva/column-explorer/issues/5)*
 
 > It's good that it already finds the mapped drives, but it doesn't show the names
 > I gave them. Every one appears as "Network drive", so I can't tell which is which.
@@ -112,12 +116,12 @@ sidebar. Every network drive then falls back to "Network drive".
 5. Test with a connected drive, a disconnected drive and a drive renamed in
    Explorer. The sidebar must still not wait on an offline share.
 
-Also seen in the same screenshot: Google Drive (G:) has no expand arrow. Check
+Also seen in the same screenshot: Google Drive (G:) has no expand arrow ([#1](https://github.com/giubsilva/column-explorer/issues/1)). Check
 whether this happens for any reason other than its folder not having loaded yet.
 
 ---
 
 ## Later
-- **Built-in text editor tab:** open .txt, .md, .json and .log files in a tab and
+- **Built-in text editor tab** ([#4](https://github.com/giubsilva/column-explorer/issues/4)): open .txt, .md, .json and .log files in a tab and
   save with Ctrl+S. Very large files open read-only, with a warning if the file
   changes on disk.
