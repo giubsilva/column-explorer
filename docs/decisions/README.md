@@ -39,3 +39,4 @@ What changes, what to watch, what becomes harder.
 | [0001](0001-record-decisions.md) | Record decisions in this folder | accepted |
 | [0002](0002-docs-and-writing-style.md) | Doc structure and writing style | accepted |
 | [0003](0003-earlier-product-decisions.md) | Earlier product decisions (before 2026-12-16) | accepted |
+| [0004](0004-code-checks.md) | Code checks: linters, formatters and CI | accepted |

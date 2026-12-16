@@ -3,7 +3,7 @@
 ## Commands (run in the project folder)
 
 - App with live reload: `npm run tauri dev`
-- Type check: `npm run typecheck`
+- Type check: `npm run typecheck`. Lint: `npm run lint`. Format: `npm run format`.
 - All checks: see "Checks" in `CONTRIBUTING.md`
 
 ## Where things are
@@ -52,3 +52,4 @@
 - The UI calls Rust only through `api.ts`.
 - Saved settings use `localStorage`. The keys are listed in `docs/architecture.md`.
 - Do not call a side effect inside a `setState` updater. React StrictMode runs updaters twice.
+- Handle each promise: `await` it, return it, or add `.catch`. Use `void` only when a failure is harmless.

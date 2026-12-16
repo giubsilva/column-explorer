@@ -296,7 +296,9 @@ impl Index {
         let mut raw = vec![0u8; count * 12];
         r.read_exact(&mut raw)?;
         let nodes = raw
-            .chunks_exact(12)
+            .as_chunks::<12>()
+            .0
+            .iter()
             .map(|c| Node {
                 parent: u32::from_le_bytes(c[0..4].try_into().unwrap()),
                 name_off: u32::from_le_bytes(c[4..8].try_into().unwrap()),
@@ -306,7 +308,7 @@ impl Index {
             .collect::<Vec<_>>();
         let mut raw = vec![0u8; count * 8];
         r.read_exact(&mut raw)?;
-        let keys = raw.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect();
+        let keys = raw.as_chunks::<8>().0.iter().map(|c| u64::from_le_bytes(*c)).collect();
         let mut names = vec![0u8; names_len];
         r.read_exact(&mut names)?;
         let names = String::from_utf8(names).map_err(|_| bad())?;

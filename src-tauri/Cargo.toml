@@ -3,6 +3,8 @@ name = "column-explorer"
 version = "0.4.0"
 description = "A file explorer with a column (Miller columns) view"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/giubsilva/column-explorer"
 
 [lib]
 name = "column_explorer_lib"
