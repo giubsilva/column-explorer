@@ -43,6 +43,8 @@
 ## Rules
 
 - Register each new command in `lib.rs` and add it to `src/api.ts`.
+- A new Tauri or plugin API call from the UI needs its permission in `capabilities/default.json`. See decision 0005.
+- Check every name a user types with `fs_commands::check_name`.
 - Slow work (disk, network, shell) runs off the main thread.
 - Network drives can hang. Never ask an offline share for data while the sidebar waits.
 - Each `unsafe` block gets a `// SAFETY:` comment.
