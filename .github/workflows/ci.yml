@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run build
       - name: Known security holes in npm packages
         run: npm audit --audit-level=high
@@ -48,6 +49,9 @@ jobs:
       - name: Placeholder UI
         shell: pwsh
         run: New-Item -ItemType Directory -Force dist | Out-Null; Set-Content dist/index.html "<!doctype html>"
+      - name: Format
+        working-directory: src-tauri
+        run: cargo fmt --check
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy --all-targets --locked -- -D warnings
