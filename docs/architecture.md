@@ -42,10 +42,10 @@ A planned update check (issue #2) will download one file from GitHub Releases. I
 
 ## Security model
 
-- Permissions for the UI: `src-tauri/capabilities/default.json`.
-- The UI can open any path and read any file through the asset protocol. A file explorer needs wide access.
-  Narrowing it is planned (step 2 of the project setup).
-- No Content Security Policy is set yet (`"csp": null` in `tauri.conf.json`). Adding one is planned.
+- Content Security Policy in `tauri.conf.json`: scripts only from the app; pictures and media from the app, files and `data:`; connections only to Tauri IPC.
+- Permissions for the UI (`src-tauri/capabilities/default.json`): events, open a path, reveal in Explorer. Nothing else from Tauri.
+- The UI can open any path and read any file through the asset protocol. A file explorer needs both.
+- Reasons and the test results: `docs/decisions/0005-csp-and-permissions.md`.
 - The search helper runs elevated. It talks to the app over a named pipe and only answers search, status and quit requests. Only the user's account, SYSTEM and admins can open the pipe.
 - Elevated code uses only folders that admins alone can change, and paths the user cannot redirect. See `docs/decisions/0006-elevated-search-helper.md`.
 

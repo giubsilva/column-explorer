@@ -5,9 +5,9 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Project setup (in order)
 
-1. Docs, writing rules and community files: contributing, code of conduct, security policy, issue and pull request forms.
-2. Code checks: linters, formatters, CI on each pull request, protected `main`, dependency and code scanning.
-3. Security hardening: Content Security Policy, narrower UI permissions.
+1. Done: docs, writing rules and community files: contributing, code of conduct, security policy, issue and pull request forms.
+2. Done: code checks: linters, formatters, CI on each pull request, protected `main`, dependency and code scanning.
+3. Security hardening: Content Security Policy, narrower UI permissions ([#22](https://github.com/giubsilva/column-explorer/issues/22)).
 4. Test baseline: tests for the UI logic, release checklist on a clean Windows.
 5. Code split by feature: smaller files, one feature for each pull request, no behaviour change.
 

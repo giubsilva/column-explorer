@@ -1,11 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the app windows (main, and win-N from Open in new window)",
+  "description": "Permissions for the app windows (main, and win-N from Open in new window). Reasons: docs/decisions/0005-csp-and-permissions.md",
   "windows": ["main", "win-*"],
   "permissions": [
-    "core:default",
-    "opener:default",
+    "core:event:default",
     {
       "identifier": "opener:allow-open-path",
       "allow": [{ "path": "**" }]

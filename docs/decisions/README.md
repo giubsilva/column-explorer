@@ -40,4 +40,5 @@ What changes, what to watch, what becomes harder.
 | [0002](0002-docs-and-writing-style.md) | Doc structure and writing style | accepted |
 | [0003](0003-earlier-product-decisions.md) | Earlier product decisions (before 2026-12-16) | accepted |
 | [0004](0004-code-checks.md) | Code checks: linters, formatters and CI | accepted |
+| [0005](0005-csp-and-permissions.md) | Content Security Policy and UI permissions | accepted |
 | [0006](0006-elevated-search-helper.md) | Trust model of the elevated search helper | accepted |
