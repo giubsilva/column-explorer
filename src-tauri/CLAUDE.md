@@ -4,6 +4,7 @@
 
 - Tests: `cargo test`
 - One module's tests: `cargo test --lib search::index`
+- Tests marked `#[ignore]` use the Recycle Bin. Only CI runs them (`-- --include-ignored`). Do not run them on your PC.
 - Lint: `cargo clippy --all-targets -- -D warnings`
 - Format: `cargo fmt`
 
@@ -25,6 +26,7 @@
 | `perf.rs` | Start-up timings, memory use | `startup_done`, `shown_done`, `memory_use` |
 | `tutorial.rs` | Tutorial playground folder | `tutorial_folder` |
 | `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
+| `data_safety_tests.rs` | Tests only: paste, move, rename, new folder, delete, practice folder | — |
 
 ## Search (`src/search/`)
 

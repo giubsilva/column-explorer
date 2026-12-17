@@ -15,6 +15,8 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 
 | Item | Issue |
 |---|---|
+| Copy follows folder links; inside-itself check can be bypassed | [#31](https://github.com/giubsilva/column-explorer/issues/31) |
+| Text and icon size steps to the smallest from a too-large saved size | [#32](https://github.com/giubsilva/column-explorer/issues/32) |
 | Network drives show their names | [#5](https://github.com/giubsilva/column-explorer/issues/5) |
 | Google Drive (G:) has no expand arrow | [#1](https://github.com/giubsilva/column-explorer/issues/1) |
 | Feedback: issue forms, Discussions, "Send feedback" in the app | [#6](https://github.com/giubsilva/column-explorer/issues/6) |

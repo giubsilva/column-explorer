@@ -73,7 +73,7 @@ fn is_inside(child: &Path, parent: &Path) -> bool {
         || c.starts_with(&format!("{}/", p.trim_end_matches('/')))
 }
 
-fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBuf, String> {
+pub(crate) fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBuf, String> {
     let name = src
         .file_name()
         .ok_or("Can't copy a drive.")?
