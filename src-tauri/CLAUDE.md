@@ -36,7 +36,9 @@
 | `matcher.rs` | `Query`: words, quoted phrases, file types |
 | `index.rs` | Name index in memory, save and load |
 | `ntfs.rs` | Reads the NTFS master file table (instant search) |
-| `helper.rs` | Elevated helper as a scheduled task, pipe protocol (`VERSION`) |
+| `helper/mod.rs` | Elevated helper, app side: status, turn on and off, pipe requests, `VERSION` |
+| `helper/install.rs` | Install and uninstall (runs elevated), paths the helper trusts |
+| `helper/service.rs` | The helper itself: indexes NTFS drives, follows changes, answers the pipe |
 | `crawl.rs` | Drive cache for drives without the helper |
 | `walk.rs` | Folder walk, content search, skips build and cache folders |
 | `wsearch.rs` | Windows Search index (OLE DB) |
@@ -52,6 +54,6 @@
 - A copy never follows a link. Use `fs_ops::copy_tree`: it copies junctions and symbolic links as links.
 - To compare two folders, resolve them first (`fs::canonicalize`). Do not compare path text.
 - Each `unsafe` block gets a `// SAFETY:` comment.
-- If you change the helper's pipe protocol or where it keeps files, increase `VERSION` in `helper.rs`.
+- If you change the helper's pipe protocol or where it keeps files, increase `VERSION` in `helper/mod.rs`.
 - Elevated code (`--install-search-helper`, `--search-helper`) must not read or write paths the user can change: no `%LOCALAPPDATA%`, `%TEMP%` or environment variables. Start system programs with `system_exe`. See decision 0006.
 - After an icon change, run `touch build.rs` and `cargo clean --release -p column-explorer` before a release build.
