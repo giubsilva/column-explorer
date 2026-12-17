@@ -8,6 +8,18 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # Each skip rule names the issue that removes it.
+    ignore:
+      # Issue #24: the new React rules need code fixes first.
+      - dependency-name: eslint-plugin-react-hooks
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # Issue #25: plugin-react 6 needs Vite 8.
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: [version-update:semver-major]
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:
@@ -15,6 +27,13 @@ updates:
     groups:
       cargo-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Use the versions that Tauri uses. A newer one builds a second copy of these large crates.
+      # Update them in the same pull request as the Tauri update that moves to them.
+      - dependency-name: windows
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: windows-sys
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
