@@ -80,6 +80,16 @@ Fix each lint finding. Never suppress one to make a check pass.
 - Use the terms in [docs/glossary.md](docs/glossary.md).
 - Details: [docs/decisions/0002-docs-and-writing-style.md](docs/decisions/0002-docs-and-writing-style.md).
 
+## The README demo
+
+`docs/media/demo.gif` shows the real UI with made-up files (`scripts/demo/demoBackend.ts`).
+
+1. Change the tour in `scripts/demo/record.mjs` if the UI changed.
+2. Run `npm run demo:record`. It needs Microsoft Edge and uses port 1431.
+3. Check the GIF before you commit it. To see single frames, set `DEMO_FRAMES` to a folder.
+
+Never put real names, paths or files in the demo.
+
 ## Releases
 
 The maintainer makes releases. The steps are in [docs/release-checklist.md](docs/release-checklist.md).

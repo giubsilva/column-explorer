@@ -4,6 +4,10 @@ A Windows file explorer built around a column view: click a folder and its
 contents open in a new column to the right. Built with Tauri 2, React and
 TypeScript, with a small Rust layer for disk access.
 
+![Column Explorer: folders open in columns, photo and text previews, type to filter, search everywhere, a photo gallery, the details view, the right-click menu, split screen and the light theme](docs/media/demo.gif)
+
+The demo shows made-up folders and files.
+
 ## Install
 
 1. Go to [Releases](https://github.com/giubsilva/column-explorer/releases).
