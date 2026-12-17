@@ -42,13 +42,29 @@ struct TermData {
 pub async fn list_shells() -> Vec<ShellInfo> {
     let mut out = vec![];
     if cfg!(windows) {
-        out.push(ShellInfo { id: "powershell".into(), label: "PowerShell".into(), kind: "powershell".into() });
-        out.push(ShellInfo { id: "cmd".into(), label: "Command Prompt".into(), kind: "cmd".into() });
+        out.push(ShellInfo {
+            id: "powershell".into(),
+            label: "PowerShell".into(),
+            kind: "powershell".into(),
+        });
+        out.push(ShellInfo {
+            id: "cmd".into(),
+            label: "Command Prompt".into(),
+            kind: "cmd".into(),
+        });
         for d in crate::places::linux_list() {
-            out.push(ShellInfo { id: format!("wsl:{}", d.label), label: d.label.clone(), kind: "linux".into() });
+            out.push(ShellInfo {
+                id: format!("wsl:{}", d.label),
+                label: d.label.clone(),
+                kind: "linux".into(),
+            });
         }
     } else {
-        out.push(ShellInfo { id: "sh".into(), label: "Shell".into(), kind: "cmd".into() });
+        out.push(ShellInfo {
+            id: "sh".into(),
+            label: "Shell".into(),
+            kind: "cmd".into(),
+        });
     }
     out
 }
@@ -93,7 +109,11 @@ fn command_for(shell: &str, cwd: &str, integrate: bool) -> CommandBuilder {
     let mut c = match shell {
         "powershell" => {
             let pwsh7 = std::path::Path::new(r"C:\Program Files\PowerShell\7\pwsh.exe");
-            let mut c = CommandBuilder::new(if pwsh7.exists() { pwsh7.to_str().unwrap() } else { "powershell.exe" });
+            let mut c = CommandBuilder::new(if pwsh7.exists() {
+                pwsh7.to_str().unwrap()
+            } else {
+                "powershell.exe"
+            });
             c.arg("-NoLogo");
             if integrate {
                 c.args(["-NoExit", "-EncodedCommand", &encode_ps(PWSH_HOOK)]);
@@ -130,14 +150,29 @@ pub fn term_spawn(
     integrate: Option<bool>,
 ) -> Result<u32, String> {
     let pair = native_pty_system()
-        .openpty(PtySize { rows: rows.max(2), cols: cols.max(10), pixel_width: 0, pixel_height: 0 })
+        .openpty(PtySize {
+            rows: rows.max(2),
+            cols: cols.max(10),
+            pixel_width: 0,
+            pixel_height: 0,
+        })
         .map_err(|e| e.to_string())?;
-    let child = pair.slave.spawn_command(command_for(&shell, &cwd, integrate.unwrap_or(false))).map_err(|e| e.to_string())?;
+    let child = pair
+        .slave
+        .spawn_command(command_for(&shell, &cwd, integrate.unwrap_or(false)))
+        .map_err(|e| e.to_string())?;
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
     let id = state.next.fetch_add(1, Ordering::Relaxed) + 1;
-    state.map.lock().unwrap().insert(id, Term { master: pair.master, writer, child });
+    state.map.lock().unwrap().insert(
+        id,
+        Term {
+            master: pair.master,
+            writer,
+            child,
+        },
+    );
 
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
@@ -168,7 +203,12 @@ pub fn term_resize(state: State<'_, Terminals>, id: u32, cols: u16, rows: u16) -
     let map = state.map.lock().unwrap();
     let t = map.get(&id).ok_or("Terminal closed.")?;
     t.master
-        .resize(PtySize { rows: rows.max(2), cols: cols.max(10), pixel_width: 0, pixel_height: 0 })
+        .resize(PtySize {
+            rows: rows.max(2),
+            cols: cols.max(10),
+            pixel_width: 0,
+            pixel_height: 0,
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -204,7 +244,10 @@ fn stop_descendants(root: u32) -> Result<u32, String> {
     let mut pairs: Vec<(u32, u32)> = vec![];
     unsafe {
         let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).map_err(|e| e.to_string())?;
-        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut e = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
         if Process32FirstW(snap, &mut e).is_ok() {
             loop {
                 pairs.push((e.th32ParentProcessID, e.th32ProcessID));
@@ -248,12 +291,17 @@ fn is_conhost(pid: u32) -> bool {
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     unsafe {
-        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+            return false;
+        };
         let mut buf = [0u16; 512];
         let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let ok =
+            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
         let _ = CloseHandle(h);
-        ok && String::from_utf16_lossy(&buf[..len as usize]).to_lowercase().ends_with("\\conhost.exe")
+        ok && String::from_utf16_lossy(&buf[..len as usize])
+            .to_lowercase()
+            .ends_with("\\conhost.exe")
     }
 }
 

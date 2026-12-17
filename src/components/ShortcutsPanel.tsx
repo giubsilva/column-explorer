@@ -37,7 +37,7 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
       e.preventDefault();
       const s = rows[at];
       if (s?.run) p.onRun(s);
-    } else if (e.key === "Escape" || ((e.ctrlKey && e.key.toLowerCase() === "k") || e.key === "F1")) {
+    } else if (e.key === "Escape" || (e.ctrlKey && e.key.toLowerCase() === "k") || e.key === "F1") {
       e.preventDefault();
       p.onClose();
     }
@@ -46,7 +46,13 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
   let lastGroup = "";
   return (
     <div className="modal-backdrop" onMouseDown={p.onClose}>
-      <div className="modal shortcuts" onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKeyDown} role="dialog" aria-label="Keyboard shortcuts">
+      <div
+        className="modal shortcuts"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+        role="dialog"
+        aria-label="Keyboard shortcuts"
+      >
         <div className="sc-search">
           <Search size={16} />
           <input
@@ -91,9 +97,16 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
           })}
         </div>
         <div className="sc-foot">
-          <span><kbd>↑</kbd><kbd>↓</kbd> pick</span>
-          <span><kbd>Enter</kbd> run</span>
-          <span><kbd>Esc</kbd> close</span>
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> pick
+          </span>
+          <span>
+            <kbd>Enter</kbd> run
+          </span>
+          <span>
+            <kbd>Esc</kbd> close
+          </span>
         </div>
       </div>
     </div>

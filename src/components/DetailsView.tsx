@@ -98,7 +98,12 @@ export function DetailsView(p: Props) {
           {header("type", "Type")}
           {header("size", "Size", "right")}
         </div>
-        <div className="details-body" ref={body} {...dropTarget(p.folder)} onContextMenu={(e) => e.target === e.currentTarget && p.onContextMenu(e, null)}>
+        <div
+          className="details-body"
+          ref={body}
+          {...dropTarget(p.folder)}
+          onContextMenu={(e) => e.target === e.currentTarget && p.onContextMenu(e, null)}
+        >
           {p.error && <div className="column-msg error">{p.error}</div>}
           {!p.error && rows.length === 0 && <div className="column-msg">This folder is empty.</div>}
           {win.top > 0 && <div className="rows-gap" style={{ height: win.top }} />}
@@ -127,7 +132,9 @@ export function DetailsView(p: Props) {
                     onCancel={p.onRenameCancel}
                   />
                 ) : (
-                  <span className="row-name"><Highlight text={e.name} query={p.query} /></span>
+                  <span className="row-name">
+                    <Highlight text={e.name} query={p.query} />
+                  </span>
                 )}
               </span>
               <span className="dcell">{e.sync && <SyncBadge state={e.sync} />}</span>

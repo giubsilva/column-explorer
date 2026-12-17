@@ -442,7 +442,10 @@ body.resizing-v * {
   padding: 10px;
   width: 100%;
   align-self: stretch;
-  font: 11px/1.45 "Cascadia Mono", Consolas, monospace;
+  font:
+    11px/1.45 "Cascadia Mono",
+    Consolas,
+    monospace;
   white-space: pre-wrap;
   word-break: break-word;
   overflow: hidden;
@@ -790,7 +793,6 @@ body.resizing-v * {
   min-height: 0;
   display: flex;
   flex-direction: column;
-
 }
 
 .tool-btn {
@@ -825,7 +827,9 @@ body.resizing-v * {
 .details-header,
 .drow {
   display: grid;
-  grid-template-columns: minmax(calc(220px * var(--text-scale)), 3fr) 64px minmax(calc(150px * var(--text-scale)), 1.3fr) minmax(calc(110px * var(--text-scale)), 1fr) calc(90px * var(--text-scale));
+  grid-template-columns:
+    minmax(calc(220px * var(--text-scale)), 3fr) 64px minmax(calc(150px * var(--text-scale)), 1.3fr)
+    minmax(calc(110px * var(--text-scale)), 1fr) calc(90px * var(--text-scale));
   align-items: center;
   column-gap: 8px;
   padding: 0 12px;
@@ -1172,7 +1176,11 @@ input:focus-visible {
   border-radius: 5px;
   background: var(--bg);
   color: var(--text);
-  font: 600 11px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font:
+    600 11px/1.5 "Segoe UI Variable",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
   text-align: center;
 }
 .sc-empty {
