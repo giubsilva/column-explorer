@@ -114,3 +114,6 @@ export function useAppSettings(o: AppSettingsOptions) {
     setKeepReady,
   };
 }
+
+/** Everything useAppSettings gives back. */
+export type AppSettings = ReturnType<typeof useAppSettings>;

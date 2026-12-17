@@ -1,26 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FileClipboard, TabGroup } from "../lib/types";
+import type { FileClipboard } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
 import { baseName, parentOf, samePath } from "../lib/paths";
 import { setDropHandler } from "../lib/dnd";
 import { Sidebar } from "../sidebar/Sidebar";
-import { TabBar, type TabInfo } from "./TabBar";
 import { ContextMenu, type MenuItem } from "../ui/ContextMenu";
-import { ExplorerPane } from "../explorer/ExplorerPane";
 import { TutorialCard } from "./TutorialCard";
 import { pressKeys, type Shortcut } from "./shortcuts";
-import { GraduationCap, Keyboard, Search, Settings } from "lucide-react";
 import { ConfirmHost } from "../ui/ConfirmDialog";
 import { handleAppKey } from "./appKeys";
 import { tabMenus } from "./tabMenus";
 import { useTabs } from "./useTabs";
 import { useAppSettings } from "./useAppSettings";
+import { loadTerminal } from "./TabGroupBody";
+import { TabGroups } from "./TabGroups";
+import { TopbarTools } from "./TopbarTools";
 
-// Loaded when first needed, so the first folder shows sooner. The terminal (xterm) is
-// the largest; it's fetched in the background once the first folder is on screen.
-const loadTerminal = () => import("../terminal/TerminalPane");
-const TerminalPane = lazy(() => loadTerminal().then((m) => ({ default: m.TerminalPane })));
+// Loaded when first needed, so the first folder shows sooner (the terminal: see TabGroupBody).
 const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
 const SearchPanel = lazy(() => import("../search/SearchPanel").then((m) => ({ default: m.SearchPanel })));
 const ShortcutsPanel = lazy(() => import("./ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel })));
@@ -72,18 +69,10 @@ export default function App() {
   const {
     groups,
     setGroups,
-    focusedGroup,
     setFocusedGroup,
-    split,
-    setSplit,
     locations,
-    setLocations,
-    navRequests,
     setNavRequests,
-    setBases,
     termInfo,
-    setTermInfo,
-    waiting,
     ready,
     group,
     focusedPane,
@@ -97,10 +86,6 @@ export default function App() {
     openProfile,
     openFromSidebar,
     currentLocation,
-    tabTitle,
-    tabTooltip,
-    folderPaneFor,
-    showTermFolder,
   } = tabs;
 
   useEffect(() => {
@@ -291,112 +276,6 @@ export default function App() {
     openProfile,
   });
 
-  // Drag the bar between the top and bottom halves.
-  const startSplitDrag = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const area = (e.currentTarget as HTMLElement).parentElement!.parentElement!.getBoundingClientRect();
-    document.body.classList.add("resizing-v");
-    const move = (ev: MouseEvent) => setSplit(Math.max(0.15, Math.min(0.85, (ev.clientY - area.top) / area.height)));
-    const up = () => {
-      document.body.classList.remove("resizing-v");
-      window.removeEventListener("mousemove", move);
-      window.removeEventListener("mouseup", up);
-    };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", up);
-  };
-
-  const tabBar = (g: TabGroup) => (
-    <TabBar
-      tabs={g.tabs.map((t): TabInfo => ({
-        id: t.id,
-        title: tabTitle(t),
-        tooltip: tabTooltip(t),
-        shell: t.kind === "terminal" ? t.shell.kind : null,
-        ssh: t.kind === "terminal" ? termInfo[t.id]?.ssh : false,
-        color: t.color,
-        pinned: t.pinned,
-        renamed: !!t.alias,
-      }))}
-      active={g.active}
-      renaming={renaming}
-      onSelect={(id) => {
-        setFocusedGroup(g.id);
-        updateGroup(g.id, (x) => ({ ...x, active: id }));
-      }}
-      onClose={requestClose}
-      onNew={() => {
-        const loc = locations[g.active] ?? home;
-        if (loc) addTab(g.id, { kind: "explorer", base: loc, path: loc });
-      }}
-      onNewMenu={(x, y) => setMenu({ x, y, items: newMenu(g) })}
-      onMenu={(id, x, y) => {
-        const t = g.tabs.find((tab) => tab.id === id);
-        if (t) setMenu({ x, y, items: tabMenu(t) });
-      }}
-      onStartRename={setRenaming}
-      onRename={(id, name) => {
-        setRenaming(null);
-        if (name != null) setLabel(id, { alias: name || undefined });
-      }}
-    />
-  );
-
-  const groupBody = (g: TabGroup) =>
-    g.tabs.map((p) => {
-      const visible = p.id === g.active;
-      const active = visible && g.id === group?.id;
-      const focus = () => g.id !== focusedGroup && setFocusedGroup(g.id);
-      return (
-        <div key={p.id} className="pane-slot" style={{ display: visible ? "flex" : "none" }}>
-          {waiting.has(p.id) ? null : p.kind === "explorer" ? (
-            <ExplorerPane
-              paneId={p.id}
-              start={{ base: p.base, path: p.path }}
-              active={active}
-              canClose={groups.length > 1 || g.tabs.length > 1}
-              shared={shared}
-              navRequest={navRequests[p.id] ?? null}
-              onFocus={focus}
-              onLocation={(loc, base) => {
-                setLocations((l) => (l[p.id] === loc ? l : { ...l, [p.id]: loc }));
-                setBases((b) => (b[p.id] === base ? b : { ...b, [p.id]: base }));
-              }}
-            />
-          ) : (
-            <Suspense fallback={null}>
-              <TerminalPane
-                shell={p.shell}
-                cwd={p.cwd}
-                title={tabTitle(p)}
-                color={p.color}
-                scheme={p.scheme}
-                integrate={integrate}
-                active={active}
-                visible={visible}
-                theme={theme}
-                paneFolder={(() => {
-                  const f = folderPaneFor(p.id);
-                  return f ? (locations[f] ?? null) : null;
-                })()}
-                onShowFolder={(path) => showTermFolder(p.id, path)}
-                onInfo={(info) => setTermInfo((m) => ({ ...m, [p.id]: info }))}
-                onNewTab={(cwd) =>
-                  addTab(g.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })
-                }
-                onSplit={(cwd) =>
-                  openSplit(p.id, { kind: "terminal", shell: p.shell, cwd, scheme: p.scheme, linkedPane: p.linkedPane })
-                }
-                toast={setToast}
-                onFocus={focus}
-                onClose={() => closePane(p.id)}
-              />
-            </Suspense>
-          )}
-        </div>
-      );
-    });
-
   return (
     <div className="app">
       <Sidebar
@@ -414,70 +293,30 @@ export default function App() {
         onUnpin={(p) => setPinned((list) => list.filter((x) => !samePath(x, p)))}
         onResize={setSidebarWidth}
       />
-      <main className="main">
-        {groups.map((g, i) => (
-          <div
-            key={g.id}
-            data-group={g.id}
-            className={`group ${groups.length > 1 && g.id === focusedGroup ? "focused" : ""}`}
-            style={{ flex: groups.length > 1 ? `${i === 0 ? split : 1 - split} 1 0` : "1 1 0" }}
-          >
-            <div className={`topbar ${i > 0 ? "lower" : ""}`}>
-              {i > 0 && <div className="split-bar" onMouseDown={startSplitDrag} title="Drag to resize" />}
-              <div className="topbar-row">
-                {tabBar(g)}
-                {i === 0 && (
-                  <div className="topbar-tools">
-                    <button
-                      className="toggle icon"
-                      onClick={() => setShowSearch(true)}
-                      title="Search files and folders (Ctrl+Shift+F)"
-                    >
-                      <Search size={15} />
-                    </button>
-                    <button
-                      className="toggle icon"
-                      onClick={() => startTutorial()}
-                      title="Tutorial: practice in a safe folder (Ctrl+Shift+H)"
-                    >
-                      <GraduationCap size={15} />
-                    </button>
-                    <button
-                      className="toggle icon"
-                      onClick={() => setShowSettings(true)}
-                      title="Settings and terminal profiles"
-                    >
-                      <Settings size={15} />
-                    </button>
-                    <button
-                      className="toggle icon"
-                      onClick={() => setShowShortcuts(true)}
-                      title="Keyboard shortcuts (Ctrl+K)"
-                    >
-                      <Keyboard size={15} />
-                    </button>
-                    <button
-                      className={`toggle ${showHidden ? "on" : ""}`}
-                      onClick={() => setShowHidden((v) => !v)}
-                      title="Show hidden files (Ctrl+H)"
-                    >
-                      Hidden
-                    </button>
-                    <button
-                      className="toggle"
-                      onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-                      title="Switch theme"
-                    >
-                      {theme === "dark" ? "☾" : "☀"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="group-body">{groupBody(g)}</div>
-          </div>
-        ))}
-      </main>
+      <TabGroups
+        tabs={tabs}
+        settings={settings}
+        shared={shared}
+        home={home}
+        renaming={renaming}
+        setRenaming={setRenaming}
+        showMenu={(x, y, items) => setMenu({ x, y, items })}
+        tabMenu={tabMenu}
+        newMenu={newMenu}
+        setToast={setToast}
+        tools={
+          <TopbarTools
+            showHidden={showHidden}
+            theme={theme}
+            onSearch={() => setShowSearch(true)}
+            onTutorial={() => void startTutorial()}
+            onSettings={() => setShowSettings(true)}
+            onShortcuts={() => setShowShortcuts(true)}
+            onToggleHidden={() => setShowHidden((v) => !v)}
+            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          />
+        }
+      />
       {toast && <div className="toast">{toast}</div>}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
       <Suspense fallback={null}>
