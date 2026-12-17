@@ -1,0 +1,110 @@
+/* Photo thumbnails in list rows (icon size Large and up) */
+.row > .row-thumb:first-child,
+.drow .name > .row-thumb:first-child {
+  width: var(--icon);
+  height: var(--icon);
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* "See all": photo grid in the preview area */
+.gallery {
+  flex: 1 0 440px;
+  min-width: 440px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  /* Opaque, so windows behind the app never show through the photo grid. */
+  background: var(--panel);
+}
+.gallery-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.gallery-title {
+  flex: 1;
+  color: var(--text);
+  font-weight: 600;
+}
+.gallery-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.gallery-size input {
+  width: 120px;
+  accent-color: var(--accent);
+}
+.gallery-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  font-size: 12px;
+}
+.gallery-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 14px 12px;
+  padding: 14px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: default;
+  box-sizing: content-box;
+}
+.tile:hover {
+  background: var(--bg);
+}
+.tile.on {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+.tile-img {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile-img img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.tile-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 12px;
+  text-align: center;
+}
+.tile-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-open.secondary svg {
+  vertical-align: -2px;
+  margin-right: 2px;
+}
