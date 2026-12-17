@@ -53,6 +53,9 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Each folder's saved sort order           | `explorer/folderSort.ts`                                          | `useFolderSorts`               |
 | Long lists (over 300 rows)               | `explorer/windowed.ts`                                            | `useWindowed`                  |
 | Apps view, app and entry icons           | `explorer/apps.tsx`                                               | `loadApps`, `EntryIcon`        |
+| Search: state, results, grouping         | `search/useSearch.ts`                                             | `useSearch`, `SearchState`     |
+| Search: result list and type chips       | `search/SearchResults.tsx`                                        | `SearchResults`                |
+| Search: terms, scoring, highlight        | `search/searchText.tsx`                                           | `termsOf`, `score`, `Words`    |
 | Search panel                             | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`    |
 | Sidebar                                  | `sidebar/Sidebar.tsx`                                             | `Sidebar`                      |
 | Terminal                                 | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle`   |
