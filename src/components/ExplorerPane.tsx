@@ -184,9 +184,9 @@ export function ExplorerPane(props: Props) {
     [loadDir, pushHistory],
   );
 
-  // First load.
+  // First load. goTo never fails: loadDir shows a folder's error in its column.
   useEffect(() => {
-    goTo(props.start);
+    void goTo(props.start);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Start-up timing: the first folder of the window is on screen.
@@ -198,7 +198,7 @@ export function ExplorerPane(props: Props) {
   useEffect(() => {
     const nav = props.navRequest;
     if (!nav) return;
-    goTo({ base: nav.base, path: nav.path }, { select: nav.select }).then(() => {
+    void goTo({ base: nav.base, path: nav.path }, { select: nav.select }).then(() => {
       if (nav.rename && nav.select) setRenaming(nav.select);
     });
   }, [props.navRequest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -245,7 +245,7 @@ export function ExplorerPane(props: Props) {
     const first = visible(filterCol)[0];
     if (!first || columns[filterCol]?.selected === first.path) return;
     if (view === "details") selectOnly(first);
-    else select(filterCol, first);
+    else void select(filterCol, first);
   }, [filter, filterCol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filterBox = () => root.current?.querySelector<HTMLInputElement>(".filter-input") ?? null;
@@ -312,9 +312,12 @@ export function ExplorerPane(props: Props) {
     const last = columns[columns.length - 1];
     const e = last?.entries.find((x) => x.path === last.selected);
     return e && !e.isDir ? e : null;
-  }, [columns, view, showPreview]);
+  }, [columns, view, showPreview, marked.length]);
 
-  /** Click on an item: select it, and if it's a folder open its contents in the next column. */
+  /**
+   * Click on an item: select it, and if it's a folder open its contents in the next column.
+   * Never fails (loadDir shows errors in the column), so callers may use `void`.
+   */
   const select = async (col: number, entry: Entry) => {
     if (filter && col !== filterCol) setFilter("");
     setRenaming(null);
@@ -401,6 +404,7 @@ export function ExplorerPane(props: Props) {
   /**
    * Reload every column (after a change on disk), keeping selections that still exist.
    * `quiet`: a change made outside the app; also keeps the Ctrl/Shift picks that still exist.
+   * Never fails (loadDir shows errors in the column), so callers may use `void`.
    */
   const reload = async (focus?: { dir: string; select: string | null }, quiet = false) => {
     if (!columns.length) return;
@@ -448,17 +452,17 @@ export function ExplorerPane(props: Props) {
       const now = latest.current;
       if (!now.columns.some((c) => samePath(c.path, ev.payload))) return;
       if (now.renaming) reloadAfterRename.current = true;
-      else now.reload(undefined, true);
+      else void now.reload(undefined, true);
     });
     return () => {
-      off.then((f) => f());
+      void off.then((f) => f());
       api.watchFolders(props.paneId, []).catch(() => {});
     };
   }, [props.paneId]);
   useEffect(() => {
     if (renaming || !reloadAfterRename.current) return;
     reloadAfterRename.current = false;
-    reload(undefined, true);
+    void reload(undefined, true);
   }, [renaming]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reload when files change elsewhere in the app or the hidden-files setting flips.
@@ -468,7 +472,7 @@ export function ExplorerPane(props: Props) {
       firstRefresh.current = false;
       return;
     }
-    reload();
+    void reload();
   }, [shared.refreshKey, shared.showHidden]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** After this pane changes files: reload here (optionally selecting something) and everywhere else. */
@@ -498,14 +502,14 @@ export function ExplorerPane(props: Props) {
   const enterFolder = (col: number, entry: Entry) => {
     if (view === "columns") return select(col, entry);
     const keepBase = ancestors(entry.path).some((a) => samePath(a, base));
-    goTo({ base: keepBase ? base : entry.path, path: entry.path });
+    return goTo({ base: keepBase ? base : entry.path, path: entry.path });
   };
 
   const goUp = () => {
     const up = parentOf(current);
     if (!up) return;
     const keepBase = ancestors(up).some((a) => samePath(a, base));
-    goTo({ base: keepBase ? base : up, path: up }, { select: current });
+    void goTo({ base: keepBase ? base : up, path: up }, { select: current });
   };
 
   const goHistory = (delta: number) => {
@@ -513,7 +517,7 @@ export function ExplorerPane(props: Props) {
     const loc = history.list[idx];
     if (!loc) return;
     setHistory((h) => ({ ...h, idx }));
-    goTo(loc, { push: false });
+    void goTo(loc, { push: false });
   };
 
   /** Uninstall an app, after a popup that says exactly what will happen. */
@@ -540,7 +544,7 @@ export function ExplorerPane(props: Props) {
       if (result === "removed") {
         toast(`${entry.name} was uninstalled.`);
         await loadApps(true);
-        reload();
+        void reload();
       } else if (result === "started") {
         toast(`The ${plan.target} uninstaller is open. Press F5 here when it's done.`);
       }
@@ -554,7 +558,7 @@ export function ExplorerPane(props: Props) {
       api.launchApp(entry.appId).then(() => toast(`Opening ${entry.name}…`), fail);
       return;
     }
-    if (entry.isDir) enterFolder(col, entry);
+    if (entry.isDir) void enterFolder(col, entry);
     else api.open(entry.path).catch(fail);
   };
 
@@ -656,6 +660,12 @@ export function ExplorerPane(props: Props) {
 
   const properties = (path: string) => api.showProperties(path).catch(fail);
 
+  /** Read the installed apps again and show them. reload uses the same new list, and shows a failure in the column. */
+  const refreshApps = () => {
+    loadApps(true).catch(() => {});
+    void reload();
+  };
+
   const terminalItems = (cwd: string): (MenuItem | null)[] => [
     ...shared.shells.map((s) => ({
       label: `${s.label} in a new tab`,
@@ -685,13 +695,13 @@ export function ExplorerPane(props: Props) {
     {
       label: "Windows Terminal (separate window)",
       icon: SquareTerminal,
-      action: () => api.openWindowsTerminal(cwd).catch(fail),
+      action: () => void api.openWindowsTerminal(cwd).catch(fail),
     },
   ];
 
   const newItems = (dir: string): MenuItem[] => [
-    { label: "Folder", icon: FolderPlus, shortcut: "Ctrl+Shift+N", action: () => newFolder(dir) },
-    { label: "Text document", icon: FilePlus, action: () => newTextFile(dir) },
+    { label: "Folder", icon: FolderPlus, shortcut: "Ctrl+Shift+N", action: () => void newFolder(dir) },
+    { label: "Text document", icon: FilePlus, action: () => void newTextFile(dir) },
   ];
 
   const sortBy = (key: SortKey) =>
@@ -764,7 +774,7 @@ export function ExplorerPane(props: Props) {
       action: () => setPreviewContents((v) => !v),
     },
     null,
-    { label: "Open with Ctrl+Alt+E", icon: Keyboard, checked: hotkey, action: toggleHotkey },
+    { label: "Open with Ctrl+Alt+E", icon: Keyboard, checked: hotkey, action: () => void toggleHotkey() },
   ];
 
   /** The real Windows menu ("Show more options"), opened after ours closes. */
@@ -798,7 +808,7 @@ export function ExplorerPane(props: Props) {
           if (!m || menuSeq.current !== seq) return m;
           const items = m.items
             .map((it) => (it?.label === "OneDrive" ? (children.length ? { ...it, children } : undefined) : it))
-            .filter((it) => it !== undefined) as (MenuItem | null)[];
+            .filter((it) => it !== undefined);
           return { ...m, items: trimSeparators(items) };
         });
       })
@@ -821,7 +831,7 @@ export function ExplorerPane(props: Props) {
     // Right-clicking something outside the picked items selects just that item.
     if (entry && !markedSet.has(entry.path)) {
       if (view === "details") selectOnly(entry);
-      else if (columns[col]?.selected !== entry.path) select(col, entry);
+      else if (columns[col]?.selected !== entry.path) void select(col, entry);
       else setMarked([]);
     }
     const several = entry && markedSet.has(entry.path) && marked.length > 1 ? selection(col) : null;
@@ -841,12 +851,12 @@ export function ExplorerPane(props: Props) {
               {
                 label: "Copy name",
                 icon: Link2,
-                action: () => navigator.clipboard.writeText(entry.name).then(() => toast("Name copied."), fail),
+                action: () => void navigator.clipboard.writeText(entry.name).then(() => toast("Name copied."), fail),
               },
               null,
-              { label: "Uninstall…", icon: Trash2, danger: true, action: () => uninstall(entry) },
+              { label: "Uninstall…", icon: Trash2, danger: true, action: () => void uninstall(entry) },
             ]
-          : [{ label: "Refresh", icon: RefreshCw, shortcut: "F5", action: () => (loadApps(true), reload()) }],
+          : [{ label: "Refresh", icon: RefreshCw, shortcut: "F5", action: refreshApps }],
       });
       return;
     }
@@ -855,14 +865,14 @@ export function ExplorerPane(props: Props) {
       const quick: QuickAction[] = [
         { label: "Cut", icon: Scissors, action: () => setClip(several, true) },
         { label: "Copy", icon: Copy, action: () => setClip(several, false) },
-        { label: "Delete", icon: Trash2, danger: true, action: () => trash(several) },
+        { label: "Delete", icon: Trash2, danger: true, action: () => void trash(several) },
       ];
       setMenu({
         ...at,
         items: [
           { label: `${several.length} items selected`, disabled: true },
           null,
-          { label: "Compress to ZIP file", icon: FileArchive, action: () => compress(several) },
+          { label: "Compress to ZIP file", icon: FileArchive, action: () => void compress(several) },
           {
             label: "Copy as path",
             icon: Link2,
@@ -894,14 +904,14 @@ export function ExplorerPane(props: Props) {
               { label: "Pin to sidebar", icon: Pin, action: () => shared.pin(entry.path) },
             ]
           : [{ label: "Open with…", icon: AppWindow, action: () => api.openWith(entry.path).catch(fail) }]),
-        { label: "Compress to ZIP file", icon: FileArchive, action: () => compress([entry]) },
+        { label: "Compress to ZIP file", icon: FileArchive, action: () => void compress([entry]) },
         { label: "Copy as path", icon: Link2, shortcut: "Ctrl+Shift+C", action: () => copyPath(entry.path) },
         {
           label: "Show in Windows Explorer",
           icon: FolderSearch,
-          action: () => api.revealInExplorer(entry.path).catch(fail),
+          action: () => void api.revealInExplorer(entry.path).catch(fail),
         },
-        { label: "Properties", icon: Wrench, shortcut: "Alt+Enter", action: () => properties(entry.path) },
+        { label: "Properties", icon: Wrench, shortcut: "Alt+Enter", action: () => void properties(entry.path) },
         null,
         ...(entry.sync
           ? [
@@ -935,24 +945,24 @@ export function ExplorerPane(props: Props) {
         { label: "Copy", icon: Copy, action: () => setClip([entry], false) },
         ...(clip && entry.isDir ? [{ label: "Paste", icon: ClipboardPaste, action: () => paste(entry.path) }] : []),
         { label: "Rename", icon: PencilLine, action: () => setRenaming(entry.path) },
-        { label: "Delete", icon: Trash2, danger: true, action: () => trash([entry]) },
+        { label: "Delete", icon: Trash2, danger: true, action: () => void trash([entry]) },
       ];
       setMenu({ ...at, items: trimSeparators(items), quick });
       if (entry.sync) loadOneDrive(entry.path, seq);
     } else {
       const items: (MenuItem | null)[] = [
         { label: "View", icon: Eye, children: viewItems() },
-        { label: "Refresh", icon: RefreshCw, shortcut: "F5", action: () => reload() },
+        { label: "Refresh", icon: RefreshCw, shortcut: "F5", action: () => void reload() },
         { label: "Select all", icon: ListChecks, shortcut: "Ctrl+A", action: () => selectAll(col) },
         null,
-        { label: "Paste", icon: ClipboardPaste, shortcut: "Ctrl+V", disabled: !clip, action: () => paste(folder) },
+        { label: "Paste", icon: ClipboardPaste, shortcut: "Ctrl+V", disabled: !clip, action: () => void paste(folder) },
         { label: "New", icon: Plus, children: newItems(folder) },
         null,
         { label: "Open in terminal", icon: SquareTerminal, children: terminalItems(folder) },
-        { label: "Open in Windows Explorer", icon: FolderSearch, action: () => api.open(folder).catch(fail) },
+        { label: "Open in Windows Explorer", icon: FolderSearch, action: () => void api.open(folder).catch(fail) },
         { label: "Pin to sidebar", icon: Pin, action: () => shared.pin(folder) },
         { label: "Copy as path", icon: Link2, action: () => copyPath(folder) },
-        { label: "Properties", icon: Wrench, action: () => properties(folder) },
+        { label: "Properties", icon: Wrench, action: () => void properties(folder) },
         null,
         { label: "Show more options", icon: Ellipsis, action: () => windowsMenu(folder) },
       ];
@@ -960,8 +970,7 @@ export function ExplorerPane(props: Props) {
     }
   };
 
-  const buttonMenu = (e: React.MouseEvent, items: (MenuItem | null)[]) =>
-    menuBelow(e.currentTarget as HTMLElement, items);
+  const buttonMenu = (e: React.MouseEvent, items: (MenuItem | null)[]) => menuBelow(e.currentTarget, items);
   const menuBelow = (el: Element | null | undefined, items: (MenuItem | null)[]) => {
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -1080,7 +1089,7 @@ export function ExplorerPane(props: Props) {
         const fl = navList(filterCol);
         const cur = selectedEntry(filterCol);
         const target = cur && fl.some((x) => x.path === cur.path) ? cur : fl[0];
-        if (target) openResult(filterCol, target);
+        if (target) void openResult(filterCol, target);
         return;
       }
     }
@@ -1121,19 +1130,19 @@ export function ExplorerPane(props: Props) {
         const step = e.key === "ArrowDown" ? 1 : -1;
         const next = idx < 0 ? 0 : Math.max(0, Math.min(list.length - 1, idx + step));
         if (next === idx) return;
-        if (e.shiftKey) pick(col, list[next], { ctrl: false, shift: true });
+        if (e.shiftKey) void pick(col, list[next], { ctrl: false, shift: true });
         else if (view === "details") selectOnly(list[next]);
-        else select(col, list[next]);
+        else void select(col, list[next]);
         return;
       }
       case "ArrowRight": {
         e.preventDefault();
         if (view === "details") {
-          if (sel?.isDir) enterFolder(col, sel);
+          if (sel?.isDir) void enterFolder(col, sel);
           return;
         }
         const child = visible(col + 1);
-        if (sel?.isDir && child.length) select(col + 1, child[0]);
+        if (sel?.isDir && child.length) void select(col + 1, child[0]);
         return;
       }
       case "ArrowLeft":
@@ -1158,7 +1167,7 @@ export function ExplorerPane(props: Props) {
         if (sel && !sel.appId && !e.shiftKey) setRenaming(sel.path);
         return;
       case "Delete":
-        trash(chosen);
+        void trash(chosen);
         return;
       case "Escape":
         if (!marked.length && gallery) setGallery(false);
@@ -1166,8 +1175,8 @@ export function ExplorerPane(props: Props) {
         return;
       case "F5":
         e.preventDefault();
-        if (isApps(current)) loadApps(true);
-        reload();
+        if (isApps(current)) refreshApps();
+        else void reload();
         return;
       case "Home":
       case "End":
@@ -1183,9 +1192,9 @@ export function ExplorerPane(props: Props) {
               ? list.length - 1
               : Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + (e.key === "PageDown" ? page : -page)));
         if (next === idx) return;
-        if (e.shiftKey) pick(col, list[next], { ctrl: false, shift: true });
+        if (e.shiftKey) void pick(col, list[next], { ctrl: false, shift: true });
         else if (view === "details") selectOnly(list[next]);
-        else select(col, list[next]);
+        else void select(col, list[next]);
         return;
       }
     }
@@ -1193,7 +1202,8 @@ export function ExplorerPane(props: Props) {
   const onKeyRef = useRef(onKey);
   onKeyRef.current = onKey;
   useEffect(() => {
-    const h = (e: KeyboardEvent) => onKeyRef.current(e);
+    // Every action the handler starts deals with its own errors.
+    const h = (e: KeyboardEvent) => void onKeyRef.current(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
