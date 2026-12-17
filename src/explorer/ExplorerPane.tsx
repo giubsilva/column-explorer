@@ -218,6 +218,7 @@ export function ExplorerPane(props: Props) {
       menu,
       renaming,
       setRenaming,
+      columns,
       setColumns,
       activeCol,
       setActiveCol,
