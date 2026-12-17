@@ -74,3 +74,6 @@ if (Test-Path $dir) {
 
 if ($failed) { throw "$failed check(s) failed." }
 Write-Host '== All checks passed.'
+# schtasks above ends with 1 when the task is gone (the good case). GitHub Actions would
+# report that last exit code as a failure, so end with 0 on purpose.
+exit 0
