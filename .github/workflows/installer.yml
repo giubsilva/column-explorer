@@ -1,0 +1,47 @@
+# Installer test on a fresh Windows machine: build, install, start, uninstall.
+# Too slow for each pull request, so it runs for release tags, by hand, once a week and for
+# pull requests that change the installer. Reasons: docs/decisions/0008-installer-test.md
+name: Installer test
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/installer.yml
+      - scripts/installer-smoke-test.ps1
+      - src-tauri/tauri.conf.json
+      - src-tauri/windows/**
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Install, start, uninstall
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Build the installer
+        run: npm run tauri build
+      - name: Install, start and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $installer) { throw 'No installer was built.' }
+          ./scripts/installer-smoke-test.ps1 -Installer $installer.FullName

@@ -19,10 +19,12 @@ Do these steps in order for each release. Issue #2 will move the build into GitH
 
 ## Test the installer
 
-Use a Windows PC or virtual machine that does not have the developer tools.
+1. On GitHub, open **Actions → Installer test** and select **Run workflow** on `main`.
+2. Make sure it passes. It installs, starts and uninstalls the app on a fresh Windows machine.
+3. Do the checks below on your own PC with the built installer.
 
 - [ ] Install over the previous version. Settings and pinned folders stay.
-- [ ] Install fresh. The app opens with default settings. The tutorial opens from its menu item.
+- [ ] The tutorial opens from its menu item.
 - [ ] Open folders in the column, details and gallery views.
 - [ ] Rename, new folder, copy, paste, move to the Recycle Bin.
 - [ ] Sidebar: drives show their names and used space. A USB drive appears and disappears.
@@ -30,7 +32,8 @@ Use a Windows PC or virtual machine that does not have the developer tools.
 - [ ] Open a terminal. Run a command. Close the tab.
 - [ ] Restart the app. Tabs come back.
 - [ ] Windows 10 and Windows 11. 100% and 150% display scale. Light and dark theme.
-- [ ] Uninstall. The app and its sign-in entry are removed.
+- [ ] With instant search on: uninstall and approve the admin prompt. The search task and its Program Files folder are removed.
+- [ ] Install your normal version again.
 
 ## Publish
 
