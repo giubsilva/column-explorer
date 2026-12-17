@@ -32,7 +32,9 @@
 
 | Module | Purpose |
 |---|---|
-| `mod.rs` | Search commands, engine choice: `search_start`, `search_cancel`, `instant_search_status`, `enable_instant_search`, `disable_instant_search` |
+| `mod.rs` | Search commands, engine choice: `search_start`, `search_cancel` |
+| `instant.rs` | Instant search on and off, helper command lines: `instant_search_status`, `enable_instant_search`, `disable_instant_search` |
+| `drives.rs` | Drive kinds (which engine), list of drives, index folder |
 | `matcher.rs` | `Query`: words, quoted phrases, file types |
 | `index.rs` | Name index in memory, save and load |
 | `ntfs.rs` | Reads the NTFS master file table (instant search) |
