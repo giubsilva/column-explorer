@@ -52,6 +52,7 @@ Run these before each commit. All must pass.
 | Types | `npm run typecheck` | project |
 | UI lint | `npm run lint` | project |
 | UI format | `npm run format` | project |
+| UI tests | `npm test` | project |
 | Build | `npm run build` | project |
 | Rust lint | `cargo clippy --all-targets -- -D warnings` | `src-tauri` |
 | Rust format | `cargo fmt` | `src-tauri` |

@@ -42,3 +42,4 @@ What changes, what to watch, what becomes harder.
 | [0004](0004-code-checks.md) | Code checks: linters, formatters and CI | accepted |
 | [0005](0005-csp-and-permissions.md) | Content Security Policy and UI permissions | accepted |
 | [0006](0006-elevated-search-helper.md) | Trust model of the elevated search helper | accepted |
+| [0007](0007-test-tools.md) | Test tools for the UI | accepted |
