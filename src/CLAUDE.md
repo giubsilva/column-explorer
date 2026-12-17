@@ -25,36 +25,38 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 
 ## Where things are
 
-| Area                                    | Files                                                             | Main exports                 |
-| --------------------------------------- | ----------------------------------------------------------------- | ---------------------------- |
-| App state, keyboard, tabs, split screen | `app/App.tsx`                                                     | `App`                        |
-| App-wide keys                           | `app/appKeys.ts`                                                  | `handleAppKey`               |
-| Tab bar                                 | `app/TabBar.tsx`                                                  | `TabBar`, `TAB_COLORS`       |
-| Tab menus: right-click, the + menu      | `app/tabMenus.tsx`                                                | `tabMenus`                   |
-| Saved tabs                              | `app/session.ts`                                                  | `loadSession`, `saveSession` |
-| Shortcuts list                          | `app/ShortcutsPanel.tsx`, `app/shortcuts.ts`                      | `SHORTCUTS`                  |
-| First-run tutorial                      | `app/TutorialCard.tsx`                                            | `TUTORIAL_STEPS`             |
-| One file pane: view settings, layout    | `explorer/ExplorerPane.tsx`                                       | `ExplorerPane`               |
-| Pane: columns, history, filter, picks   | `explorer/usePaneNavigation.ts`                                   | `usePaneNavigation`          |
-| Pane: open, new, rename, delete, paste… | `explorer/fileActions.tsx`                                        | `fileActions`                |
-| Pane: Sort, View, terminal, New menus   | `explorer/paneMenus.tsx`                                          | `paneMenus`, `Menu`          |
-| Pane: right-click menus, Shift+F10      | `explorer/rightClickMenu.tsx`                                     | `rightClickMenus`            |
-| Pane: keyboard                          | `explorer/paneKeys.ts`                                            | `handlePaneKey`              |
-| Column view, rename box                 | `explorer/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
-| Details view, sorting                   | `explorer/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
-| Gallery view                            | `explorer/Gallery.tsx`                                            | `Gallery`                    |
-| Preview panel                           | `explorer/Preview.tsx`                                            | `Preview`                    |
-| Toolbar                                 | `explorer/Toolbar.tsx`                                            | `Toolbar`                    |
-| Each folder's saved sort order          | `explorer/folderSort.ts`                                          | `useFolderSorts`             |
-| Long lists (over 300 rows)              | `explorer/windowed.ts`                                            | `useWindowed`                |
-| Apps view, app and entry icons          | `explorer/apps.tsx`                                               | `loadApps`, `EntryIcon`      |
-| Search panel                            | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`  |
-| Sidebar                                 | `sidebar/Sidebar.tsx`                                             | `Sidebar`                    |
-| Terminal                                | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
-| Settings                                | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`              |
-| Right-click menu                        | `ui/ContextMenu.tsx`                                              | `ContextMenu`                |
-| Confirm dialog                          | `ui/ConfirmDialog.tsx`                                            | `confirmDialog`              |
-| File and place icons                    | `ui/FileIcon.tsx`                                                 | `FileIcon`                   |
+| Area                                     | Files                                                             | Main exports                 |
+| ---------------------------------------- | ----------------------------------------------------------------- | ---------------------------- |
+| App state, keyboard, tabs, split screen  | `app/App.tsx`                                                     | `App`                        |
+| App-wide keys                            | `app/appKeys.ts`                                                  | `handleAppKey`               |
+| Tab bar                                  | `app/TabBar.tsx`                                                  | `TabBar`, `TAB_COLORS`       |
+| Tab menus: right-click, the + menu       | `app/tabMenus.tsx`                                                | `tabMenus`                   |
+| Tabs: open, split, close, names, restore | `app/useTabs.ts`                                                  | `useTabs`                    |
+| Saved settings, sidebar lists            | `app/useAppSettings.ts`                                           | `useAppSettings`, `Theme`    |
+| Saved tabs                               | `app/session.ts`                                                  | `loadSession`, `saveSession` |
+| Shortcuts list                           | `app/ShortcutsPanel.tsx`, `app/shortcuts.ts`                      | `SHORTCUTS`                  |
+| First-run tutorial                       | `app/TutorialCard.tsx`                                            | `TUTORIAL_STEPS`             |
+| One file pane: view settings, layout     | `explorer/ExplorerPane.tsx`                                       | `ExplorerPane`               |
+| Pane: columns, history, filter, picks    | `explorer/usePaneNavigation.ts`                                   | `usePaneNavigation`          |
+| Pane: open, new, rename, delete, paste…  | `explorer/fileActions.tsx`                                        | `fileActions`                |
+| Pane: Sort, View, terminal, New menus    | `explorer/paneMenus.tsx`                                          | `paneMenus`, `Menu`          |
+| Pane: right-click menus, Shift+F10       | `explorer/rightClickMenu.tsx`                                     | `rightClickMenus`            |
+| Pane: keyboard                           | `explorer/paneKeys.ts`                                            | `handlePaneKey`              |
+| Column view, rename box                  | `explorer/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
+| Details view, sorting                    | `explorer/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
+| Gallery view                             | `explorer/Gallery.tsx`                                            | `Gallery`                    |
+| Preview panel                            | `explorer/Preview.tsx`                                            | `Preview`                    |
+| Toolbar                                  | `explorer/Toolbar.tsx`                                            | `Toolbar`                    |
+| Each folder's saved sort order           | `explorer/folderSort.ts`                                          | `useFolderSorts`             |
+| Long lists (over 300 rows)               | `explorer/windowed.ts`                                            | `useWindowed`                |
+| Apps view, app and entry icons           | `explorer/apps.tsx`                                               | `loadApps`, `EntryIcon`      |
+| Search panel                             | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`  |
+| Sidebar                                  | `sidebar/Sidebar.tsx`                                             | `Sidebar`                    |
+| Terminal                                 | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
+| Settings                                 | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`              |
+| Right-click menu                         | `ui/ContextMenu.tsx`                                              | `ContextMenu`                |
+| Confirm dialog                           | `ui/ConfirmDialog.tsx`                                            | `confirmDialog`              |
+| File and place icons                     | `ui/FileIcon.tsx`                                                 | `FileIcon`                   |
 
 ## Shared logic (`lib/`)
 

@@ -1,35 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
-import type {
-  FileClipboard,
-  NewPane,
-  PaneModel,
-  Place,
-  ShellInfo,
-  SidebarSources,
-  TabGroup,
-  TabLabel,
-  TermProfile,
-} from "../lib/types";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FileClipboard, TabGroup } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
-import { stored } from "../lib/storage";
 import { baseName, parentOf, samePath } from "../lib/paths";
 import { setDropHandler } from "../lib/dnd";
 import { Sidebar } from "../sidebar/Sidebar";
 import { TabBar, type TabInfo } from "./TabBar";
 import { ContextMenu, type MenuItem } from "../ui/ContextMenu";
-import { claimSession, loadSession, saveSession } from "./session";
-import { markShown } from "../lib/perf";
-import type { TermInfo } from "../terminal/termTitle";
 import { ExplorerPane } from "../explorer/ExplorerPane";
 import { TutorialCard } from "./TutorialCard";
 import { pressKeys, type Shortcut } from "./shortcuts";
 import { GraduationCap, Keyboard, Search, Settings } from "lucide-react";
-import { applySizes, DEFAULT_ICON, DEFAULT_TEXT } from "../lib/sizes";
 import { ConfirmHost } from "../ui/ConfirmDialog";
 import { handleAppKey } from "./appKeys";
 import { tabMenus } from "./tabMenus";
+import { useTabs } from "./useTabs";
+import { useAppSettings } from "./useAppSettings";
 
 // Loaded when first needed, so the first folder shows sooner. The terminal (xterm) is
 // the largest; it's fetched in the background once the first folder is on screen.
@@ -39,86 +25,84 @@ const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) =>
 const SearchPanel = lazy(() => import("../search/SearchPanel").then((m) => ({ default: m.SearchPanel })));
 const ShortcutsPanel = lazy(() => import("./ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel })));
 
-type Theme = "light" | "dark";
-
-const systemTheme: Theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-let nextId = 1;
-// Ids stay unique across runs, since restored tabs keep theirs.
-const runTag = Date.now().toString(36);
-const newId = (prefix: string) => `${prefix}${runTag}_${nextId++}`;
-const withId = (p: NewPane & TabLabel): PaneModel => ({ ...p, id: newId("p") });
-
-/** Pinned tabs first, otherwise keeping their order. */
-const pinnedFirst = (tabs: PaneModel[]) => [...tabs.filter((t) => t.pinned), ...tabs.filter((t) => !t.pinned)];
-
-const lastSeg = (p: string) => baseName(p).replace(/\\$/, "") || p;
-
 export default function App() {
   // The sidebar and terminal lists from last time are drawn at once, then refreshed.
-  const [places, setPlaces] = useState<Place[]>(() => stored("cache.places", []));
-  const [sources, setSources] = useState<SidebarSources>(() =>
-    stored("cache.sources", { cloud: [], drives: [], linux: [] }),
-  );
-  const [shells, setShells] = useState<ShellInfo[]>(() => stored("cache.shells", []));
-  const [pinned, setPinned] = useState<string[]>(() => stored("pinned", []));
-  const [theme, setTheme] = useState<Theme>(() => stored("theme", systemTheme));
-  const [showHidden, setShowHidden] = useState<boolean>(() => stored("showHidden", false));
-  const [sidebarWidth, setSidebarWidth] = useState<number>(() => stored("sidebarWidth", 250));
-  const [textSize, setTextSize] = useState<number>(() => stored("textSize", DEFAULT_TEXT));
-  const [iconSize, setIconSize] = useState<number>(() => stored("iconSize", DEFAULT_ICON));
   const [refreshKey, setRefreshKey] = useState(0);
   const [clipboard, setClipboard] = useState<FileClipboard | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [home, setHome] = useState<string | null>(null);
-  /** One tab row, or two when the screen is split top/bottom. */
-  const [groups, setGroups] = useState<TabGroup[]>([]);
-  const [focusedGroup, setFocusedGroup] = useState("");
-  const [split, setSplit] = useState(0.5);
-  /** Folder shown by each explorer pane, for tab titles and the sidebar highlight. */
-  const [locations, setLocations] = useState<Record<string, string>>({});
-  const [navRequests, setNavRequests] = useState<
-    Record<string, { seq: number; base: string; path: string; select?: string; rename?: boolean }>
-  >({});
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   /** The tutorial step on screen, or null when the tutorial is closed. */
   const [tutorial, setTutorial] = useState<number | null>(null);
-  /** First column of each explorer pane (saved with the session). */
-  const [bases, setBases] = useState<Record<string, string>>({});
-  /** What each terminal's title says: running command or folder. */
-  const [termInfo, setTermInfo] = useState<Record<string, TermInfo>>({});
-  const [profiles, setProfiles] = useState<TermProfile[]>(() => stored("profiles", []));
-  const [integrate, setIntegrate] = useState<boolean>(() => stored("shellIntegration", true));
-  const [restoreTabs, setRestoreTabs] = useState<boolean>(() => stored("restoreSession", true));
+  const settings = useAppSettings({ refreshKey, setToast });
+  const {
+    places,
+    setPlaces,
+    sources,
+    setSources,
+    shells,
+    setShells,
+    pinned,
+    setPinned,
+    theme,
+    setTheme,
+    showHidden,
+    setShowHidden,
+    sidebarWidth,
+    setSidebarWidth,
+    textSize,
+    setTextSize,
+    iconSize,
+    setIconSize,
+    profiles,
+    setProfiles,
+    integrate,
+    setIntegrate,
+    restoreTabs,
+    setRestoreTabs,
+    keepReady,
+    setKeepReady,
+  } = settings;
   const [showSettings, setShowSettings] = useState(false);
-  /** Settings → Start-up: start hidden at sign-in, tray icon, closing hides the window. */
-  const [keepReady, setKeepReady] = useState<boolean>(() => stored("keepReady", false));
   /** Tab whose name is being typed. */
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; items: (MenuItem | null)[] } | null>(null);
-  /**
-   * Restored tabs that haven't started yet. Folder tabs load when first shown; terminals
-   * start one at a time in the background (the tabs on screen go first).
-   */
-  const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
-  /** Finished restoring (or starting fresh): saving the session may begin. */
-  const [ready, setReady] = useState(false);
+  const tabs = useTabs({ home, setHome, shells, setShells, setSources, setPlaces, setToast, restoreTabs });
+  const {
+    groups,
+    setGroups,
+    focusedGroup,
+    setFocusedGroup,
+    split,
+    setSplit,
+    locations,
+    setLocations,
+    navRequests,
+    setNavRequests,
+    setBases,
+    termInfo,
+    setTermInfo,
+    waiting,
+    ready,
+    group,
+    focusedPane,
+    updateGroup,
+    addTab,
+    openTab,
+    openSplit,
+    closePane,
+    setLabel,
+    requestClose,
+    openProfile,
+    openFromSidebar,
+    currentLocation,
+    tabTitle,
+    tabTooltip,
+    folderPaneFor,
+    showTermFolder,
+  } = tabs;
 
-  useEffect(() => localStorage.setItem("pinned", JSON.stringify(pinned)), [pinned]);
-  useEffect(() => localStorage.setItem("profiles", JSON.stringify(profiles)), [profiles]);
-  useEffect(() => localStorage.setItem("shellIntegration", JSON.stringify(integrate)), [integrate]);
-  useEffect(() => localStorage.setItem("restoreSession", JSON.stringify(restoreTabs)), [restoreTabs]);
-  useEffect(() => localStorage.setItem("showHidden", JSON.stringify(showHidden)), [showHidden]);
-  useEffect(() => localStorage.setItem("sidebarWidth", JSON.stringify(sidebarWidth)), [sidebarWidth]);
-  useLayoutEffect(() => {
-    localStorage.setItem("textSize", JSON.stringify(textSize));
-    localStorage.setItem("iconSize", JSON.stringify(iconSize));
-    applySizes(textSize, iconSize);
-  }, [textSize, iconSize]);
-  useEffect(() => {
-    localStorage.setItem("theme", JSON.stringify(theme));
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 4000);
@@ -143,24 +127,6 @@ export default function App() {
     setDropHandler((paths, dest, copy) => void drop(paths, dest, copy));
   }, [bumpRefresh]);
 
-  // Drives in the sidebar: again when one is plugged in or removed, after changes made in
-  // the app, and every minute (for the free space shown under each drive).
-  useEffect(() => {
-    const refresh = () =>
-      api
-        .sidebarSources()
-        .then(setSources)
-        .catch(() => {});
-    // refresh never fails: it ignores a failed read and keeps the drives it has.
-    if (refreshKey) void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
-    const off = listen("drives-changed", () => void refresh());
-    return () => {
-      clearInterval(timer);
-      void off.then((f) => f());
-    };
-  }, [refreshKey]);
-
   // Once the first folder is up, fetch the terminal code in the background.
   useEffect(() => {
     if (!ready) return;
@@ -168,190 +134,9 @@ export default function App() {
     return () => clearTimeout(t);
   }, [ready]);
 
-  // Apply the saved choice at every start (it also fixes the sign-in entry if the app moved).
-  useEffect(() => {
-    localStorage.setItem("keepReady", JSON.stringify(keepReady));
-    api.setKeepReady(keepReady).catch((e) => setToast(errorText(e)));
-  }, [keepReady]);
-
-  // A folder opened from outside while the app runs (Win+E, "Open in Column Explorer"):
-  // a new tab here. And the hidden window shown again: time it for Settings.
-  const openTabRef = useRef<(path: string) => void>(() => {});
-  useEffect(() => {
-    const offs = [
-      listen<string>("open-path", (ev) => openTabRef.current(ev.payload)),
-      listen("app-shown", () => markShown()),
-    ];
-    return () => offs.forEach((o) => void o.then((f) => f()));
-  }, []);
-
-  // Remember the lists for the next start.
-  useEffect(() => localStorage.setItem("cache.places", JSON.stringify(places)), [places]);
-  useEffect(() => localStorage.setItem("cache.sources", JSON.stringify(sources)), [sources]);
-  useEffect(() => localStorage.setItem("cache.shells", JSON.stringify(shells)), [shells]);
-
-  // First launch: open the folder given on the command line, or Home. Only the start
-  // folder is waited for; drives, cloud folders and shells fill in as they arrive (a
-  // sleeping USB or network drive must not hold up the first folder).
-  useEffect(() => {
-    api
-      .sidebarSources()
-      .then(setSources)
-      .catch(() => {});
-    api
-      .listShells()
-      .then((sh) => {
-        setShells(sh);
-        // Restored terminals: use this PC's current shell details.
-        setGroups((gs) =>
-          gs.map((g) => ({
-            ...g,
-            tabs: g.tabs.map((t) =>
-              t.kind === "terminal" ? { ...t, shell: sh.find((x) => x.id === t.shell.id) ?? t.shell } : t,
-            ),
-          })),
-        );
-      })
-      .catch(() => {});
-    const urlPath = new URLSearchParams(window.location.search).get("path");
-    Promise.all([api.quickAccess(), urlPath ? Promise.resolve(urlPath) : api.initialPath()])
-      .then(([q, start]) => {
-        setPlaces(q);
-        const h = q[0]?.path ?? "C:\\";
-        setHome(h);
-        // A window opened with "Open in new window" starts with just that folder.
-        const cachedShells = stored<ShellInfo[]>("cache.shells", []);
-        const saved =
-          !urlPath && claimSession() && stored("restoreSession", true)
-            ? loadSession(cachedShells.length ? cachedShells : null)
-            : null;
-        if (saved) {
-          const gs = saved.groups;
-          // Opened with a folder (Win+E, "Open in Column Explorer"): add it as a new tab.
-          if (start) {
-            const pane = withId({ kind: "explorer", base: start, path: start });
-            const f = gs.find((g) => g.id === saved.focused) ?? gs[0];
-            f.tabs = [...f.tabs, pane];
-            f.active = pane.id;
-          }
-          const shown = new Set(gs.map((g) => g.active));
-          setWaiting(new Set(gs.flatMap((g) => g.tabs.map((t) => t.id)).filter((id) => !shown.has(id))));
-          setLocations(
-            Object.fromEntries(
-              gs.flatMap((g) => g.tabs.flatMap((t) => (t.kind === "explorer" ? [[t.id, t.path]] : []))),
-            ),
-          );
-          setGroups(gs);
-          setFocusedGroup(saved.focused);
-          setSplit(saved.split);
-        } else {
-          const first = start ?? h;
-          const pane = withId({ kind: "explorer", base: first, path: first });
-          const g = { id: newId("g"), tabs: [pane], active: pane.id };
-          setGroups([g]);
-          setFocusedGroup(g.id);
-        }
-        setReady(true);
-      })
-      .catch((e) => setToast(errorText(e)));
-  }, []);
-
-  const group = groups.find((g) => g.id === focusedGroup) ?? groups[0];
-  const focusedPane = group?.tabs.find((p) => p.id === group.active);
-
-  const updateGroup = (id: string, fn: (g: TabGroup) => TabGroup) =>
-    setGroups((gs) => gs.map((g) => (g.id === id ? fn(g) : g)));
-
-  const addTab = useCallback((groupId: string, pane: NewPane & TabLabel) => {
-    const model = withId(pane);
-    setGroups((gs) => gs.map((g) => (g.id === groupId ? { ...g, tabs: [...g.tabs, model], active: model.id } : g)));
-    setFocusedGroup(groupId);
-  }, []);
-
-  const openTab = useCallback((pane: NewPane & TabLabel) => group && addTab(group.id, pane), [group, addTab]);
-  openTabRef.current = (path) => openTab({ kind: "explorer", base: path, path });
-
-  /** Show `pane` in the other half of the screen, splitting it first if needed. */
-  const openSplit = useCallback((fromPaneId: string, pane: NewPane & TabLabel) => {
-    const model = withId(pane);
-    setGroups((gs) => {
-      if (gs.length === 1) {
-        const g = { id: newId("g"), tabs: [model], active: model.id };
-        setFocusedGroup(g.id);
-        return [...gs, g];
-      }
-      const other = gs.find((g) => !g.tabs.some((t) => t.id === fromPaneId)) ?? gs[1];
-      setFocusedGroup(other.id);
-      return gs.map((g) => (g.id === other.id ? { ...g, tabs: [...g.tabs, model], active: model.id } : g));
-    });
-  }, []);
-
-  const closePane = useCallback(
-    (paneId: string) => {
-      setGroups((gs) => {
-        const owner = gs.find((g) => g.tabs.some((t) => t.id === paneId));
-        if (!owner) return gs;
-        const i = owner.tabs.findIndex((t) => t.id === paneId);
-        const tabs = owner.tabs.filter((t) => t.id !== paneId);
-        if (!tabs.length) {
-          if (gs.length > 1) {
-            const rest = gs.filter((g) => g.id !== owner.id);
-            setFocusedGroup(rest[0].id);
-            return rest;
-          }
-          if (!home) return gs;
-          const pane = withId({ kind: "explorer", base: home, path: home });
-          return [{ ...owner, tabs: [pane], active: pane.id }];
-        }
-        const active = owner.active === paneId ? tabs[Math.max(0, i - 1)].id : owner.active;
-        return gs.map((g) => (g.id === owner.id ? { ...g, tabs, active } : g));
-      });
-    },
-    [home],
-  );
-
-  /** Change what the user set on a tab (name, colour, pinned). */
-  const setLabel = useCallback((paneId: string, change: TabLabel) => {
-    setGroups((gs) =>
-      gs.map((g) => {
-        if (!g.tabs.some((t) => t.id === paneId)) return g;
-        const tabs = g.tabs.map((t) => (t.id === paneId ? { ...t, ...change } : t));
-        return { ...g, tabs: "pinned" in change ? pinnedFirst(tabs) : tabs };
-      }),
-    );
-  }, []);
-
-  /** Ctrl+W, middle-click, the tab's ×: pinned tabs stay open. */
-  const requestClose = (paneId: string) => {
-    const t = groups.flatMap((g) => g.tabs).find((x) => x.id === paneId);
-    if (t?.pinned) return setToast("This tab is pinned. Unpin it first, or use Close tab in its right-click menu.");
-    closePane(paneId);
-  };
-
-  /** Open a terminal from a saved profile. */
-  const openProfile = useCallback(
-    (pr: TermProfile, cwd: string, fromPaneId: string, inSplit: boolean) => {
-      const sh = shells.find((s) => s.id === pr.shell);
-      if (!sh) return setToast(`"${pr.name}" uses a shell that isn't on this PC (${pr.shell}).`);
-      const pane: NewPane & TabLabel = {
-        kind: "terminal",
-        shell: sh,
-        cwd: pr.cwd.trim() || cwd,
-        profileId: pr.id,
-        scheme: pr.scheme,
-        linkedPane: fromPaneId || undefined,
-        alias: pr.name.trim() || undefined,
-        color: pr.color,
-      };
-      if (inSplit && fromPaneId) openSplit(fromPaneId, pane);
-      else openTab(pane);
-    },
-    [shells, openSplit, openTab],
-  );
-
   const pin = useCallback(
     (path: string) => setPinned((p) => (p.some((x) => samePath(x, path)) ? p : [...p, path])),
-    [],
+    [setPinned],
   );
 
   const shared: Shared = useMemo(
@@ -388,19 +173,10 @@ export default function App() {
       openProfile,
       textSize,
       iconSize,
+      setTextSize,
+      setIconSize,
     ],
   );
-
-  /** Sidebar click: show it in the focused explorer tab (or a new tab if a terminal has focus). */
-  /** `select` an item in the folder once it shows; `rename` then starts renaming it (a new folder). */
-  const openFromSidebar = (rootPath: string, path: string, select?: string, rename?: boolean) => {
-    if (!group) return;
-    if (focusedPane?.kind !== "explorer") return openTab({ kind: "explorer", base: rootPath, path });
-    const id = focusedPane.id;
-    setNavRequests((r) => ({ ...r, [id]: { seq: (r[id]?.seq ?? 0) + 1, base: rootPath, path, select, rename } }));
-  };
-
-  const currentLocation = focusedPane ? locations[focusedPane.id] : undefined;
 
   /** Show a search result: a folder opens with its contents; a file is picked inside its folder. */
   const revealResult = (path: string, isDir: boolean) => {
@@ -497,98 +273,6 @@ export default function App() {
     const h = (e: KeyboardEvent) => void onKeyRef.current(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, []);
-
-  /** A tab's name: the user's name if they gave one, otherwise the folder or running command. */
-  const tabTitle = (p: PaneModel) => {
-    if (p.alias) return p.alias;
-    if (p.kind === "terminal") {
-      const info = termInfo[p.id];
-      return info?.label || lastSeg(info?.cwd ?? p.cwd) || p.shell.label;
-    }
-    const loc = locations[p.id];
-    return loc ? lastSeg(loc) : "…";
-  };
-  const tabTooltip = (p: PaneModel) =>
-    p.kind === "terminal"
-      ? `${p.shell.label}${termInfo[p.id]?.label ? ` · ${termInfo[p.id].label}` : ""}\n${termInfo[p.id]?.cwd ?? p.cwd}`
-      : (locations[p.id] ?? p.path);
-
-  /** The folder pane a terminal's "Show folder" / "cd here" works with: the one on screen in the other half, else the one it was opened from. */
-  const folderPaneFor = (termId: string): string | null => {
-    const own = groups.find((g) => g.tabs.some((t) => t.id === termId));
-    for (const g of groups) {
-      if (g === own) continue;
-      const vis = g.tabs.find((t) => t.id === g.active);
-      if (vis?.kind === "explorer") return vis.id;
-    }
-    const term = own?.tabs.find((t) => t.id === termId);
-    const linked = term?.kind === "terminal" ? term.linkedPane : undefined;
-    return linked && groups.some((g) => g.tabs.some((t) => t.id === linked && t.kind === "explorer")) ? linked : null;
-  };
-
-  const showTermFolder = (termId: string, path: string) => {
-    const target = folderPaneFor(termId);
-    if (!target) return openSplit(termId, { kind: "explorer", base: parentOf(path) ?? path, path });
-    const b = bases[target];
-    const base = b && path.toLowerCase().startsWith(b.toLowerCase()) ? b : (parentOf(path) ?? path);
-    setNavRequests((r) => ({ ...r, [target]: { seq: (r[target]?.seq ?? 0) + 1, base, path } }));
-    setGroups((gs) => gs.map((g) => (g.tabs.some((t) => t.id === target) ? { ...g, active: target } : g)));
-  };
-
-  // Restored tabs: start each one when it's first shown...
-  useEffect(() => {
-    if (!waiting.size) return;
-    const shown = groups.map((g) => g.active).filter((id) => waiting.has(id));
-    if (shown.length)
-      setWaiting((w) => {
-        const n = new Set(w);
-        shown.forEach((id) => n.delete(id));
-        return n;
-      });
-  }, [groups, waiting]);
-  // ...and start the restored terminals in the background, one at a time.
-  useEffect(() => {
-    const next = groups.flatMap((g) => g.tabs).find((t) => t.kind === "terminal" && waiting.has(t.id));
-    if (!next) return;
-    const timer = setTimeout(
-      () =>
-        setWaiting((w) => {
-          const n = new Set(w);
-          n.delete(next.id);
-          return n;
-        }),
-      900,
-    );
-    return () => clearTimeout(timer);
-  }, [groups, waiting]);
-
-  // Remember the tabs, split and names (at most once a second, and when the window closes).
-  const sessionRef = useRef<() => void>(() => {});
-  sessionRef.current = () => {
-    if (!ready || !groups.length) return;
-    if (!restoreTabs) return localStorage.removeItem("session");
-    saveSession({
-      focused: focusedGroup,
-      split,
-      groups: groups.map((g) => ({
-        ...g,
-        tabs: g.tabs.map((t) =>
-          t.kind === "explorer"
-            ? { ...t, path: locations[t.id] ?? t.path, base: bases[t.id] ?? t.base }
-            : { ...t, cwd: termInfo[t.id]?.cwd ?? t.cwd },
-        ),
-      })),
-    });
-  };
-  useEffect(() => {
-    const t = setTimeout(() => sessionRef.current(), 1000);
-    return () => clearTimeout(t);
-  }, [groups, focusedGroup, split, locations, bases, termInfo, ready, restoreTabs]);
-  useEffect(() => {
-    const save = () => sessionRef.current();
-    window.addEventListener("beforeunload", save);
-    return () => window.removeEventListener("beforeunload", save);
   }, []);
 
   const { tabMenu, newMenu } = tabMenus({
