@@ -25,8 +25,12 @@ fn process_age_ms() -> f64 {
         use windows::Win32::Foundation::FILETIME;
         use windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
         use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
-        let (mut created, mut exit, mut kernel, mut user) =
-            (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        let (mut created, mut exit, mut kernel, mut user) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
         if GetProcessTimes(GetCurrentProcess(), &mut created, &mut exit, &mut kernel, &mut user).is_ok() {
             let now = GetSystemTimeAsFileTime();
             let t = |f: FILETIME| ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64;
@@ -95,7 +99,9 @@ fn windows_memory() -> MemoryUse {
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
-    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
+    use windows::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+    };
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 
     let me = std::process::id();
@@ -104,7 +110,10 @@ fn windows_memory() -> MemoryUse {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return MemoryUse { bytes: 0, processes: 0 };
         };
-        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut e = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
         if Process32FirstW(snap, &mut e).is_ok() {
             loop {
                 let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
@@ -143,5 +152,8 @@ fn windows_memory() -> MemoryUse {
             }
         }
     }
-    MemoryUse { bytes, processes: found.len() as u32 }
+    MemoryUse {
+        bytes,
+        processes: found.len() as u32,
+    }
 }

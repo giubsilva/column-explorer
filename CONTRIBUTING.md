@@ -13,6 +13,7 @@ Thank you for helping. This file tells you how to set up, change and check the p
 3. Install [Node.js](https://nodejs.org) 22 or later.
 4. Open a new terminal, so that the tools are on your PATH.
 5. Clone the repository and run `npm ci` in its folder.
+   Then run `git config blame.ignoreRevsFile .git-blame-ignore-revs`, so that `git blame` skips formatting commits.
 6. Run `npm run tauri dev`.
 
 The first `tauri dev` compiles the Rust side. This takes a few minutes. Later starts take seconds, and UI changes reload live.

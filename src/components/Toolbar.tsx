@@ -1,6 +1,19 @@
 import { useEffect, useState } from "react";
 import type { ViewMode } from "../types";
-import { ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUp, ArrowUpNarrowWide, ChevronDown, Columns3, List, RotateCw, Rows2, SquareTerminal, X } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpNarrowWide,
+  ChevronDown,
+  Columns3,
+  List,
+  RotateCw,
+  Rows2,
+  SquareTerminal,
+  X,
+} from "lucide-react";
 import { isApps } from "../paths";
 
 interface Props {
@@ -35,10 +48,18 @@ export function Toolbar(p: Props) {
   return (
     <header className="toolbar">
       <div className="nav-buttons">
-        <button onClick={p.onBack} disabled={!p.canBack} title="Back (Alt+Left)"><ArrowLeft size={16} strokeWidth={1.9} /></button>
-        <button onClick={p.onForward} disabled={!p.canForward} title="Forward (Alt+Right)"><ArrowRight size={16} strokeWidth={1.9} /></button>
-        <button onClick={p.onUp} disabled={!p.canUp} title="Up (Alt+Up)"><ArrowUp size={16} strokeWidth={1.9} /></button>
-        <button onClick={p.onRefresh} title="Refresh (F5)"><RotateCw size={16} strokeWidth={1.9} /></button>
+        <button onClick={p.onBack} disabled={!p.canBack} title="Back (Alt+Left)">
+          <ArrowLeft size={16} strokeWidth={1.9} />
+        </button>
+        <button onClick={p.onForward} disabled={!p.canForward} title="Forward (Alt+Right)">
+          <ArrowRight size={16} strokeWidth={1.9} />
+        </button>
+        <button onClick={p.onUp} disabled={!p.canUp} title="Up (Alt+Up)">
+          <ArrowUp size={16} strokeWidth={1.9} />
+        </button>
+        <button onClick={p.onRefresh} title="Refresh (F5)">
+          <RotateCw size={16} strokeWidth={1.9} />
+        </button>
       </div>
       <form
         className="path-form"
@@ -66,7 +87,11 @@ export function Toolbar(p: Props) {
         aria-label="Filter"
       />
       <button className="tool-btn" onClick={p.onSortMenu} title="Sort">
-        {p.sortAsc ? <ArrowUpNarrowWide size={16} strokeWidth={1.9} /> : <ArrowDownWideNarrow size={16} strokeWidth={1.9} />}
+        {p.sortAsc ? (
+          <ArrowUpNarrowWide size={16} strokeWidth={1.9} />
+        ) : (
+          <ArrowDownWideNarrow size={16} strokeWidth={1.9} />
+        )}
         Sort
         <ChevronDown size={14} />
       </button>

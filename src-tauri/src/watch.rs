@@ -77,7 +77,11 @@ pub fn watch_folders(app: AppHandle, state: tauri::State<Watches>, pane: String,
     let mut guard = state.0.lock().unwrap();
     if guard.is_none() {
         let Some(watcher) = start(app) else { return };
-        *guard = Some(Inner { watcher, panes: HashMap::new(), watched: HashMap::new() });
+        *guard = Some(Inner {
+            watcher,
+            panes: HashMap::new(),
+            watched: HashMap::new(),
+        });
     }
     let inner = guard.as_mut().unwrap();
     let wanted: HashSet<String> = paths.into_iter().filter(|p| Path::new(p).is_dir()).collect();
@@ -86,9 +90,18 @@ pub fn watch_folders(app: AppHandle, state: tauri::State<Watches>, pane: String,
     } else {
         inner.panes.insert(pane, wanted);
     }
-    let all: HashMap<String, PathBuf> =
-        inner.panes.values().flatten().map(|p| (key(p), PathBuf::from(p))).collect();
-    let gone: Vec<String> = inner.watched.keys().filter(|k| !all.contains_key(*k)).cloned().collect();
+    let all: HashMap<String, PathBuf> = inner
+        .panes
+        .values()
+        .flatten()
+        .map(|p| (key(p), PathBuf::from(p)))
+        .collect();
+    let gone: Vec<String> = inner
+        .watched
+        .keys()
+        .filter(|k| !all.contains_key(*k))
+        .cloned()
+        .collect();
     for k in gone {
         if let Some(p) = inner.watched.remove(&k) {
             let _ = inner.watcher.unwatch(&p);

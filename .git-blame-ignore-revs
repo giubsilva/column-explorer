@@ -1,0 +1,6 @@
+# Formatting-only commits. git blame skips them:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub reads this file by itself.
+
+# style: format all code with Prettier and rustfmt
+9edf3a457b33ae5a41ff0879cb635a1729b2ccdc

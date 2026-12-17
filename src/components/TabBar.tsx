@@ -16,7 +16,12 @@ export const TAB_COLORS: Record<TabColor, string> = {
 /** Small icon for a terminal: PowerShell, Command Prompt, Linux, or a remote (ssh) session. */
 export function ShellIcon({ kind, ssh, size = 15 }: { kind: ShellInfo["kind"]; ssh?: boolean; size?: number }) {
   if (ssh) return <Globe size={size} className="term-icon" />;
-  if (kind === "linux") return <span className="term-icon"><PlaceIcon kind="linux" /></span>;
+  if (kind === "linux")
+    return (
+      <span className="term-icon">
+        <PlaceIcon kind="linux" />
+      </span>
+    );
   if (kind === "powershell") return <SquareChevronRight size={size} className="term-icon" />;
   return <SquareTerminal size={size} className="term-icon" />;
 }

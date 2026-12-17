@@ -16,16 +16,23 @@ mod imp {
     const OLD_WIN_E: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 
     fn prefs() -> Option<RegKey> {
-        RegKey::predef(HKEY_CURRENT_USER).create_subkey(PREFS).ok().map(|(k, _)| k)
+        RegKey::predef(HKEY_CURRENT_USER)
+            .create_subkey(PREFS)
+            .ok()
+            .map(|(k, _)| k)
     }
 
     pub fn wanted() -> bool {
-        prefs().and_then(|k| k.get_value::<u32, _>("Hotkey").ok()).is_some_and(|v| v == 1)
+        prefs()
+            .and_then(|k| k.get_value::<u32, _>("Hotkey").ok())
+            .is_some_and(|v| v == 1)
     }
 
     /// Start menu shortcuts (.lnk) under the user's Programs folder, two levels deep.
     fn start_menu_links() -> Vec<PathBuf> {
-        let Some(appdata) = std::env::var_os("APPDATA") else { return vec![] };
+        let Some(appdata) = std::env::var_os("APPDATA") else {
+            return vec![];
+        };
         let root = PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs");
         let mut out = Vec::new();
         let mut dirs = vec![(root, 0)];
@@ -47,7 +54,8 @@ mod imp {
     fn apply(on: bool) -> Result<usize, String> {
         use windows::core::{Interface, HSTRING};
         use windows::Win32::System::Com::{
-            CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, STGM_READWRITE,
+            CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
+            COINIT_APARTMENTTHREADED, STGM_READWRITE,
         };
         use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
         let me = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -86,7 +94,9 @@ mod imp {
     pub fn set(on: bool) -> Result<(), String> {
         let found = apply(on)?;
         if found == 0 && on {
-            return Err("The shortcut needs the installed app: install Column Explorer, then switch this on from there.".into());
+            return Err(
+                "The shortcut needs the installed app: install Column Explorer, then switch this on from there.".into(),
+            );
         }
         if let Some(k) = prefs() {
             let _ = k.set_value("Hotkey", &(on as u32));
@@ -133,7 +143,9 @@ pub fn hotkey_status() -> bool {
 pub async fn set_hotkey(enabled: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
-        tauri::async_runtime::spawn_blocking(move || imp::set(enabled)).await.map_err(|e| e.to_string())?
+        tauri::async_runtime::spawn_blocking(move || imp::set(enabled))
+            .await
+            .map_err(|e| e.to_string())?
     }
     #[cfg(not(windows))]
     {
