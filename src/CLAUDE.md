@@ -32,7 +32,11 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Saved tabs                               | `app/session.ts`                                                  | `loadSession`, `saveSession` |
 | Shortcuts list                           | `app/ShortcutsPanel.tsx`, `app/shortcuts.ts`                      | `SHORTCUTS`                  |
 | First-run tutorial                       | `app/TutorialCard.tsx`                                            | `TUTORIAL_STEPS`             |
-| One file pane: columns, history, actions | `explorer/ExplorerPane.tsx`                                       | `ExplorerPane`               |
+| One file pane: state, navigation, layout | `explorer/ExplorerPane.tsx`                                       | `ExplorerPane`               |
+| Pane: open, new, rename, delete, paste…  | `explorer/fileActions.tsx`                                        | `fileActions`                |
+| Pane: Sort, View, terminal, New menus    | `explorer/paneMenus.tsx`                                          | `paneMenus`, `Menu`          |
+| Pane: right-click menus, Shift+F10       | `explorer/rightClickMenu.tsx`                                     | `rightClickMenus`            |
+| Pane: keyboard                           | `explorer/paneKeys.ts`                                            | `handlePaneKey`              |
 | Column view, rename box                  | `explorer/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
 | Details view, sorting                    | `explorer/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
 | Gallery view                             | `explorer/Gallery.tsx`                                            | `Gallery`                    |
