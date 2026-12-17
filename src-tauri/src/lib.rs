@@ -1,5 +1,7 @@
 mod apps;
 mod background;
+#[cfg(test)]
+mod data_safety_tests;
 mod fs_commands;
 mod fs_ops;
 mod hotkey;
