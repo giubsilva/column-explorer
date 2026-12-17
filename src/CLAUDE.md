@@ -51,17 +51,18 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 
 ## Shared logic (`lib/`)
 
-| Module      | Purpose                                                           |
-| ----------- | ----------------------------------------------------------------- |
-| `api.ts`    | Typed calls into Rust (`api.*`). Add each new Tauri command here. |
-| `types.ts`  | Shared types (`Entry`, `SidePlace`, `Column`, …)                  |
-| `paths.ts`  | Windows path helpers (`parentOf`, `samePath`, …)                  |
-| `format.ts` | Sizes, dates, file kinds                                          |
-| `fuzzy.tsx` | Fuzzy filter and match highlight                                  |
-| `dnd.ts`    | Drag and drop                                                     |
-| `sizes.ts`  | Text and icon sizes                                               |
-| `perf.ts`   | Start-up timings                                                  |
-| `shared.ts` | `Shared`: app-wide state and actions that every pane uses         |
+| Module       | Purpose                                                           |
+| ------------ | ----------------------------------------------------------------- |
+| `api.ts`     | Typed calls into Rust (`api.*`). Add each new Tauri command here. |
+| `storage.ts` | Saved settings: `stored(key, fallback)`                           |
+| `types.ts`   | Shared types (`Entry`, `SidePlace`, `Column`, …)                  |
+| `paths.ts`   | Windows path helpers (`parentOf`, `samePath`, …)                  |
+| `format.ts`  | Sizes, dates, file kinds                                          |
+| `fuzzy.tsx`  | Fuzzy filter and match highlight                                  |
+| `dnd.ts`     | Drag and drop                                                     |
+| `sizes.ts`   | Text and icon sizes                                               |
+| `perf.ts`    | Start-up timings                                                  |
+| `shared.ts`  | `Shared`: app-wide state and actions that every pane uses         |
 
 `styles.css` (in `src/`) holds all styles. Search for the class name. Do not read the whole file.
 

@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Column, Entry, Location, ShellMenuItem, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
+import { stored } from "../lib/storage";
 import { ancestors, APPS, chainFrom, isApps, parentOf, samePath } from "../lib/paths";
 import { formatSize, kindOf } from "../lib/format";
 import { Toolbar } from "./Toolbar";
@@ -76,15 +77,6 @@ interface Props {
 }
 
 type Menu = { x: number; y: number; items: (MenuItem | null)[]; quick?: QuickAction[] };
-
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    return v == null ? fallback : (JSON.parse(v) as T);
-  } catch {
-    return fallback;
-  }
-}
 
 export function ExplorerPane(props: Props) {
   const { shared } = props;

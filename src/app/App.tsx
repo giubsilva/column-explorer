@@ -14,6 +14,7 @@ import type {
 } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
+import { stored } from "../lib/storage";
 import { APPS, baseName, parentOf, samePath } from "../lib/paths";
 import { setDropHandler } from "../lib/dnd";
 import { Sidebar } from "../sidebar/Sidebar";
@@ -52,15 +53,6 @@ const SearchPanel = lazy(() => import("../search/SearchPanel").then((m) => ({ de
 const ShortcutsPanel = lazy(() => import("./ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel })));
 
 type Theme = "light" | "dark";
-
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    return v == null ? fallback : (JSON.parse(v) as T);
-  } catch {
-    return fallback;
-  }
-}
 
 const systemTheme: Theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 let nextId = 1;
