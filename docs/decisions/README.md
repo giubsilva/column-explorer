@@ -44,3 +44,4 @@ What changes, what to watch, what becomes harder.
 | [0006](0006-elevated-search-helper.md) | Trust model of the elevated search helper | accepted |
 | [0007](0007-test-tools.md) | Test tools for the UI | accepted |
 | [0008](0008-installer-test.md) | Installer test in CI | accepted |
+| [0009](0009-copy-links-as-links.md) | Copy folder links as links | accepted |

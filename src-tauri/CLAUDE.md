@@ -49,6 +49,8 @@
 - Check every name a user types with `fs_commands::check_name`.
 - Slow work (disk, network, shell) runs off the main thread.
 - Network drives can hang. Never ask an offline share for data while the sidebar waits.
+- A copy never follows a link. Use `fs_ops::copy_tree`: it copies junctions and symbolic links as links.
+- To compare two folders, resolve them first (`fs::canonicalize`). Do not compare path text.
 - Each `unsafe` block gets a `// SAFETY:` comment.
 - If you change the helper's pipe protocol or where it keeps files, increase `VERSION` in `helper.rs`.
 - Elevated code (`--install-search-helper`, `--search-helper`) must not read or write paths the user can change: no `%LOCALAPPDATA%`, `%TEMP%` or environment variables. Start system programs with `system_exe`. See decision 0006.

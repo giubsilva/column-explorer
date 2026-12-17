@@ -115,20 +115,127 @@ fn moving_an_item_into_its_own_folder_changes_nothing() {
 
 #[test]
 fn a_folder_cannot_go_inside_itself() {
-    // Paths as the UI sends them: backslashes only. Other spellings of the same folder
-    // (forward slashes, short names, links) are not caught yet: issue #31.
     let t = TempDir::new("into-itself");
     let app = t.0.join("Projects").join("App");
     let deep = app.join("src").join("deep");
     fs::create_dir_all(&deep).unwrap();
+    // A folder link elsewhere that leads into the folder (#31).
+    let side_door = t.0.join("Shortcut to src");
+    junction(&side_door, &app.join("src"));
     for cut in [false, true] {
         assert!(paste_one(&app, &deep, cut).is_err());
         assert!(paste_one(&app, &app, cut).is_err());
-        // Windows ignores case, so this is the same folder.
+        // Other spellings of the same folder: letter case, forward slashes (#31).
         let upper = PathBuf::from(s(&deep).to_uppercase());
         assert!(paste_one(&app, &upper, cut).is_err());
+        let slashes = PathBuf::from(s(&deep).replace('\\', "/"));
+        assert!(paste_one(&app, &slashes, cut).is_err());
+        assert!(paste_one(&app, &side_door, cut).is_err());
     }
     assert!(deep.is_dir(), "nothing moved");
+    assert_eq!(fs::read_dir(&deep).unwrap().count(), 0, "nothing was copied into it");
+}
+
+// ---------------------------------------------------------------- folder links (#31)
+
+#[test]
+fn a_link_back_up_is_copied_as_a_link() {
+    let t = TempDir::new("link-loop");
+    t.file("a/sub/f.txt", "hi");
+    let a = t.0.join("a");
+    junction(&a.join("sub").join("loop"), &a);
+    let dest = t.dir("dest");
+
+    let copy = paste_one(&a, &dest, false).unwrap();
+
+    assert_eq!(text(&copy.join("sub/f.txt")), "hi");
+    let link = copy.join("sub").join("loop");
+    assert!(junction::exists(&link).unwrap(), "the copy has a link, not a folder");
+    assert_eq!(
+        fs::canonicalize(&link).unwrap(),
+        fs::canonicalize(&a).unwrap(),
+        "it points where the original points"
+    );
+    let mut names: Vec<String> = fs::read_dir(copy.join("sub"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["f.txt", "loop"], "one level only, no nested copies");
+    assert!(
+        junction::exists(a.join("sub").join("loop")).unwrap(),
+        "the original is unchanged"
+    );
+}
+
+#[test]
+fn a_link_to_a_folder_outside_copies_only_the_link() {
+    let t = TempDir::new("link-out");
+    t.file("Big/huge.bin", "lots of data");
+    t.file("src/notes.txt", "x");
+    junction(&t.0.join("src").join("Big"), &t.0.join("Big"));
+    let dest = t.dir("dest");
+
+    let copy = paste_one(&t.0.join("src"), &dest, false).unwrap();
+
+    let link = copy.join("Big");
+    assert!(junction::exists(&link).unwrap());
+    // The file is seen through the link, but it was not copied: there is one real copy.
+    assert_eq!(
+        fs::canonicalize(link.join("huge.bin")).unwrap(),
+        fs::canonicalize(t.0.join("Big/huge.bin")).unwrap()
+    );
+    assert_eq!(text(&copy.join("notes.txt")), "x");
+}
+
+#[test]
+fn a_link_itself_can_be_copied() {
+    let t = TempDir::new("link-alone");
+    let target = t.dir("Target");
+    let link = t.0.join("Link");
+    junction(&link, &target);
+
+    let copy = paste_one(&link, &target, false).unwrap();
+
+    assert!(
+        junction::exists(&copy).unwrap(),
+        "a link pasted into its own target is a link"
+    );
+    assert_eq!(fs::canonicalize(&copy).unwrap(), fs::canonicalize(&target).unwrap());
+}
+
+#[test]
+fn a_symbolic_link_is_copied_as_a_link() {
+    let t = TempDir::new("symlink");
+    let f = t.file("real.txt", "x");
+    let link = t.0.join("link.txt");
+    // Making a symbolic link needs Developer Mode or admin rights. CI has them.
+    if std::os::windows::fs::symlink_file(&f, &link).is_err() {
+        eprintln!("skipped: this account can't make symbolic links");
+        return;
+    }
+    let dest = t.dir("dest");
+
+    let copy = paste_one(&link, &dest, false).unwrap();
+
+    assert!(fs::symlink_metadata(&copy).unwrap().file_type().is_symlink());
+    assert_eq!(fs::read_link(&copy).unwrap(), fs::read_link(&link).unwrap());
+}
+
+#[test]
+fn a_copy_stops_with_an_error_before_it_can_crash() {
+    let t = TempDir::new("deep");
+    let mut deep = t.0.join("top");
+    for _ in 0..=crate::fs_ops::MAX_COPY_DEPTH + 1 {
+        deep = deep.join("d");
+    }
+    fs::create_dir_all(&deep).unwrap();
+    let dest = t.dir("dest");
+
+    let err = paste_one(&t.0.join("top"), &dest, false).unwrap_err();
+
+    assert!(err.contains("too many folders"), "{err}");
+    assert!(deep.is_dir(), "the original is unchanged");
 }
 
 #[test]
