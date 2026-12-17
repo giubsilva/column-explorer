@@ -57,6 +57,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Search: result list and type chips       | `search/SearchResults.tsx`                                        | `SearchResults`                |
 | Search: terms, scoring, highlight        | `search/searchText.tsx`                                           | `termsOf`, `score`, `Words`    |
 | Search panel                             | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`    |
+| Sidebar: folder tree, drive usage bar    | `sidebar/SidebarTree.tsx`                                         | `TreeNode`                     |
 | Sidebar                                  | `sidebar/Sidebar.tsx`                                             | `Sidebar`                      |
 | Terminal                                 | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle`   |
 | Settings                                 | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`                |
