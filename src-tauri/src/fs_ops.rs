@@ -45,32 +45,95 @@ fn unique_copy_name(dir: &Path, name: &str, is_dir: bool) -> PathBuf {
             format!("{} - Copy ({}){}", stem, n, ext)
         };
         let p = dir.join(candidate);
-        if !p.exists() {
+        if !taken(&p) {
             return p;
         }
         n += 1;
     }
 }
 
-fn copy_recursive(from: &Path, to: &Path) -> std::io::Result<()> {
-    if fs::metadata(from)?.is_dir() {
-        fs::create_dir_all(to)?;
-        for entry in fs::read_dir(from)? {
-            let entry = entry?;
-            copy_recursive(&entry.path(), &to.join(entry.file_name()))?;
+/// True when something is at `p`, also a link whose target is gone.
+fn taken(p: &Path) -> bool {
+    fs::symlink_metadata(p).is_ok()
+}
+
+/// A copy stops with an error below this many nested folders (#31). Links are never followed,
+/// so only a real folder this deep can reach it; the limit is a last guard.
+pub(crate) const MAX_COPY_DEPTH: usize = 256;
+
+/// Copy a file or a folder. Folder links (junctions) and symbolic links are copied as links
+/// that point where the original points, like `robocopy /SJ /SL`. A copy never follows a
+/// link: a link back to a folder above cannot repeat the copy, and a link to a large folder
+/// copies only the link.
+fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
+    // A list of work instead of recursion: no folder depth can overflow the thread's stack.
+    let mut todo = vec![(from.to_path_buf(), to.to_path_buf(), 0)];
+    while let Some((from, to, depth)) = todo.pop() {
+        if depth > MAX_COPY_DEPTH {
+            return Err(format!("\"{}\" is inside too many folders to copy.", from.display()));
         }
-    } else {
-        fs::copy(from, to)?;
+        let meta = fs::symlink_metadata(&from).map_err(|e| e.to_string())?;
+        if meta.file_type().is_symlink() {
+            // On Windows this is true for junctions too.
+            copy_link(&from, &to).map_err(|e| e.to_string())?;
+        } else if meta.is_dir() {
+            // create_dir, not create_dir_all: a copy never merges into a folder that is there.
+            fs::create_dir(&to).map_err(|e| e.to_string())?;
+            for entry in fs::read_dir(&from).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                todo.push((entry.path(), to.join(entry.file_name()), depth + 1));
+            }
+        } else {
+            fs::copy(&from, &to).map_err(|e| e.to_string())?;
+        }
     }
     Ok(())
 }
 
+/// Make a link at `to` with the same target as the link `from`.
+#[cfg(windows)]
+fn copy_link(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::fs::{symlink_dir, symlink_file, FileTypeExt};
+    if junction::exists(from)? {
+        return junction::create(junction::get_target(from)?, to);
+    }
+    let target = fs::read_link(from)?;
+    let made = if fs::symlink_metadata(from)?.file_type().is_symlink_dir() {
+        symlink_dir(&target, to)
+    } else {
+        symlink_file(&target, to)
+    };
+    // ERROR_PRIVILEGE_NOT_HELD: making a symbolic link needs Developer Mode or admin rights.
+    made.map_err(|e| match e.raw_os_error() {
+        Some(1314) => std::io::Error::other(format!(
+            "Windows didn't let the app copy the symbolic link \"{}\". Turn on Developer Mode in Settings, or copy it in File Explorer.",
+            from.display()
+        )),
+        _ => e,
+    })
+}
+
+#[cfg(not(windows))]
+fn copy_link(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(fs::read_link(from)?, to)
+}
+
+/// True when `child` is `parent` or inside it. Compares real locations: both paths are
+/// resolved first, so another spelling of a folder (forward slashes, a short name such as
+/// PROGRA~1, a folder link or a `subst` drive) is still found (#31). Windows ignores case.
 fn is_inside(child: &Path, parent: &Path) -> bool {
-    let c = child.to_string_lossy().to_lowercase();
-    let p = parent.to_string_lossy().to_lowercase();
-    c == p
-        || c.starts_with(&format!("{}\\", p.trim_end_matches('\\')))
-        || c.starts_with(&format!("{}/", p.trim_end_matches('/')))
+    match (fs::canonicalize(child), fs::canonicalize(parent)) {
+        (Ok(c), Ok(p)) => text_inside(&c, &p),
+        // A path that can't be resolved: compare the text, the best we can do.
+        _ => text_inside(child, parent),
+    }
+}
+
+fn text_inside(child: &Path, parent: &Path) -> bool {
+    let norm = |p: &Path| p.to_string_lossy().replace('/', "\\").to_lowercase();
+    let (c, p) = (norm(child), norm(parent));
+    let p = p.trim_end_matches('\\');
+    c.trim_end_matches('\\') == p || c.starts_with(&format!("{p}\\"))
 }
 
 pub(crate) fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBuf, String> {
@@ -80,7 +143,10 @@ pub(crate) fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBu
         .to_string_lossy()
         .into_owned();
     let is_dir = src.is_dir();
-    if is_dir && is_inside(dest_dir, src) {
+    // A link is copied or moved as a link, never followed, so it can go anywhere, even
+    // into the folder it points to.
+    let is_link = fs::symlink_metadata(src).is_ok_and(|m| m.file_type().is_symlink());
+    if is_dir && !is_link && is_inside(dest_dir, src) {
         return Err(format!("Can't put \"{}\" inside itself.", name));
     }
     let same_folder = src
@@ -91,17 +157,18 @@ pub(crate) fn paste_one(src: &Path, dest_dir: &Path, cut: bool) -> Result<PathBu
         return Ok(src.to_path_buf()); // moving into the folder it's already in
     }
     let mut target = dest_dir.join(&name);
-    if target.exists() {
+    if taken(&target) {
         target = unique_copy_name(dest_dir, &name, is_dir);
     }
     if cut {
         // A rename is instant on the same drive; across drives fall back to copy + Recycle Bin.
+        // The original goes to the Recycle Bin only after the whole copy succeeded.
         if fs::rename(src, &target).is_err() {
-            copy_recursive(src, &target).map_err(|e| e.to_string())?;
+            copy_tree(src, &target)?;
             trash::delete(src).map_err(|e| e.to_string())?;
         }
     } else {
-        copy_recursive(src, &target).map_err(|e| e.to_string())?;
+        copy_tree(src, &target)?;
     }
     Ok(target)
 }
