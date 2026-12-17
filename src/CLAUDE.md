@@ -4,7 +4,15 @@
 
 - App with live reload: `npm run tauri dev`
 - Type check: `npm run typecheck`. Lint: `npm run lint`. Format: `npm run format`.
+- Tests: `npm test`. One file: `npx vitest run src/paths.test.ts`. Coverage: `npm run coverage`.
 - All checks: see "Checks" in `CONTRIBUTING.md`
+
+## Tests
+
+- A test file is next to the file it tests: `paths.ts` → `paths.test.ts`.
+- Import `describe`, `it` and `expect` from `vitest`.
+- Tests never call Rust. Use made-up names, such as "Sam", in paths.
+- A module that reads `localStorage` when it loads: use `vi.resetModules()` and a dynamic `import()` in each test.
 
 ## Where things are
 
