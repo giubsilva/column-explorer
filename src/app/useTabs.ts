@@ -378,3 +378,6 @@ export function useTabs(o: TabOptions) {
     showTermFolder,
   };
 }
+
+/** Everything useTabs gives back, for components that work with the tabs. */
+export type Tabs = ReturnType<typeof useTabs>;
