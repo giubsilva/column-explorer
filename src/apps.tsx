@@ -56,7 +56,8 @@ function pump() {
   while (running < 4 && queue.length) {
     const job = queue.shift()!;
     running++;
-    job
+    // The first then() turns a failed load into null, so this chain cannot fail.
+    void job
       .load()
       .then(
         (url) => url,

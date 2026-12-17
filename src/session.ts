@@ -30,7 +30,7 @@ export function claimSession(): boolean {
   setInterval(beat, 2000);
   window.addEventListener("beforeunload", () => {
     try {
-      const cur = JSON.parse(localStorage.getItem(OWNER) ?? "null");
+      const cur = JSON.parse(localStorage.getItem(OWNER) ?? "null") as { id?: unknown } | null;
       if (cur?.id === me) localStorage.removeItem(OWNER);
     } catch {
       /* ignore */

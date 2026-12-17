@@ -13,12 +13,15 @@ const KEEP = 5;
 
 export function perfStats(): PerfStats {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return { cold: Array.isArray(s?.cold) ? s.cold : [], warm: Array.isArray(s?.warm) ? s.warm : [] };
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as { cold?: unknown; warm?: unknown } | null;
+    return { cold: numbers(s?.cold), warm: numbers(s?.warm) };
   } catch {
     return { cold: [], warm: [] };
   }
 }
+
+/** The numbers in a saved list; anything else (damaged or old data) is dropped. */
+const numbers = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is number => typeof x === "number") : []);
 
 function add(kind: keyof PerfStats, ms: number) {
   const s = perfStats();
