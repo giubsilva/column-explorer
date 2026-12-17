@@ -10,6 +10,7 @@ use super::ntfs::{NtfsIndex, Volume};
 use super::{DriveStatus, InstantStatus};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
@@ -18,7 +19,7 @@ use std::time::Duration;
 const PIPE: &str = r"\\.\pipe\ColumnExplorerSearch";
 const TASK: &str = "Column Explorer Search";
 /// Bumped when the helper changes, so the app can offer to update an older one.
-const VERSION: u64 = 3;
+const VERSION: u64 = 4;
 
 // ---------------------------------------------------------------- app side
 
@@ -26,7 +27,14 @@ const VERSION: u64 = 3;
 fn request(req: &Value) -> Result<Value, String> {
     let mut pipe = None;
     for _ in 0..25 {
-        match std::fs::OpenOptions::new().read(true).write(true).open(PIPE) {
+        // Identification only: if another program ever owned this pipe name, it could not act
+        // with this process's rights (this also runs inside the elevated install).
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .security_qos_flags(windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0)
+            .open(PIPE)
+        {
             Ok(p) => {
                 pipe = Some(p);
                 break;
@@ -66,7 +74,7 @@ pub fn query(
 }
 
 fn task_exists() -> bool {
-    let mut cmd = std::process::Command::new("schtasks");
+    let mut cmd = std::process::Command::new(system_exe("schtasks.exe"));
     cmd.args(["/Query", "/TN", TASK]);
     crate::fs_ops::quiet(&mut cmd)
         .output()
@@ -101,7 +109,7 @@ pub fn status() -> InstantStatus {
 
 /// This user's account id (SID), from `whoami`.
 fn user_sid() -> Result<String, String> {
-    let mut cmd = std::process::Command::new("whoami");
+    let mut cmd = std::process::Command::new(system_exe("whoami.exe"));
     cmd.args(["/user", "/fo", "csv", "/nh"]);
     let out = crate::fs_ops::quiet(&mut cmd).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout);
@@ -161,7 +169,6 @@ fn run_elevated(args: &str) -> Result<(), String> {
 
 pub fn enable() -> Result<(), String> {
     let sid = user_sid()?;
-    let _ = std::fs::remove_file(error_file());
     run_elevated(&format!("--install-search-helper {sid}"))?;
     // Give the helper a moment to open its pipe.
     for _ in 0..50 {
@@ -179,20 +186,143 @@ pub fn disable() -> Result<(), String> {
 
 // ---------------------------------------------------------------- install (runs elevated)
 
+// The elevated install and the helper only use folders that admins alone can change, and
+// paths that the user cannot redirect. Reasons: docs/decisions/0006-elevated-search-helper.md
+
+/// Program Files, from the shell. Environment variables are not used: the user can set them.
+fn program_files() -> PathBuf {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    // SAFETY: on success the shell returns a string allocated with CoTaskMemAlloc. It is
+    // copied, then freed exactly once.
+    unsafe {
+        match SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None) {
+            Ok(p) => {
+                let s = p.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(p.0 as *const _));
+                if s.is_empty() {
+                    PathBuf::from(r"C:\Program Files")
+                } else {
+                    PathBuf::from(s)
+                }
+            }
+            Err(_) => PathBuf::from(r"C:\Program Files"),
+        }
+    }
+}
+
+/// A program in the Windows system folder, by full path. A bare name would also be looked
+/// up in this app's own folder, which the user can write to.
+fn system_exe(name: &str) -> PathBuf {
+    use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
+    let mut buf = [0u16; 260];
+    // SAFETY: the buffer is valid for its whole length, and the API writes at most that many
+    // characters. It returns the length written, or 0 on failure.
+    let n = unsafe { GetSystemDirectoryW(Some(&mut buf)) } as usize;
+    let dir = if n > 0 && n < buf.len() {
+        String::from_utf16_lossy(&buf[..n])
+    } else {
+        r"C:\Windows\System32".to_string()
+    };
+    PathBuf::from(dir).join(name)
+}
+
+/// The helper's own folder. Created by the elevated install, so only admins can change it.
 fn helper_dir() -> PathBuf {
-    let pf = std::env::var_os("ProgramW6432")
-        .or_else(|| std::env::var_os("ProgramFiles"))
-        .unwrap_or_else(|| r"C:\Program Files".into());
-    PathBuf::from(pf).join("Column Explorer").join("Search helper")
+    program_files().join("Column Explorer").join("Search helper")
+}
+
+/// Where the helper keeps its index: inside its admin-only folder.
+fn helper_index_dir() -> PathBuf {
+    helper_dir().join("index")
 }
 
 fn error_file() -> PathBuf {
-    super::index_dir().join("helper-error.txt")
+    helper_dir().join("install-error.txt")
 }
 
+/// Holds the path of the app exe that installed the helper (written by the elevated install).
+fn app_marker() -> PathBuf {
+    helper_dir().join("app-path.txt")
+}
+
+/// True only if the app that installed the helper is certainly gone: its exe is missing while
+/// its drive is there. Unknown cases (no marker, offline drive) keep the helper.
+fn app_is_gone() -> bool {
+    let Ok(text) = std::fs::read_to_string(app_marker()) else {
+        return false;
+    };
+    app_missing(std::path::Path::new(text.trim()))
+}
+
+fn app_missing(exe: &std::path::Path) -> bool {
+    if exe.as_os_str().is_empty() || exe.exists() {
+        return false;
+    }
+    match exe.components().next() {
+        Some(std::path::Component::Prefix(p)) => {
+            PathBuf::from(format!("{}\\", p.as_os_str().to_string_lossy())).exists()
+        }
+        _ => false,
+    }
+}
+
+/// Ask Windows to delete a file or empty folder at the next restart.
+fn delete_at_restart(path: &std::path::Path) {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
+    // SAFETY: both strings live until the call returns; a null target means "delete".
+    let _ = unsafe { MoveFileExW(&HSTRING::from(path.as_os_str()), None, MOVEFILE_DELAY_UNTIL_REBOOT) };
+}
+
+/// The app was uninstalled without turning instant search off: remove the task, the index
+/// and, at the next restart, this exe and its folder.
+fn remove_self() {
+    let _ = schtasks(&["/Delete", "/TN", TASK, "/F"]);
+    let _ = std::fs::remove_dir_all(helper_index_dir());
+    let _ = std::fs::remove_file(app_marker());
+    let _ = std::fs::remove_file(error_file());
+    let dir = helper_dir();
+    if let Ok(me) = std::env::current_exe() {
+        delete_at_restart(&me);
+    }
+    delete_at_restart(&dir);
+    if let Some(parent) = dir.parent() {
+        delete_at_restart(parent);
+    }
+}
+
+/// Called by the elevated install when it fails. The app reads the file afterwards.
 pub fn write_install_error(e: &str) {
-    let _ = std::fs::create_dir_all(super::index_dir());
+    let _ = std::fs::create_dir_all(helper_dir());
     let _ = std::fs::write(error_file(), e);
+}
+
+/// Before helper version 4 the helper kept its index in the user's folder. The app removes
+/// those files without admin rights; the helper builds a new index in its own folder.
+pub fn remove_old_user_files() {
+    // An older helper that still runs keeps writing there; leave its files until it is updated.
+    let current = match request(&json!({ "op": "status" })) {
+        Ok(v) => v["version"].as_u64() == Some(VERSION),
+        Err(_) => !task_exists(),
+    };
+    if current {
+        remove_old_files_in(&super::index_dir());
+    }
+}
+
+fn remove_old_files_in(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let old = (name.starts_with("ntfs-") && (name.ends_with(".bin") || name.ends_with(".tmp")))
+            || name == "helper-error.txt";
+        if old && e.file_type().map(|t| t.is_file()).unwrap_or(false) {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
 }
 
 fn read_install_error() -> Option<String> {
@@ -202,7 +332,7 @@ fn read_install_error() -> Option<String> {
 }
 
 fn schtasks(args: &[&str]) -> Result<(), String> {
-    let mut cmd = std::process::Command::new("schtasks");
+    let mut cmd = std::process::Command::new(system_exe("schtasks.exe"));
     cmd.args(args);
     crate::fs_ops::run(&mut cmd)
 }
@@ -227,6 +357,7 @@ pub fn install(sid: &str) -> Result<(), String> {
 
     let dir = helper_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("Couldn't create {}: {e}", dir.display()))?;
+    let _ = std::fs::remove_file(error_file());
     let exe = dir.join("column-explorer-search.exe");
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut copied = false;
@@ -270,7 +401,10 @@ pub fn install(sid: &str) -> Result<(), String> {
     for u in xml.encode_utf16() {
         bytes.extend_from_slice(&u.to_le_bytes());
     }
-    let xml_path = std::env::temp_dir().join("column-explorer-search-task.xml");
+    // In the admin-only helper folder: a program without admin rights can't swap the file
+    // between this write and the read by Task Scheduler.
+    let xml_path = dir.join("task.xml");
+    std::fs::write(app_marker(), me.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
     std::fs::write(&xml_path, bytes).map_err(|e| e.to_string())?;
     let created = schtasks(&["/Create", "/TN", TASK, "/XML", &xml_path.to_string_lossy(), "/F"]);
     let _ = std::fs::remove_file(&xml_path);
@@ -283,9 +417,20 @@ pub fn uninstall() -> Result<(), String> {
     let _ = schtasks(&["/End", "/TN", TASK]);
     let result = schtasks(&["/Delete", "/TN", TASK, "/F"]);
     std::thread::sleep(Duration::from_millis(500));
-    let _ = std::fs::remove_file(helper_dir().join("column-explorer-search.exe"));
-    let _ = std::fs::remove_dir(helper_dir());
+    // The whole admin-only folder: the exe, its index and any error file.
+    let dir = helper_dir();
+    let _ = std::fs::remove_dir_all(&dir);
+    remove_if_empty(dir.parent());
     result
+}
+
+/// Remove `Program Files\Column Explorer` only when nothing else is in it. A machine-wide
+/// install of the app uses the same folder, so `remove_dir_all` would be wrong here.
+fn remove_if_empty(dir: Option<&std::path::Path>) {
+    if let Some(dir) = dir {
+        // `remove_dir` fails on a folder that is not empty, which is what we want.
+        let _ = std::fs::remove_dir(dir);
+    }
 }
 
 // ---------------------------------------------------------------- the helper itself
@@ -300,7 +445,7 @@ struct Drive {
 static DRIVES: LazyLock<Mutex<Vec<Arc<Drive>>>> = LazyLock::new(Default::default);
 
 fn index_file(letter: char) -> PathBuf {
-    super::index_dir().join(format!("ntfs-{letter}.bin"))
+    helper_index_dir().join(format!("ntfs-{letter}.bin"))
 }
 
 fn save(letter: char, index: &Index) {
@@ -560,6 +705,10 @@ pub fn serve() {
         let _ = windows::Win32::System::Console::FreeConsole();
         let _ = SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     }
+    if app_is_gone() {
+        remove_self();
+        return;
+    }
     let Ok(sid) = user_sid() else { return };
     let Ok(pipe) = create_pipe(&sid, true) else { return };
     std::thread::spawn(watch_drives);
@@ -598,5 +747,96 @@ pub fn serve() {
             let _ = FlushFileBuffers(pipe);
             let _ = DisconnectNamedPipe(pipe);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn system_programs_use_the_system_folder() {
+        let p = system_exe("schtasks.exe");
+        assert!(p.is_absolute(), "{p:?}");
+        assert!(
+            p.to_string_lossy().to_lowercase().ends_with(r"\system32\schtasks.exe"),
+            "{p:?}"
+        );
+        assert!(p.exists(), "{p:?}");
+    }
+
+    #[test]
+    fn program_files_ignores_environment_variables() {
+        // The shell answer must not follow a value that the user can set.
+        let before = program_files();
+        std::env::set_var("ProgramW6432", r"C:\Users\Public\not-program-files");
+        std::env::set_var("ProgramFiles", r"C:\Users\Public\not-program-files");
+        let after = program_files();
+        assert_eq!(before, after);
+        assert!(!after.to_string_lossy().contains("not-program-files"));
+        assert!(helper_dir().starts_with(&after));
+        assert!(index_file('C').starts_with(helper_dir()));
+        assert!(error_file().starts_with(helper_dir()));
+    }
+
+    #[test]
+    fn app_is_missing_only_when_its_drive_is_there() {
+        let dir = std::env::temp_dir().join(format!("ce-helper-app-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("column-explorer.exe");
+        std::fs::write(&exe, "x").unwrap();
+        assert!(!app_missing(&exe), "exe present");
+        std::fs::remove_file(&exe).unwrap();
+        assert!(app_missing(&exe), "exe gone, drive present");
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(app_missing(&exe), "folder gone too (uninstall removes it)");
+        // A drive letter that is not connected: unknown, so the helper stays.
+        let offline = (b'D'..=b'Z')
+            .map(|c| c as char)
+            .find(|c| !std::path::Path::new(&format!("{c}:\\")).exists());
+        if let Some(c) = offline {
+            assert!(!app_missing(std::path::Path::new(&format!(
+                "{c}:\\Apps\\column-explorer.exe"
+            ))));
+        }
+        assert!(!app_missing(std::path::Path::new("")));
+        assert!(!app_missing(std::path::Path::new(r"relative\column-explorer.exe")));
+    }
+
+    #[test]
+    fn old_helper_files_are_removed_and_others_kept() {
+        let dir = std::env::temp_dir().join(format!("ce-helper-old-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("ntfs-D.bin")).unwrap(); // a folder with that name stays
+        for f in [
+            "ntfs-C.bin",
+            "ntfs-C.tmp",
+            "helper-error.txt",
+            "volume-0001ABCD.bin",
+            "notes.txt",
+        ] {
+            std::fs::write(dir.join(f), "x").unwrap();
+        }
+        remove_old_files_in(&dir);
+        let mut left: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        assert_eq!(left, ["notes.txt", "ntfs-D.bin", "volume-0001ABCD.bin"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn parent_folder_is_removed_only_when_empty() {
+        let dir = std::env::temp_dir().join(format!("ce-helper-parent-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("column-explorer.exe"), "x").unwrap();
+        remove_if_empty(Some(&dir));
+        assert!(dir.join("column-explorer.exe").exists(), "an app installed here stays");
+        std::fs::remove_file(dir.join("column-explorer.exe")).unwrap();
+        remove_if_empty(Some(&dir));
+        assert!(!dir.exists(), "an empty folder goes");
+        remove_if_empty(None);
     }
 }

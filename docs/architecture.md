@@ -27,10 +27,11 @@ Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal ou
 | Where | What |
 |---|---|
 | WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
-| `%LOCALAPPDATA%\Column Explorer\index\` | Search index files |
+| `%LOCALAPPDATA%\Column Explorer\index\` | Search index files of the app (drive cache). Written without admin rights. |
+| `C:\Program Files\Column Explorer\Search helper\` | Only when instant search is on: the helper exe, its index (`index\`), the path of the app that installed it, and an install error if any. Only admins can change this folder. |
 | `%LOCALAPPDATA%\Column Explorer\Tutorial Playground\` | Sample files for the tutorial |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Column Explorer` | Only when "Keep ready in the background" is on. The uninstaller removes it. |
-| Scheduled task `Column Explorer Search` | Only when instant search is turned on. Turning it off removes the task. |
+| Scheduled task `Column Explorer Search` | Only when instant search is turned on. Turning it off, or uninstalling the app, removes the task. |
 
 The app identifier is `com.giuliano.column-explorer`. Changing it would move the WebView data, so users would lose their settings.
 
@@ -45,7 +46,8 @@ A planned update check (issue #2) will download one file from GitHub Releases. I
 - Permissions for the UI (`src-tauri/capabilities/default.json`): events, open a path, reveal in Explorer. Nothing else from Tauri.
 - The UI can open any path and read any file through the asset protocol. A file explorer needs both.
 - Reasons and the test results: `docs/decisions/0005-csp-and-permissions.md`.
-- The search helper runs elevated. It talks to the app over a named pipe and only answers search requests.
+- The search helper runs elevated. It talks to the app over a named pipe and only answers search, status and quit requests. Only the user's account, SYSTEM and admins can open the pipe.
+- Elevated code uses only folders that admins alone can change, and paths the user cannot redirect. See `docs/decisions/0006-elevated-search-helper.md`.
 
 ## Performance budgets
 

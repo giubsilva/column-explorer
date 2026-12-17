@@ -48,5 +48,6 @@
 - Slow work (disk, network, shell) runs off the main thread.
 - Network drives can hang. Never ask an offline share for data while the sidebar waits.
 - Each `unsafe` block gets a `// SAFETY:` comment.
-- If you change the helper's pipe protocol, increase `VERSION` in `helper.rs`.
+- If you change the helper's pipe protocol or where it keeps files, increase `VERSION` in `helper.rs`.
+- Elevated code (`--install-search-helper`, `--search-helper`) must not read or write paths the user can change: no `%LOCALAPPDATA%`, `%TEMP%` or environment variables. Start system programs with `system_exe`. See decision 0006.
 - After an icon change, run `touch build.rs` and `cargo clean --release -p column-explorer` before a release build.
