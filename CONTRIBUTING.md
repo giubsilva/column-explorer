@@ -60,7 +60,7 @@ Run these before each commit. All must pass.
 
 GitHub runs the same checks on each pull request. It also checks dependency licences and known security holes.
 The rules and their reasons are in [docs/decisions/0004-code-checks.md](docs/decisions/0004-code-checks.md).
-Never add an entry to `eslint-suppressions.json` to make a check pass.
+Fix each lint finding. Never suppress one to make a check pass.
 
 ## Rules for code
 

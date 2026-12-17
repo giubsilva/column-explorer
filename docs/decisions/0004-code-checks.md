@@ -44,6 +44,8 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
 ## Effects
 - `npm run lint` fails on a new finding. To fix an old finding, fix the code and run `npx eslint src --prune-suppressions`.
 - Never add to the suppressions list to make a check pass.
+- Update 2026-12-16: all 84 old findings are fixed (step 5, part A). `eslint-suppressions.json` is deleted.
+  Lint now checks all code with no exceptions.
 - `main` accepts only changes whose checks pass.
 
 ## Update 2026-12-16: licences and skipped updates

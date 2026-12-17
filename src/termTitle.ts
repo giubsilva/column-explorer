@@ -40,7 +40,7 @@ const shorten = (cmd: string) => (cmd.length > 40 ? cmd.slice(0, 39) + "…" : c
 
 /** Work out a tab name (and folder) from a title the shell or a program set. */
 export function parseTitle(raw: string, shell: ShellInfo): TermInfo {
-  let t = raw.trim().replace(/^Administrator:\s*/i, "");
+  const t = raw.trim().replace(/^Administrator:\s*/i, "");
   if (!t) return {};
 
   // Our own shell integration: "ce|I|<folder>" at the prompt, "ce|R|<command>" while running.

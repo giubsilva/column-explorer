@@ -293,7 +293,8 @@ export function Sidebar(p: Props) {
       {
         label: "Copy path",
         icon: Copy,
-        action: () => navigator.clipboard.writeText(`"${t.path}"`).then(() => p.shared.toast("Path copied."), fail),
+        action: () =>
+          void navigator.clipboard.writeText(`"${t.path}"`).then(() => p.shared.toast("Path copied."), fail),
       },
       ...(drive ? [{ label: "Rename", icon: PencilLine, action: () => setRenaming(t.path) }] : []),
     ];
@@ -316,7 +317,7 @@ export function Sidebar(p: Props) {
             {
               label,
               icon,
-              action: () => api.shellMenuInvoke(t.path, [found.label]).then(p.shared.bumpRefresh).catch(fail),
+              action: () => void api.shellMenuInvoke(t.path, [found.label]).then(p.shared.bumpRefresh).catch(fail),
             },
           ]
         : [];
@@ -330,7 +331,7 @@ export function Sidebar(p: Props) {
         icon: SquarePlus,
         action: () => p.shared.openTab({ kind: "explorer", base: t.root, path: t.path }),
       },
-      { label: "Open in new window", icon: AppWindow, action: () => api.openNewWindow(t.path).catch(fail) },
+      { label: "Open in new window", icon: AppWindow, action: () => void api.openNewWindow(t.path).catch(fail) },
       ...fromWindows(/^format/i, "Format…", Eraser),
       ...fromWindows(/^eject$/i, "Eject", Eject),
       pinned
@@ -341,11 +342,11 @@ export function Sidebar(p: Props) {
         label: "New",
         icon: Plus,
         children: [
-          { label: "Folder", icon: FolderPlus, action: () => newItem(t, "folder") },
-          { label: "Text document", icon: FilePlus, action: () => newItem(t, "file") },
+          { label: "Folder", icon: FolderPlus, action: () => void newItem(t, "folder") },
+          { label: "Text document", icon: FilePlus, action: () => void newItem(t, "file") },
         ],
       },
-      { label: "Properties", icon: Wrench, action: () => api.showProperties(t.path).catch(fail) },
+      { label: "Properties", icon: Wrench, action: () => void api.showProperties(t.path).catch(fail) },
       null,
       {
         label: "Show more options",
@@ -362,7 +363,7 @@ export function Sidebar(p: Props) {
     onOpen: p.onOpen,
     onMenu: openMenu,
     renaming,
-    onRenameDone: renameDone,
+    onRenameDone: (path: string, label: string | null) => void renameDone(path, label),
   };
 
   const root = (

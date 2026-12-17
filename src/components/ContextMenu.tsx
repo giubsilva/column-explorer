@@ -33,20 +33,21 @@ interface Props {
 export function ContextMenu(p: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
+  const { onClose } = p;
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) p.onClose();
+      if (!ref.current?.contains(e.target as Node)) onClose();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && p.onClose();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", esc);
-    window.addEventListener("blur", p.onClose);
+    window.addEventListener("blur", onClose);
     return () => {
       window.removeEventListener("mousedown", close);
       window.removeEventListener("keydown", esc);
-      window.removeEventListener("blur", p.onClose);
+      window.removeEventListener("blur", onClose);
     };
-  }, [p.onClose]);
+  }, [onClose]);
 
   return (
     <div ref={ref} onContextMenu={(e) => e.preventDefault()}>

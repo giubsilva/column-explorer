@@ -67,7 +67,7 @@ let nextId = 1;
 // Ids stay unique across runs, since restored tabs keep theirs.
 const runTag = Date.now().toString(36);
 const newId = (prefix: string) => `${prefix}${runTag}_${nextId++}`;
-const withId = (p: NewPane & TabLabel): PaneModel => ({ ...p, id: newId("p") }) as PaneModel;
+const withId = (p: NewPane & TabLabel): PaneModel => ({ ...p, id: newId("p") });
 
 /** Pinned tabs first, otherwise keeping their order. */
 const pinnedFirst = (tabs: PaneModel[]) => [...tabs.filter((t) => t.pinned), ...tabs.filter((t) => !t.pinned)];
@@ -150,7 +150,7 @@ export default function App() {
 
   // Dropping dragged files on a folder: move them (or copy with Ctrl held).
   useEffect(() => {
-    setDropHandler(async (paths, dest, copy) => {
+    const drop = async (paths: string[], dest: string, copy: boolean) => {
       try {
         await api.pasteItems(paths, dest, !copy);
         bumpRefresh();
@@ -160,7 +160,8 @@ export default function App() {
       } catch (e) {
         setToast(errorText(e));
       }
-    });
+    };
+    setDropHandler((paths, dest, copy) => void drop(paths, dest, copy));
   }, [bumpRefresh]);
 
   // Drives in the sidebar: again when one is plugged in or removed, after changes made in
@@ -171,12 +172,13 @@ export default function App() {
         .sidebarSources()
         .then(setSources)
         .catch(() => {});
-    if (refreshKey) refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    const off = listen("drives-changed", refresh);
+    // refresh never fails: it ignores a failed read and keeps the drives it has.
+    if (refreshKey) void refresh();
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    const off = listen("drives-changed", () => void refresh());
     return () => {
       clearInterval(timer);
-      off.then((f) => f());
+      void off.then((f) => f());
     };
   }, [refreshKey]);
 
@@ -201,7 +203,7 @@ export default function App() {
       listen<string>("open-path", (ev) => openTabRef.current(ev.payload)),
       listen("app-shown", () => markShown()),
     ];
-    return () => offs.forEach((o) => o.then((f) => f()));
+    return () => offs.forEach((o) => void o.then((f) => f()));
   }, []);
 
   // Remember the lists for the next start.
@@ -334,7 +336,7 @@ export default function App() {
     setGroups((gs) =>
       gs.map((g) => {
         if (!g.tabs.some((t) => t.id === paneId)) return g;
-        const tabs = g.tabs.map((t) => (t.id === paneId ? ({ ...t, ...change } as PaneModel) : t));
+        const tabs = g.tabs.map((t) => (t.id === paneId ? { ...t, ...change } : t));
         return { ...g, tabs: "pinned" in change ? pinnedFirst(tabs) : tabs };
       }),
     );
@@ -591,7 +593,8 @@ export default function App() {
   const onKeyRef = useRef(onKey);
   onKeyRef.current = onKey;
   useEffect(() => {
-    const h = (e: KeyboardEvent) => onKeyRef.current(e);
+    // Every action the handler starts deals with its own errors.
+    const h = (e: KeyboardEvent) => void onKeyRef.current(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
@@ -801,7 +804,7 @@ export default function App() {
       }}
       onClose={requestClose}
       onNew={() => {
-        const loc = (locations[g.active] ?? home) as string;
+        const loc = locations[g.active] ?? home;
         if (loc) addTab(g.id, { kind: "explorer", base: loc, path: loc });
       }}
       onNewMenu={(x, y) => setMenu({ x, y, items: newMenu(g) })}

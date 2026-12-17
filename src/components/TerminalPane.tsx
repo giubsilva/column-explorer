@@ -105,7 +105,8 @@ export function TerminalPane(p: Props) {
     // App shortcuts that shouldn't reach the shell: Shift+F2 (rename tab), Ctrl+` (new terminal).
     t.attachCustomKeyEventHandler((e) => !((e.key === "F2" && e.shiftKey) || (e.ctrlKey && e.code === "Backquote")));
 
-    (async () => {
+    const startFailed = (e: unknown) => t.write(`\x1b[31mCouldn't start ${p.shell.label}: ${errorText(e)}\x1b[0m\r\n`);
+    void (async () => {
       unlisten.push(
         await listen<{ id: number; data: string }>("term-data", (ev) => {
           if (ev.payload.id === termId.current) t.write(decode(ev.payload.data));
@@ -123,14 +124,15 @@ export function TerminalPane(p: Props) {
       try {
         const newId = await api.termSpawn(p.shell.id, p.cwd, t.cols, t.rows, p.integrate);
         if (disposed) {
-          api.termKill(newId);
+          // The pane closed while the shell started: stop it. It may have ended already.
+          api.termKill(newId).catch(() => {});
           return;
         }
         termId.current = newId;
       } catch (e) {
-        t.write(`\x1b[31mCouldn't start ${p.shell.label}: ${errorText(e)}\x1b[0m\r\n`);
+        startFailed(e);
       }
-    })();
+    })().catch(startFailed);
 
     const onData = t.onData((d) => termId.current != null && api.termWrite(termId.current, d).catch(() => {}));
     const onResize = t.onResize(
@@ -154,7 +156,8 @@ export function TerminalPane(p: Props) {
       osc7.dispose();
       osc9.dispose();
       unlisten.forEach((u) => u());
-      if (termId.current != null) api.termKill(termId.current);
+      // The shell may have ended already: nothing to do then.
+      if (termId.current != null) api.termKill(termId.current).catch(() => {});
       t.dispose();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,7 +232,7 @@ export function TerminalPane(p: Props) {
           disabled={!canCd}
           onClick={() => {
             if (canCd && termId.current != null) {
-              api.termWrite(termId.current, cd!).catch(() => {});
+              api.termWrite(termId.current, cd).catch(() => {});
               term.current?.focus();
             }
           }}

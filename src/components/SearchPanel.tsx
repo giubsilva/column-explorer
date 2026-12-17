@@ -119,8 +119,10 @@ export function SearchPanel(p: {
   /** Before: the file types the search looks for (none: any). Remembered. */
   const [types, setTypes] = useState<string[]>(() => {
     try {
-      const v = JSON.parse(localStorage.getItem("searchTypes") ?? "[]");
-      return Array.isArray(v) ? v.filter((id) => FILE_TYPES.some((t) => t.id === id)) : [];
+      const v: unknown = JSON.parse(localStorage.getItem("searchTypes") ?? "[]");
+      return Array.isArray(v)
+        ? v.filter((id): id is string => typeof id === "string" && FILE_TYPES.some((t) => t.id === id))
+        : [];
     } catch {
       return [];
     }
@@ -171,8 +173,9 @@ export function SearchPanel(p: {
       }),
     ];
     return () => {
-      offs.forEach((o) => o.then((f) => f()));
-      if (current.current) api.searchCancel(current.current);
+      offs.forEach((o) => void o.then((f) => f()));
+      // A search that already ended can't be cancelled: nothing to do then.
+      if (current.current) api.searchCancel(current.current).catch(() => {});
     };
   }, []);
 
@@ -189,7 +192,7 @@ export function SearchPanel(p: {
           if (s.state === "starting") timer = window.setTimeout(check, 3000);
         })
         .catch(() => {});
-    check();
+    void check();
     return () => {
       stop = true;
       clearTimeout(timer);
@@ -199,7 +202,7 @@ export function SearchPanel(p: {
   // Start a new search shortly after typing stops (and cancel the previous one).
   useEffect(() => {
     const q = query.trim();
-    if (current.current) api.searchCancel(current.current);
+    if (current.current) api.searchCancel(current.current).catch(() => {});
     current.current = 0;
     setHits([]);
     setDone(null);
