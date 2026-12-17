@@ -1,0 +1,77 @@
+/* Column Explorer: an original, neutral look. Colours live in variables so themes are easy. */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --sidebar: #eef0f4;
+  --border: #dde1e7;
+  --text: #1d2330;
+  --muted: #6b7385;
+  --accent: #2363eb;
+  --accent-soft: #dbe6fd;
+  --selected-inactive: #e4e7ec;
+  --folder: #3b82f6;
+  --page: #ffffff;
+  --page-line: #9aa3b2;
+  --danger: #dc2626;
+  --cloud: #3b82f6;
+  --drive: #64748b;
+  --sync-ok: #16a34a;
+  /* Window opacity: 0.95 = 5% see-through. Text and icons stay fully solid. */
+  --window-alpha: 0.95;
+  --sidebar-glass: rgb(238 240 244 / var(--window-alpha));
+  --panel-glass: rgb(255 255 255 / var(--window-alpha));
+  color-scheme: light;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  /* View > Text size / Icon size set these. */
+  --ui-font: 13px;
+  --icon: 16px;
+  --text-scale: 1;
+  --row-h: max(26px, calc(var(--icon) + 10px), calc(var(--ui-font) * 2));
+  font-size: var(--ui-font);
+  color: var(--text);
+  background: transparent;
+}
+
+:root[data-theme="dark"] {
+  --bg: #16181d;
+  --panel: #1d2027;
+  --sidebar: #191b21;
+  --border: #2c3039;
+  --text: #e6e8ee;
+  --muted: #8d94a5;
+  --accent: #4f86f7;
+  --accent-soft: #23345a;
+  --selected-inactive: #2b2f38;
+  --folder: #60a5fa;
+  --page: #2a2e37;
+  --page-line: #6b7385;
+  --cloud: #60a5fa;
+  --drive: #94a3b8;
+  --sync-ok: #4ade80;
+  --sidebar-glass: rgb(25 27 33 / var(--window-alpha));
+  --panel-glass: rgb(29 32 39 / var(--window-alpha));
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  display: flex;
+  height: 100%;
+}

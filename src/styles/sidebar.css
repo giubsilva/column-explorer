@@ -1,0 +1,156 @@
+/* Sidebar with folder tree */
+.sidebar {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--sidebar-glass);
+  border-right: 1px solid var(--border);
+}
+.sidebar-scroll {
+  height: 100%;
+  overflow: auto;
+  padding: 10px 6px;
+}
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 2;
+}
+.sidebar-resizer:hover {
+  background: var(--accent);
+  opacity: 0.4;
+}
+.sidebar h3 {
+  margin: 14px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.sidebar h3:first-child {
+  margin-top: 2px;
+}
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  min-width: 0;
+}
+.tree-row:hover {
+  background: var(--selected-inactive);
+}
+.tree-row.active {
+  background: var(--accent-soft);
+}
+.twisty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: var(--row-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.twisty svg {
+  transition: transform 0.12s;
+}
+.twisty.open svg {
+  transform: rotate(90deg);
+}
+.twisty.leaf {
+  visibility: hidden;
+}
+.side-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--row-h);
+  padding: 0 6px 0 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: default;
+}
+.side-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-item svg {
+  flex-shrink: 0;
+}
+/* Typing a drive's new name in the sidebar. */
+.side-rename {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--row-h) - 4px);
+  margin: 2px 6px 2px 2px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+/* Drives: the name, with a used-space bar under it. */
+.side-item.has-usage {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  height: auto;
+  min-height: var(--row-h);
+  padding-top: 3px;
+  padding-bottom: 5px;
+}
+.side-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.usage {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.usage-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #22c55e;
+}
+.usage-fill.high {
+  background: #f59e0b;
+}
+.usage-fill.full {
+  background: #ef4444;
+}
+.unpin {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 0 6px;
+  visibility: hidden;
+}
+.tree-row:hover .unpin {
+  visibility: visible;
+}
