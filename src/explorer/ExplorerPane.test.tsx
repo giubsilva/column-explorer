@@ -1,0 +1,117 @@
+// Screen tests for one file pane: right-click menus, Sort menu, history and keys.
+// Added before ExplorerPane is split into smaller files (step 5), so the split can prove it changed nothing.
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { HOME } from "../test/fakeBackend";
+import { DOCS, menu, NOTES, row, startApp } from "../test/startApp";
+
+/** The empty space below the rows of column `i`: right-click there for the folder's menu. */
+const columnSpace = (i: number) => document.querySelectorAll<HTMLElement>(".column-fill")[i];
+
+describe("right-click menu on a file", () => {
+  it("offers the file's actions", async () => {
+    const { user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    for (const name of [/^Open with/, /^Copy as path/, /^Properties/, /^Rename/, /^Compress to ZIP file/]) {
+      expect(menu().getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("starts a rename", async () => {
+    const { user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    await user.click(menu().getByRole("button", { name: /^Rename/ }));
+    expect(await screen.findByDisplayValue("notes.txt")).toHaveFocus();
+  });
+
+  it("asks before Delete, then moves the file to the Recycle Bin", async () => {
+    const { fake, user } = await startApp();
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    await user.click(menu().getAllByRole("button", { name: /^Delete/ })[0]);
+    expect(ask).toHaveBeenCalledOnce();
+    await waitFor(() => expect(fake.callsOf("delete_to_trash")).toEqual([{ paths: [NOTES] }]));
+  });
+
+  it("opens Windows' Properties", async () => {
+    const { fake, user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    await user.click(menu().getByRole("button", { name: /^Properties/ }));
+    await waitFor(() => expect(fake.callsOf("show_properties")).toEqual([{ path: NOTES }]));
+  });
+
+  it("opens with Shift+F10 for the selected item", async () => {
+    const { user } = await startApp();
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{Shift>}{F10}{/Shift}");
+    expect(menu().getByRole("button", { name: /^Rename/ })).toBeInTheDocument();
+  });
+});
+
+describe("right-click menu on a folder's empty space", () => {
+  it("makes a new folder from New → Folder", async () => {
+    const { fake, user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: columnSpace(0) });
+    await user.click(menu().getByRole("button", { name: /^New/ }));
+    await user.click(await screen.findByRole("button", { name: /^Folder/ }));
+    await waitFor(() => expect(fake.callsOf("create_folder")).toEqual([{ parent: HOME, name: "New folder" }]));
+  });
+
+  it("offers Paste only after a copy, and pastes into that folder", async () => {
+    const { fake, user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: columnSpace(0) });
+    expect(menu().getByRole("button", { name: /^Paste/ })).toBeDisabled();
+    await user.keyboard("{Escape}");
+
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{Control>}c{/Control}");
+    await user.click(row("Documents")!);
+    await screen.findByTitle("Report.pdf");
+    await user.pointer({ keys: "[MouseRight]", target: columnSpace(1) });
+    await user.click(menu().getByRole("button", { name: /^Paste/ }));
+
+    await waitFor(() => expect(fake.callsOf("paste_items")).toEqual([{ paths: [NOTES], dest: DOCS, cut: false }]));
+    await waitFor(() => expect(screen.getAllByTitle("notes.txt")).toHaveLength(2));
+  });
+});
+
+describe("Sort menu", () => {
+  it("sorts the folder by size and remembers it", async () => {
+    const { user } = await startApp();
+    await user.click(screen.getByTitle("Sort"));
+    await user.click(menu().getByRole("button", { name: /^Size/ }));
+    await waitFor(() => expect(localStorage.getItem("folderSorts")).toContain('"size"'));
+  });
+});
+
+describe("history and keys", () => {
+  it("goes back and forward with Alt+Left and Alt+Right", async () => {
+    const { user } = await startApp();
+    await user.click(row("Documents")!);
+    await screen.findByTitle("Report.pdf");
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    await waitFor(() => expect(row("Report.pdf")).not.toBeInTheDocument());
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(await screen.findByTitle("Report.pdf")).toBeInTheDocument();
+  });
+
+  it("goes to the folder above with Backspace", async () => {
+    const { fake, user } = await startApp();
+    await user.keyboard("{Backspace}");
+    await waitFor(() => expect(fake.callsOf("list_dir").some((a) => a.path === "C:\\Users")).toBe(true));
+    expect(await screen.findByTitle("Sam")).toBeInTheDocument();
+  });
+
+  it("moves the selection with the arrow keys and opens a folder in the next column", async () => {
+    const { user } = await startApp();
+    // Name order, folders first: Documents, Pictures, notes.txt.
+    await user.click(row("notes.txt")!);
+    const path = screen.getByRole("textbox", { name: "Path" });
+    await user.keyboard("{ArrowUp}");
+    // Pictures is selected and open: the path box shows it.
+    await waitFor(() => expect(path).toHaveValue(`${HOME}\\Pictures`));
+    await user.keyboard("{ArrowUp}");
+    // Documents is selected: its files show in the next column.
+    expect(await screen.findByTitle("Report.pdf")).toBeInTheDocument();
+  });
+});

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import type { Column, Entry, Location, ShellMenuItem, ViewMode } from "../lib/types";
+import type { Column, Entry, Location, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
 import { stored } from "../lib/storage";
@@ -8,59 +8,19 @@ import { ancestors, APPS, chainFrom, isApps, parentOf, samePath } from "../lib/p
 import { formatSize, kindOf } from "../lib/format";
 import { Toolbar } from "./Toolbar";
 import { fuzzyFilter } from "../lib/fuzzy";
-import { Gallery, GALLERY_MAX, GALLERY_MIN } from "./Gallery";
+import { Gallery } from "./Gallery";
 import { Preview } from "./Preview";
-import { AppIcon, loadApps } from "./apps";
-import { confirmDialog } from "../ui/ConfirmDialog";
-import { DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../lib/sizes";
+import { loadApps } from "./apps";
+import { ICON_SIZES, stepSize } from "../lib/sizes";
 import { ColumnView, type Mods } from "./ColumnView";
 import { startDrag } from "../lib/dnd";
 import { markFirstFolder } from "../lib/perf";
 import { setFolderSort, sortOf, useFolderSorts } from "./folderSort";
-import {
-  AppWindow,
-  Keyboard,
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  Folders,
-  ClipboardPaste,
-  Cloud,
-  CloudDownload,
-  Columns3,
-  Copy,
-  Ellipsis,
-  ExternalLink,
-  Eye,
-  FileArchive,
-  FilePlus,
-  FolderPlus,
-  FolderSearch,
-  Globe,
-  History,
-  Link2,
-  List,
-  ListChecks,
-  Palette,
-  PanelRight,
-  ScanEye,
-  CaseSensitive,
-  Shapes,
-  PencilLine,
-  Pin,
-  Plus,
-  RefreshCw,
-  Rows2,
-  Scissors,
-  Share2,
-  SquarePlus,
-  SquareTerminal,
-  Terminal,
-  Trash2,
-  Users,
-  Wrench,
-} from "lucide-react";
 import { DetailsView, sortEntries, type Sort, type SortKey } from "./DetailsView";
-import { ContextMenu, type MenuItem, type QuickAction } from "../ui/ContextMenu";
+import { ContextMenu } from "../ui/ContextMenu";
+import { fileActions } from "./fileActions";
+import { paneMenus, type Menu } from "./paneMenus";
+import { handlePaneKey } from "./paneKeys";
 
 interface Props {
   paneId: string;
@@ -75,8 +35,6 @@ interface Props {
   /** The folder on screen, and the folder in the first column. */
   onLocation: (path: string, base: string) => void;
 }
-
-type Menu = { x: number; y: number; items: (MenuItem | null)[]; quick?: QuickAction[] };
 
 export function ExplorerPane(props: Props) {
   const { shared } = props;
@@ -512,685 +470,87 @@ export function ExplorerPane(props: Props) {
     void goTo(loc, { push: false });
   };
 
-  /** Uninstall an app, after a popup that says exactly what will happen. */
-  const uninstall = async (entry: Entry) => {
-    const id = entry.appId;
-    if (!id) return;
-    try {
-      const plan = await api.uninstallPlan(id, entry.name);
-      const message =
-        plan.kind === "store"
-          ? `${entry.name} and its data will be removed from this PC.`
-          : plan.kind === "program"
-            ? `This starts the uninstaller for "${plan.target}". It may ask you to confirm again or for admin permission.`
-            : `Windows doesn't list an uninstaller for ${entry.name}. Its "Installed apps" page will open so you can remove it there.`;
-      const ok = await confirmDialog({
-        title: `Uninstall ${entry.name}?`,
-        message,
-        confirmLabel: plan.kind === "settings" ? "Open Installed apps" : "Uninstall",
-        danger: plan.kind !== "settings",
-        icon: <AppIcon id={id} size={32} fetch={48} />,
-      });
-      if (!ok) return;
-      const result = await api.uninstallApp(id, entry.name);
-      if (result === "removed") {
-        toast(`${entry.name} was uninstalled.`);
-        await loadApps(true);
-        void reload();
-      } else if (result === "started") {
-        toast(`The ${plan.target} uninstaller is open. Press F5 here when it's done.`);
-      }
-    } catch (e) {
-      fail(e);
-    }
-  };
+  const actions = fileActions({ shared, view, current, columns, activeCol, setRenaming, reload, changed, enterFolder });
+  const { uninstall, openEntry, renameCommit } = actions;
 
-  const openEntry = (col: number, entry: Entry) => {
-    if (entry.appId) {
-      api.launchApp(entry.appId).then(() => toast(`Opening ${entry.name}…`), fail);
-      return;
-    }
-    if (entry.isDir) void enterFolder(col, entry);
-    else api.open(entry.path).catch(fail);
-  };
-
-  /** The folder that paste / new folder act on. */
-  const targetFolder = () => (view === "details" ? current : (columns[activeCol]?.path ?? current));
-
-  const newFolder = async (dir = targetFolder()) => {
-    if (!dir || isApps(dir)) return;
-    try {
-      const created = await api.createFolder(dir);
-      await changed({ dir, select: created });
-      setRenaming(created);
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const newTextFile = async (dir = targetFolder()) => {
-    if (isApps(dir)) return;
-    try {
-      const created = await api.createFile(dir);
-      await changed({ dir, select: created });
-      setRenaming(created);
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const renameCommit = async (path: string, newName: string) => {
-    setRenaming(null);
-    try {
-      const to = await api.renamePath(path, newName);
-      await changed({ dir: parentOf(to) ?? to, select: to });
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const trash = async (items: Entry[]) => {
-    items = items.filter((x) => !x.appId);
-    if (!items.length) return;
-    const what = items.length === 1 ? `"${items[0].name}"` : `these ${items.length} items`;
-    if (!window.confirm(`Move ${what} to the Recycle Bin?`)) return;
-    try {
-      await api.deleteToTrash(items.map((e) => e.path));
-      await changed();
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const copyPath = (paths: string | string[]) => {
-    const list = Array.isArray(paths) ? paths : [paths];
-    navigator.clipboard
-      .writeText(list.map((p) => `"${p}"`).join("\r\n"))
-      .then(() => toast(list.length === 1 ? "Path copied." : `${list.length} paths copied.`), fail);
-  };
-
-  const setClip = (items: Entry[], cut: boolean) => {
-    items = items.filter((x) => !x.appId);
-    if (!items.length) return;
-    shared.setClipboard({ paths: items.map((e) => e.path), cut });
-    const what = items.length === 1 ? `"${items[0].name}"` : `${items.length} items`;
-    toast(`${cut ? "Cut" : "Copied"} ${what}. Paste with Ctrl+V.`);
-  };
-
-  const paste = async (dir = targetFolder()) => {
-    const clip = shared.clipboard;
-    if (!clip || !dir || isApps(dir)) return;
-    try {
-      const made = await api.pasteItems(clip.paths, dir, clip.cut);
-      if (clip.cut) shared.setClipboard(null);
-      await changed({ dir, select: made[made.length - 1] ?? null });
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const compress = async (items: Entry[]) => {
-    toast("Compressing…");
-    try {
-      const zip = await api.compressToZip(items.map((e) => e.path));
-      await changed({ dir: parentOf(zip) ?? zip, select: zip });
-      toast("ZIP file created.");
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const keepOnDevice = async (entry: Entry, keep: boolean) => {
-    try {
-      await api.setKeepOnDevice(entry.path, keep);
-      toast(keep ? "Downloading and keeping it on this device." : "Freeing up space. It stays available online.");
-      await changed();
-    } catch (e) {
-      fail(e);
-    }
-  };
-
-  const properties = (path: string) => api.showProperties(path).catch(fail);
-
-  /** Read the installed apps again and show them. reload uses the same new list, and shows a failure in the column. */
-  const refreshApps = () => {
-    loadApps(true).catch(() => {});
-    void reload();
-  };
-
-  const terminalItems = (cwd: string): (MenuItem | null)[] => [
-    ...shared.shells.map((s) => ({
-      label: `${s.label} in a new tab`,
-      icon: Terminal,
-      action: () => shared.openTab({ kind: "terminal", shell: s, cwd, linkedPane: props.paneId }),
-    })),
-    null,
-    ...shared.shells.map((s) => ({
-      label: `${s.label} in split screen`,
-      icon: Rows2,
-      action: () => shared.openSplit(props.paneId, { kind: "terminal", shell: s, cwd, linkedPane: props.paneId }),
-    })),
-    ...(shared.profiles.length
-      ? [
-          null,
-          {
-            label: "Profiles",
-            icon: SquareTerminal,
-            children: shared.profiles.flatMap((pr) => [
-              { label: `${pr.name} in a new tab`, action: () => shared.openProfile(pr, cwd, props.paneId, false) },
-              { label: `${pr.name} in split screen`, action: () => shared.openProfile(pr, cwd, props.paneId, true) },
-            ]),
-          },
-        ]
-      : []),
-    null,
-    {
-      label: "Windows Terminal (separate window)",
-      icon: SquareTerminal,
-      action: () => void api.openWindowsTerminal(cwd).catch(fail),
-    },
-  ];
-
-  const newItems = (dir: string): MenuItem[] => [
-    { label: "Folder", icon: FolderPlus, shortcut: "Ctrl+Shift+N", action: () => void newFolder(dir) },
-    { label: "Text document", icon: FilePlus, action: () => void newTextFile(dir) },
-  ];
-
-  const sortBy = (key: SortKey) =>
-    setSort((s) => ({ ...s, key, asc: s.key === key ? s.asc : key === "name" || key === "type" }));
-  const sortItems = (): (MenuItem | null)[] => [
-    { label: "Name", checked: sort.key === "name", action: () => sortBy("name") },
-    { label: "Date modified", checked: sort.key === "modified", action: () => sortBy("modified") },
-    { label: "Date created", checked: sort.key === "created", action: () => sortBy("created") },
-    { label: "Type", checked: sort.key === "type", action: () => sortBy("type") },
-    { label: "Size", checked: sort.key === "size", action: () => sortBy("size") },
-    null,
-    {
-      label: "Ascending",
-      icon: ArrowUpNarrowWide,
-      checked: sort.asc,
-      action: () => setSort((s) => ({ ...s, asc: true })),
-    },
-    {
-      label: "Descending",
-      icon: ArrowDownWideNarrow,
-      checked: !sort.asc,
-      action: () => setSort((s) => ({ ...s, asc: false })),
-    },
-    null,
-    {
-      label: "Folders first",
-      icon: Folders,
-      checked: sort.foldersFirst !== false,
-      action: () => setSort((s) => ({ ...s, foldersFirst: s.foldersFirst === false })),
-    },
-  ];
-
-  const viewItems = (): (MenuItem | null)[] => [
-    { label: "Columns", icon: Columns3, checked: view === "columns", action: () => setView("columns") },
-    { label: "Details", icon: List, checked: view === "details", action: () => setView("details") },
-    null,
-    {
-      label: "Details pane",
-      icon: PanelRight,
-      checked: view === "columns" || showPreview,
-      disabled: view === "columns",
-      action: () => setShowPreview((v) => !v),
-    },
-    null,
-    {
-      label: "Text size",
-      icon: CaseSensitive,
-      children: TEXT_SIZES.map((t) => ({
-        label: t.label,
-        checked: shared.textSize === t.px,
-        shortcut: t.px === DEFAULT_TEXT ? "Ctrl+0" : undefined,
-        action: () => shared.setTextSize(t.px),
-      })),
-    },
-    {
-      label: "Icon size",
-      icon: Shapes,
-      children: ICON_SIZES.map((t) => ({
-        label: t.label,
-        checked: shared.iconSize === t.px,
-        action: () => shared.setIconSize(t.px),
-      })),
-    },
-    null,
-    {
-      label: "Show preview",
-      icon: ScanEye,
-      checked: previewContents,
-      disabled: view === "details" && !showPreview,
-      action: () => setPreviewContents((v) => !v),
-    },
-    null,
-    { label: "Open with Ctrl+Alt+E", icon: Keyboard, checked: hotkey, action: () => void toggleHotkey() },
-  ];
-
-  /** The real Windows menu ("Show more options"), opened after ours closes. */
-  const windowsMenu = (path: string) =>
-    setTimeout(() => api.shellMenuShow(path).then(shared.bumpRefresh).catch(fail), 60);
-
-  /** Fill in the OneDrive submenu from the Windows menu, once it has loaded. */
-  const loadOneDrive = (path: string, seq: number) => {
-    const KNOWN = [
-      "Share",
-      "Copy link",
-      "Manage access",
-      "View online",
-      "Version history",
-      "Folder colour",
-      "Folder color",
-    ];
-    api
-      .shellMenuItems(path)
-      .then((all: ShellMenuItem[]) => {
-        const od = all.find((i) => /onedrive/i.test(i.label) && i.children.length);
-        const found = od
-          ? od.children.filter((c) => !c.children.length).map((c) => ({ label: c.label, labels: [od.label, c.label] }))
-          : all.filter((i) => KNOWN.includes(i.label)).map((i) => ({ label: i.label, labels: [i.label] }));
-        const children: MenuItem[] = found.map((f) => ({
-          label: f.label,
-          icon: oneDriveIcon(f.label),
-          action: () => api.shellMenuInvoke(path, f.labels).then(shared.bumpRefresh).catch(fail),
-        }));
-        setMenu((m) => {
-          if (!m || menuSeq.current !== seq) return m;
-          const items = m.items
-            .map((it) => (it?.label === "OneDrive" ? (children.length ? { ...it, children } : undefined) : it))
-            .filter((it) => it !== undefined);
-          return { ...m, items: trimSeparators(items) };
-        });
-      })
-      .catch(() =>
-        setMenu((m) =>
-          m && menuSeq.current === seq
-            ? { ...m, items: trimSeparators(m.items.filter((it) => it?.label !== "OneDrive")) }
-            : m,
-        ),
-      );
-  };
-
-  const openMenu = (e: React.MouseEvent, col: number, entry: Entry | null) => {
-    e.preventDefault();
-    const seq = ++menuSeq.current;
-    const folder = columns[col]?.path ?? current;
-    const clip = shared.clipboard;
-    const at = { x: e.clientX, y: e.clientY };
-
-    // Right-clicking something outside the picked items selects just that item.
-    if (entry && !markedSet.has(entry.path)) {
-      if (view === "details") selectOnly(entry);
-      else if (columns[col]?.selected !== entry.path) void select(col, entry);
-      else setMarked([]);
-    }
-    const several = entry && markedSet.has(entry.path) && marked.length > 1 ? selection(col) : null;
-
-    // Apps: open them, nothing else (they aren't files you can move or rename).
-    if (entry?.appId || (!entry && isApps(folder))) {
-      setMenu({
-        ...at,
-        items: entry
-          ? [
-              {
-                label: `Open ${entry.name}`,
-                icon: ExternalLink,
-                shortcut: "Enter",
-                action: () => openEntry(col, entry),
-              },
-              {
-                label: "Copy name",
-                icon: Link2,
-                action: () => void navigator.clipboard.writeText(entry.name).then(() => toast("Name copied."), fail),
-              },
-              null,
-              { label: "Uninstall…", icon: Trash2, danger: true, action: () => void uninstall(entry) },
-            ]
-          : [{ label: "Refresh", icon: RefreshCw, shortcut: "F5", action: refreshApps }],
-      });
-      return;
-    }
-
-    if (several) {
-      const quick: QuickAction[] = [
-        { label: "Cut", icon: Scissors, action: () => setClip(several, true) },
-        { label: "Copy", icon: Copy, action: () => setClip(several, false) },
-        { label: "Delete", icon: Trash2, danger: true, action: () => void trash(several) },
-      ];
-      setMenu({
-        ...at,
-        items: [
-          { label: `${several.length} items selected`, disabled: true },
-          null,
-          { label: "Compress to ZIP file", icon: FileArchive, action: () => void compress(several) },
-          {
-            label: "Copy as path",
-            icon: Link2,
-            shortcut: "Ctrl+Shift+C",
-            action: () => copyPath(several.map((x) => x.path)),
-          },
-        ],
-        quick,
-      });
-      return;
-    }
-
-    if (entry) {
-      const items: (MenuItem | null)[] = [
-        { label: "Open", icon: ExternalLink, shortcut: "Enter", action: () => openEntry(col, entry) },
-        ...(entry.isDir
-          ? [
-              {
-                label: "Open in new tab",
-                icon: SquarePlus,
-                action: () => shared.openTab({ kind: "explorer", base: entry.path, path: entry.path }),
-              },
-              { label: "Open in new window", icon: AppWindow, action: () => api.openNewWindow(entry.path).catch(fail) },
-              {
-                label: "Open in split screen",
-                icon: Rows2,
-                action: () => shared.openSplit(props.paneId, { kind: "explorer", base: entry.path, path: entry.path }),
-              },
-              { label: "Pin to sidebar", icon: Pin, action: () => shared.pin(entry.path) },
-            ]
-          : [{ label: "Open with…", icon: AppWindow, action: () => api.openWith(entry.path).catch(fail) }]),
-        { label: "Compress to ZIP file", icon: FileArchive, action: () => void compress([entry]) },
-        { label: "Copy as path", icon: Link2, shortcut: "Ctrl+Shift+C", action: () => copyPath(entry.path) },
-        {
-          label: "Show in Windows Explorer",
-          icon: FolderSearch,
-          action: () => void api.revealInExplorer(entry.path).catch(fail),
-        },
-        { label: "Properties", icon: Wrench, shortcut: "Alt+Enter", action: () => void properties(entry.path) },
-        null,
-        ...(entry.sync
-          ? [
-              {
-                label: "Always keep on this device",
-                icon: CloudDownload,
-                checked: entry.sync === "pinned",
-                action: () => keepOnDevice(entry, true),
-              },
-              {
-                label: "Free up space",
-                icon: Cloud,
-                disabled: entry.sync === "cloud",
-                action: () => keepOnDevice(entry, false),
-              },
-              { label: "OneDrive", icon: Cloud, children: [{ label: "Loading…", disabled: true }] },
-              null,
-            ]
-          : []),
-        ...(entry.isDir
-          ? [
-              { label: "Open in terminal", icon: SquareTerminal, children: terminalItems(entry.path) },
-              { label: "New", icon: Plus, children: newItems(entry.path) },
-              null,
-            ]
-          : []),
-        { label: "Show more options", icon: Ellipsis, action: () => windowsMenu(entry.path) },
-      ];
-      const quick: QuickAction[] = [
-        { label: "Cut", icon: Scissors, action: () => setClip([entry], true) },
-        { label: "Copy", icon: Copy, action: () => setClip([entry], false) },
-        ...(clip && entry.isDir ? [{ label: "Paste", icon: ClipboardPaste, action: () => paste(entry.path) }] : []),
-        { label: "Rename", icon: PencilLine, action: () => setRenaming(entry.path) },
-        { label: "Delete", icon: Trash2, danger: true, action: () => void trash([entry]) },
-      ];
-      setMenu({ ...at, items: trimSeparators(items), quick });
-      if (entry.sync) loadOneDrive(entry.path, seq);
-    } else {
-      const items: (MenuItem | null)[] = [
-        { label: "View", icon: Eye, children: viewItems() },
-        { label: "Refresh", icon: RefreshCw, shortcut: "F5", action: () => void reload() },
-        { label: "Select all", icon: ListChecks, shortcut: "Ctrl+A", action: () => selectAll(col) },
-        null,
-        { label: "Paste", icon: ClipboardPaste, shortcut: "Ctrl+V", disabled: !clip, action: () => void paste(folder) },
-        { label: "New", icon: Plus, children: newItems(folder) },
-        null,
-        { label: "Open in terminal", icon: SquareTerminal, children: terminalItems(folder) },
-        { label: "Open in Windows Explorer", icon: FolderSearch, action: () => void api.open(folder).catch(fail) },
-        { label: "Pin to sidebar", icon: Pin, action: () => shared.pin(folder) },
-        { label: "Copy as path", icon: Link2, action: () => copyPath(folder) },
-        { label: "Properties", icon: Wrench, action: () => void properties(folder) },
-        null,
-        { label: "Show more options", icon: Ellipsis, action: () => windowsMenu(folder) },
-      ];
-      setMenu({ ...at, items });
-    }
-  };
-
-  const buttonMenu = (e: React.MouseEvent, items: (MenuItem | null)[]) => menuBelow(e.currentTarget, items);
-  const menuBelow = (el: Element | null | undefined, items: (MenuItem | null)[]) => {
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setMenu({ x: r.left, y: r.bottom + 4, items });
-  };
-
-  /** Shift+F10 or the Menu key: the right-click menu for the selection, opened beside it. */
-  const keyboardMenu = () => {
-    const col = view === "details" ? lastIdx : activeCol;
-    const row = root.current?.querySelector<HTMLElement>(
-      view === "details" ? ".drow.selected" : `[data-col="${col}"] .row.selected`,
-    );
-    const box = (
-      row ?? root.current?.querySelector(view === "details" ? ".details-wrap" : `[data-col="${col}"]`)
-    )?.getBoundingClientRect();
-    if (!box) return;
-    const fake = {
-      preventDefault() {},
-      stopPropagation() {},
-      clientX: box.left + Math.min(40, box.width / 2),
-      clientY: row ? box.bottom : box.top + 20,
-    } as unknown as React.MouseEvent;
-    openMenu(fake, col, row ? selectedEntry(col) : null);
-  };
+  const menus = paneMenus({
+    shared,
+    paneId: props.paneId,
+    columns,
+    activeCol,
+    current,
+    lastIdx,
+    view,
+    setView,
+    showPreview,
+    setShowPreview,
+    previewContents,
+    setPreviewContents,
+    hotkey,
+    toggleHotkey,
+    sort,
+    setSort,
+    setMenu,
+    menuSeq,
+    root,
+    marked,
+    markedSet,
+    setMarked,
+    select,
+    selectOnly,
+    selectedEntry,
+    selection,
+    selectAll,
+    setRenaming,
+    reload,
+    actions,
+  });
+  const { terminalItems, sortItems, viewItems, openMenu, buttonMenu } = menus;
 
   // Keyboard: the latest handler is kept in a ref so the window listener never goes stale.
-  const onKey = (e: KeyboardEvent) => {
-    if (!props.active) return;
-    const target = e.target as HTMLElement;
-    // The sidebar, menus and pop-up panels handle their own keys.
-    if (target.closest?.(".sidebar, .context-menu, .modal, .tutorial-card")) return;
-    const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
-    const k = e.key.toLowerCase();
-    if (e.altKey && e.key === "ArrowLeft") return goHistory(-1);
-    if (e.altKey && e.key === "ArrowRight") return goHistory(1);
-    if (e.altKey && e.key === "ArrowUp") return goUp();
-    if (e.ctrlKey && !e.shiftKey && k === "l") {
-      e.preventDefault();
-      root.current?.querySelector<HTMLInputElement>(".path-input")?.select();
-      return;
-    }
-    if (e.ctrlKey && !e.shiftKey && k === "f") {
-      e.preventDefault();
-      root.current?.querySelector<HTMLInputElement>(".filter-input")?.focus();
-      return;
-    }
-    if (typing || menu || renaming) return;
-
-    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
-      e.preventDefault();
-      return keyboardMenu();
-    }
-    if (e.altKey && k === "s") {
-      // Alt+S: Sort menu.
-      e.preventDefault();
-      return menuBelow(root.current?.querySelector('.tool-btn[title="Sort"]'), sortItems());
-    }
-    if (e.altKey && (k === "v" || k === "t")) {
-      // Alt+V: View menu. Alt+T: terminal menu.
-      e.preventDefault();
-      const btn = root.current?.querySelector(
-        k === "v" ? '.tool-btn[title="Change view"]' : '.tool-btn[title="Open a terminal here"]',
-      );
-      return menuBelow(btn, k === "v" ? viewItems() : terminalItems(current));
-    }
-    if (e.ctrlKey && e.shiftKey && (e.code === "Digit1" || e.code === "Digit2")) {
-      e.preventDefault();
-      return setView(e.code === "Digit1" ? "columns" : "details");
-    }
-    if (e.ctrlKey && !e.shiftKey && k === "g") {
-      // Ctrl+G: "See all" photo grid on/off. Ctrl+[ / Ctrl+]: smaller / bigger thumbnails.
-      e.preventDefault();
-      return setGallery((v) => !v);
-    }
-    if (e.ctrlKey && (e.code === "BracketLeft" || e.code === "BracketRight")) {
-      e.preventDefault();
-      const step = e.code === "BracketRight" ? 20 : -20;
-      return setGalleryPx((v) => Math.max(GALLERY_MIN, Math.min(GALLERY_MAX, v + step)));
-    }
-    if (e.ctrlKey && e.shiftKey && k === "p") {
-      e.preventDefault();
-      return setPreviewContents((v) => !v);
-    }
-    if (e.ctrlKey && e.code === "Backslash") {
-      e.preventDefault();
-      return shared.openSplit(props.paneId, { kind: "explorer", base, path: current });
-    }
-    if (e.ctrlKey && e.code === "Backquote" && shared.shells.length) {
-      // Ctrl+`: terminal below. Ctrl+Shift+`: terminal in a new tab.
-      e.preventDefault();
-      const term = { kind: "terminal" as const, shell: shared.shells[0], cwd: current, linkedPane: props.paneId };
-      return e.shiftKey ? shared.openTab(term) : shared.openSplit(props.paneId, term);
-    }
-
-    // Type to filter: letters go into the filter while the keyboard stays on the list,
-    // so arrows, → and Enter keep working on the results.
-    // ("?" can't be in a Windows file name, so it's kept for the shortcuts list.)
-    if (e.key.length === 1 && e.key !== "?" && (e.key !== " " || filter) && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      e.preventDefault();
-      changeFilter(filter + e.key);
-      return;
-    }
-    if (filter && !e.ctrlKey && !e.altKey) {
-      if (e.key === "Backspace") {
-        e.preventDefault();
-        return changeFilter(filter.slice(0, -1));
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        return setFilter("");
-      }
-      // Leaving the column ends its search.
-      if (e.key === "ArrowLeft") setFilter("");
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const fl = navList(filterCol);
-        const cur = selectedEntry(filterCol);
-        const target = cur && fl.some((x) => x.path === cur.path) ? cur : fl[0];
-        if (target) void openResult(filterCol, target);
-        return;
-      }
-    }
-
-    const col = view === "details" ? lastIdx : activeCol;
-    const list = navList(col);
-    const sel = selectedEntry(col);
-    const idx = sel ? list.findIndex((x) => x.path === sel.path) : -1;
-
-    const chosen = selection(col);
-    if (e.ctrlKey && e.shiftKey && k === "c") {
-      e.preventDefault();
-      return copyPath(chosen.length ? chosen.map((x) => x.path) : current);
-    }
-    if (e.ctrlKey && k === "a") {
-      e.preventDefault();
-      return selectAll(col);
-    }
-    if (e.ctrlKey && e.shiftKey && k === "n") {
-      e.preventDefault();
-      return newFolder();
-    }
-    if (e.ctrlKey && !e.shiftKey && (k === "c" || k === "x")) {
-      setClip(chosen, k === "x");
-      return;
-    }
-    if (e.ctrlKey && k === "v") return paste();
-    if (e.altKey && e.key === "Enter") {
-      e.preventDefault();
-      return properties(sel?.path ?? current);
-    }
-
-    switch (e.key) {
-      case "ArrowDown":
-      case "ArrowUp": {
-        e.preventDefault();
-        if (!list.length) return;
-        const step = e.key === "ArrowDown" ? 1 : -1;
-        const next = idx < 0 ? 0 : Math.max(0, Math.min(list.length - 1, idx + step));
-        if (next === idx) return;
-        if (e.shiftKey) void pick(col, list[next], { ctrl: false, shift: true });
-        else if (view === "details") selectOnly(list[next]);
-        else void select(col, list[next]);
-        return;
-      }
-      case "ArrowRight": {
-        e.preventDefault();
-        if (view === "details") {
-          if (sel?.isDir) void enterFolder(col, sel);
-          return;
-        }
-        const child = visible(col + 1);
-        if (sel?.isDir && child.length) void select(col + 1, child[0]);
-        return;
-      }
-      case "ArrowLeft":
-      case "Backspace": {
-        e.preventDefault();
-        if (view === "details" || e.key === "Backspace") return goUp();
-        if (activeCol === 0) return;
-        setColumns((prev) => prev.slice(0, col + 1).map((c, i) => (i === col ? { ...c, selected: null } : c)));
-        setActiveCol(col - 1);
-        return;
-      }
-      case "Enter":
-        if (!sel) return;
-        // Ctrl+Enter: folder in a new tab. Shift+Enter: folder in the split below.
-        if (sel.isDir && e.ctrlKey) return shared.openTab({ kind: "explorer", base: sel.path, path: sel.path });
-        if (sel.isDir && e.shiftKey)
-          return shared.openSplit(props.paneId, { kind: "explorer", base: sel.path, path: sel.path });
-        openEntry(col, sel);
-        return;
-      case "F2":
-        // Shift+F2 renames the tab instead (handled by the app).
-        if (sel && !sel.appId && !e.shiftKey) setRenaming(sel.path);
-        return;
-      case "Delete":
-        void trash(chosen);
-        return;
-      case "Escape":
-        if (!marked.length && gallery) setGallery(false);
-        setMarked([]);
-        return;
-      case "F5":
-        e.preventDefault();
-        if (isApps(current)) refreshApps();
-        else void reload();
-        return;
-      case "Home":
-      case "End":
-      case "PageUp":
-      case "PageDown": {
-        e.preventDefault();
-        if (!list.length) return;
-        const page = 10;
-        const next =
-          e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? list.length - 1
-              : Math.max(0, Math.min(list.length - 1, (idx < 0 ? 0 : idx) + (e.key === "PageDown" ? page : -page)));
-        if (next === idx) return;
-        if (e.shiftKey) void pick(col, list[next], { ctrl: false, shift: true });
-        else if (view === "details") selectOnly(list[next]);
-        else void select(col, list[next]);
-        return;
-      }
-    }
-  };
+  const onKey = (e: KeyboardEvent) =>
+    handlePaneKey(e, {
+      active: props.active,
+      paneId: props.paneId,
+      shared,
+      root,
+      menu,
+      renaming,
+      setRenaming,
+      setColumns,
+      activeCol,
+      setActiveCol,
+      lastIdx,
+      current,
+      base,
+      view,
+      setView,
+      filter,
+      setFilter,
+      filterCol,
+      changeFilter,
+      gallery,
+      setGallery,
+      setGalleryPx,
+      setPreviewContents,
+      marked,
+      setMarked,
+      visible,
+      navList,
+      selectedEntry,
+      selection,
+      select,
+      selectOnly,
+      pick,
+      selectAll,
+      enterFolder,
+      openResult,
+      goUp,
+      goHistory,
+      reload,
+      actions,
+      menus,
+    });
   const onKeyRef = useRef(onKey);
   onKeyRef.current = onKey;
   useEffect(() => {
@@ -1334,27 +694,4 @@ export function ExplorerPane(props: Props) {
       {menu && <ContextMenu {...menu} onClose={closeMenu} />}
     </section>
   );
-}
-
-/** Drop leading, trailing and doubled separators. */
-function trimSeparators(items: (MenuItem | null)[]) {
-  const out: (MenuItem | null)[] = [];
-  for (const it of items) {
-    if (it === null && (out.length === 0 || out[out.length - 1] === null)) continue;
-    out.push(it);
-  }
-  while (out.length && out[out.length - 1] === null) out.pop();
-  return out;
-}
-
-/** Icons for the OneDrive entries Windows provides. */
-function oneDriveIcon(label: string) {
-  const l = label.toLowerCase();
-  if (l.includes("share")) return Share2;
-  if (l.includes("link")) return Link2;
-  if (l.includes("access")) return Users;
-  if (l.includes("online")) return Globe;
-  if (l.includes("colo")) return Palette;
-  if (l.includes("version")) return History;
-  return Cloud;
 }
