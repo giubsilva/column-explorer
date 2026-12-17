@@ -19,11 +19,15 @@ export const ICON_SIZES = [
 export const DEFAULT_TEXT = 13;
 export const DEFAULT_ICON = 16;
 
-/** The next size up (+1) or down (-1) from the current one. */
+/**
+ * The next size up (+1) or down (-1) from the current one. `list` goes from small to large.
+ * A size that is not in the list (an old or hand-edited setting) moves to the nearest size
+ * in that direction, and a size beyond either end moves to that end (#32).
+ */
 export function stepSize(list: readonly { px: number }[], current: number, dir: 1 | -1): number {
-  const i = list.findIndex((s) => s.px === current);
-  const at = i < 0 ? list.findIndex((s) => s.px > current) - (dir > 0 ? 1 : 0) : i;
-  return list[Math.max(0, Math.min(list.length - 1, at + dir))].px;
+  const sizes = list.map((s) => s.px);
+  const next = dir > 0 ? sizes.find((px) => px > current) : [...sizes].reverse().find((px) => px < current);
+  return next ?? (dir > 0 ? sizes[sizes.length - 1] : sizes[0]);
 }
 
 /** Put the sizes into CSS, where rows, icons and column widths read them. */

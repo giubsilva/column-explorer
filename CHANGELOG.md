@@ -20,6 +20,7 @@ Entries for 0.4.0 and older keep their original wording.
 - Copying a folder that contains a folder link (a junction or symbolic link) now copies the link itself, pointing to the same place, as Windows' `robocopy` does. Before, the copy followed the link: a link back to a folder above made many nested copies, and a link to a large folder copied all of it. (#31)
 - Pasting a folder into itself is refused also when the path is spelled another way (forward slashes, a short name, a folder link or a `subst` drive). Before, this could close the app. (#31)
 - A copy of very deeply nested folders stops with a message instead of closing the app. (#31)
+- Bigger and smaller text or icons no longer jump to the smallest size when the saved size is larger than the largest choice. (#32)
 
 ### Security
 - The window now has a Content Security Policy: only the app's own scripts run, and nothing loads from the internet. The window may use fewer Tauri functions. (#22)
