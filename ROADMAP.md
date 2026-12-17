@@ -21,3 +21,5 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 | First release on GitHub Releases, Install section in the README | [#3](https://github.com/giubsilva/column-explorer/issues/3) |
 | Update notices for installed copies | [#2](https://github.com/giubsilva/column-explorer/issues/2) |
 | Built-in text editor tab | [#4](https://github.com/giubsilva/column-explorer/issues/4) |
+| Shift+Delete: delete permanently, after a clear question | [#47](https://github.com/giubsilva/column-explorer/issues/47) |
+| Accessibility: roles and labels for lists, tabs and boxes | [#34](https://github.com/giubsilva/column-explorer/issues/34) |

@@ -365,6 +365,13 @@ body.resizing-v * {
 .column-msg.error {
   color: var(--danger);
 }
+/* The keyboard is in an empty folder: show "Empty" like a selected row, so it is clear that
+   paste and new folder act here. */
+.column.active > .column-msg.empty {
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+}
 .row {
   display: flex;
   align-items: center;
