@@ -7,7 +7,6 @@ import type {
   Place,
   ShellInfo,
   SidebarSources,
-  TabColor,
   TabGroup,
   TabLabel,
   TermProfile,
@@ -15,34 +14,22 @@ import type {
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
 import { stored } from "../lib/storage";
-import { APPS, baseName, parentOf, samePath } from "../lib/paths";
+import { baseName, parentOf, samePath } from "../lib/paths";
 import { setDropHandler } from "../lib/dnd";
 import { Sidebar } from "../sidebar/Sidebar";
-import { TabBar, TAB_COLORS, type TabInfo } from "./TabBar";
+import { TabBar, type TabInfo } from "./TabBar";
 import { ContextMenu, type MenuItem } from "../ui/ContextMenu";
 import { claimSession, loadSession, saveSession } from "./session";
 import { markShown } from "../lib/perf";
-import { SCHEMES } from "../terminal/terminalSchemes";
 import type { TermInfo } from "../terminal/termTitle";
 import { ExplorerPane } from "../explorer/ExplorerPane";
-import { TutorialCard, TUTORIAL_STEPS } from "./TutorialCard";
+import { TutorialCard } from "./TutorialCard";
 import { pressKeys, type Shortcut } from "./shortcuts";
-import {
-  Eraser,
-  Folder,
-  GraduationCap,
-  Keyboard,
-  Palette,
-  Pencil,
-  Pin,
-  PinOff,
-  Search,
-  Settings,
-  SquareTerminal,
-  X,
-} from "lucide-react";
-import { applySizes, DEFAULT_ICON, DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../lib/sizes";
+import { GraduationCap, Keyboard, Search, Settings } from "lucide-react";
+import { applySizes, DEFAULT_ICON, DEFAULT_TEXT } from "../lib/sizes";
 import { ConfirmHost } from "../ui/ConfirmDialog";
+import { handleAppKey } from "./appKeys";
+import { tabMenus } from "./tabMenus";
 
 // Loaded when first needed, so the first folder shows sooner. The terminal (xterm) is
 // the largest; it's fetched in the background once the first folder is on screen.
@@ -478,110 +465,31 @@ export default function App() {
   };
 
   // App-wide shortcuts: tabs, focus, help, hidden files.
-  const onKey = (e: KeyboardEvent) => {
-    const k = e.key.toLowerCase();
-    const target = e.target as HTMLElement;
-    const inTerminal = !!target.closest?.(".xterm");
-    const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
-    if (
-      (e.ctrlKey && !e.shiftKey && k === "k" && !inTerminal) ||
-      e.key === "F1" ||
-      (e.key === "?" && !typing && !e.ctrlKey)
-    ) {
-      e.preventDefault();
-      setShowShortcuts((v) => !v);
-      return;
-    }
-    if (e.ctrlKey && e.shiftKey && k === "f" && !inTerminal) {
-      e.preventDefault();
-      setShowShortcuts(false);
-      setShowSearch((v) => !v);
-      return;
-    }
-    if (e.key === "F6") {
-      e.preventDefault();
-      return cycleFocus(e.shiftKey ? -1 : 1);
-    }
-    if (e.key === "F2" && e.shiftKey && !e.ctrlKey && !e.altKey) {
-      // Shift+F2: rename the tab on screen (F2 alone renames files).
-      e.preventDefault();
-      if (group) setRenaming(group.active);
-      return;
-    }
-    if (e.ctrlKey && !e.altKey && e.code === "Backquote" && focusedPane?.kind === "terminal") {
-      // Ctrl+` from a terminal: another one in the split. Ctrl+Shift+`: in a new tab.
-      e.preventDefault();
-      const t = focusedPane;
-      const pane = {
-        kind: "terminal" as const,
-        shell: t.shell,
-        cwd: termInfo[t.id]?.cwd ?? t.cwd,
-        scheme: t.scheme,
-        linkedPane: t.linkedPane,
-      };
-      return e.shiftKey ? openTab(pane) : openSplit(t.id, pane);
-    }
-    if (e.ctrlKey && e.shiftKey && k === "a") {
-      e.preventDefault();
-      return openFromSidebar(APPS, APPS);
-    }
-    if (e.ctrlKey && e.shiftKey && k === "e") {
-      e.preventDefault();
-      return focusSidebar();
-    }
-    if (e.ctrlKey && e.shiftKey && k === "h") {
-      e.preventDefault();
-      return startTutorial();
-    }
-    if (e.ctrlKey && e.shiftKey && k === "l") {
-      e.preventDefault();
-      return setTheme((t) => (t === "dark" ? "light" : "dark"));
-    }
-    if (tutorial != null && e.altKey && (k === "n" || k === "p")) {
-      e.preventDefault();
-      const next = tutorial + (k === "n" ? 1 : -1);
-      if (next >= TUTORIAL_STEPS) setTutorial(null);
-      else setTutorial(Math.max(0, next));
-      return;
-    }
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && /^Digit[1-9]$/.test(e.code) && !inTerminal) {
-      // Ctrl+1…9: go to that tab (9 is always the last one).
-      e.preventDefault();
-      if (!group) return;
-      const n = Number(e.code.slice(5));
-      const tab = n === 9 ? group.tabs[group.tabs.length - 1] : group.tabs[n - 1];
-      if (tab) updateGroup(group.id, (g) => ({ ...g, active: tab.id }));
-      return;
-    }
-    if (e.ctrlKey && k === "t") {
-      e.preventDefault();
-      const loc = currentLocation && focusedPane?.kind === "explorer" ? currentLocation : home;
-      if (loc) openTab({ kind: "explorer", base: loc, path: loc });
-    } else if (e.ctrlKey && k === "w") {
-      e.preventDefault();
-      if (focusedPane) requestClose(focusedPane.id);
-    } else if (e.ctrlKey && e.key === "Tab") {
-      e.preventDefault();
-      if (!group || group.tabs.length < 2) return;
-      const i = group.tabs.findIndex((t) => t.id === group.active);
-      const n = group.tabs.length;
-      updateGroup(group.id, (g) => ({ ...g, active: g.tabs[(i + (e.shiftKey ? n - 1 : 1)) % n].id }));
-    } else if (e.ctrlKey && !e.shiftKey && k === "h" && !inTerminal) {
-      e.preventDefault();
-      setShowHidden((v) => !v);
-    } else if (e.ctrlKey && !inTerminal && ["=", "+", "-", "_", "0", ")"].includes(e.key)) {
-      // Ctrl +/-: text size. Ctrl+Shift +/-: icon size. Ctrl+0: back to normal.
-      e.preventDefault();
-      const code = e.code;
-      const up = code === "Equal" || code === "NumpadAdd";
-      const reset = code === "Digit0" || code === "Numpad0";
-      if (reset) {
-        setTextSize(DEFAULT_TEXT);
-        setIconSize(DEFAULT_ICON);
-      } else if (e.shiftKey) setIconSize((v) => stepSize(ICON_SIZES, v, up ? 1 : -1));
-      else setTextSize((v) => stepSize(TEXT_SIZES, v, up ? 1 : -1));
-    }
-  };
+  const onKey = (e: KeyboardEvent) =>
+    handleAppKey(e, {
+      setTheme,
+      setShowHidden,
+      setTextSize,
+      setIconSize,
+      home,
+      setShowShortcuts,
+      setShowSearch,
+      tutorial,
+      setTutorial,
+      termInfo,
+      setRenaming,
+      group,
+      focusedPane,
+      updateGroup,
+      openTab,
+      openSplit,
+      requestClose,
+      openFromSidebar,
+      currentLocation,
+      startTutorial,
+      focusSidebar,
+      cycleFocus,
+    });
   const onKeyRef = useRef(onKey);
   onKeyRef.current = onKey;
   useEffect(() => {
@@ -683,83 +591,21 @@ export default function App() {
     return () => window.removeEventListener("beforeunload", save);
   }, []);
 
-  const tabMenu = (p: PaneModel): (MenuItem | null)[] => [
-    { label: "Rename tab", icon: Pencil, shortcut: "Shift+F2", action: () => setRenaming(p.id) },
-    ...(p.alias
-      ? [{ label: "Use automatic name", icon: Eraser, action: () => setLabel(p.id, { alias: undefined }) }]
-      : []),
-    {
-      label: "Tab colour",
-      icon: Palette,
-      children: [
-        { label: "None", checked: !p.color, action: () => setLabel(p.id, { color: undefined }) },
-        ...(Object.keys(TAB_COLORS) as TabColor[]).map((c) => ({
-          label: c[0].toUpperCase() + c.slice(1),
-          checked: p.color === c,
-          action: () => setLabel(p.id, { color: c }),
-        })),
-      ],
-    },
-    ...(p.kind === "terminal"
-      ? [
-          {
-            label: "Colour scheme",
-            icon: SquareTerminal,
-            children: SCHEMES.map((sc) => ({
-              label: sc.label,
-              checked: (p.scheme ?? "") === sc.id,
-              action: () =>
-                setGroups((gs) =>
-                  gs.map((g) => ({ ...g, tabs: g.tabs.map((t) => (t.id === p.id ? { ...t, scheme: sc.id } : t)) })),
-                ),
-            })),
-          },
-        ]
-      : []),
-    p.pinned
-      ? { label: "Unpin tab", icon: PinOff, action: () => setLabel(p.id, { pinned: false }) }
-      : { label: "Pin tab", icon: Pin, action: () => setLabel(p.id, { pinned: true }) },
-    null,
-    { label: "Close tab", icon: X, action: () => closePane(p.id) },
-  ];
-
-  const newMenu = (g: TabGroup): (MenuItem | null)[] => {
-    const at = g.tabs.find((t) => t.id === g.active);
-    const cwd =
-      (at?.kind === "explorer"
-        ? locations[at.id]
-        : at?.kind === "terminal"
-          ? (termInfo[at.id]?.cwd ?? at.cwd)
-          : null) ??
-      home ??
-      "C:\\";
-    const from = at?.kind === "explorer" ? at.id : "";
-    return [
-      {
-        label: "Folder tab",
-        icon: Folder,
-        shortcut: "Ctrl+T",
-        action: () => addTab(g.id, { kind: "explorer", base: cwd, path: cwd }),
-      },
-      null,
-      ...shells.map((s) => ({
-        label: s.label,
-        icon: SquareTerminal,
-        action: () => addTab(g.id, { kind: "terminal", shell: s, cwd, linkedPane: from || undefined }),
-      })),
-      ...(profiles.length ? [null] : []),
-      ...profiles.map((pr) => ({
-        label: pr.name || "(unnamed profile)",
-        icon: SquareTerminal,
-        action: () => {
-          setFocusedGroup(g.id);
-          openProfile(pr, cwd, from, false);
-        },
-      })),
-      null,
-      { label: "Settings and profiles…", icon: Settings, action: () => setShowSettings(true) },
-    ];
-  };
+  const { tabMenu, newMenu } = tabMenus({
+    shells,
+    profiles,
+    home,
+    locations,
+    termInfo,
+    setGroups,
+    setFocusedGroup,
+    setShowSettings,
+    setRenaming,
+    addTab,
+    closePane,
+    setLabel,
+    openProfile,
+  });
 
   // Drag the bar between the top and bottom halves.
   const startSplitDrag = (e: React.MouseEvent) => {
