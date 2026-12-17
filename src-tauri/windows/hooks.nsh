@@ -29,7 +29,27 @@
   ce_old_keep:
 !macroend
 
-; Uninstall: remove the "Keep ready in the background" sign-in entry (Settings → Start-up).
+; Uninstall, step 1: turn instant search off. Its helper runs with admin rights from Program
+; Files, so removing it needs one admin prompt, and only when the task exists. Not for
+; updates or silent uninstalls: then the helper removes itself at the next sign-in, when it
+; finds the app's exe gone (src-tauri/src/search/helper.rs). Runs before the files go.
+!macro NSIS_HOOK_PREUNINSTALL
+  Push $R8
+  Push $R9
+  ${If} $UpdateMode <> 1
+    IfSilent ce_helper_done
+    nsExec::ExecToStack '"$SYSDIR\schtasks.exe" /Query /TN "Column Explorer Search"'
+    Pop $R8
+    Pop $R9
+    StrCmp $R8 "0" 0 ce_helper_done
+      ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "--uninstall-search-helper" SW_HIDE
+  ${EndIf}
+  ce_helper_done:
+  Pop $R9
+  Pop $R8
+!macroend
+
+; Uninstall, step 2: remove the "Keep ready in the background" sign-in entry (Settings → Start-up).
 ; After an update the app adds it back the next time it starts, if the setting is on.
 !macro NSIS_HOOK_POSTUNINSTALL
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Column Explorer"

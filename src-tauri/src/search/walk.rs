@@ -70,7 +70,10 @@ pub fn walk(
         }
     };
 
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(2, 8);
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .clamp(2, 8);
     thread_local!(static BACKGROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
     WalkBuilder::new(root)
         .standard_filters(false)
@@ -97,11 +100,14 @@ pub fn walk(
                 if entry.depth() == 0 {
                     return WalkState::Continue;
                 }
-                let Some(ft) = entry.file_type() else { return WalkState::Continue };
+                let Some(ft) = entry.file_type() else {
+                    return WalkState::Continue;
+                };
                 let is_dir = ft.is_dir();
                 let meta = entry.metadata().ok();
                 let a = meta.as_ref().map(attrs).unwrap_or(0);
-                let hidden = a & (HIDDEN_ATTR | SYSTEM_ATTR) != 0 || entry.file_name().to_string_lossy().starts_with('.');
+                let hidden =
+                    a & (HIDDEN_ATTR | SYSTEM_ATTR) != 0 || entry.file_name().to_string_lossy().starts_with('.');
                 if hidden && !opts.show_hidden {
                     return if is_dir { WalkState::Skip } else { WalkState::Continue };
                 }
@@ -112,7 +118,11 @@ pub fn walk(
                 let cloud = is_cloud_only(a);
                 let mut line = None;
                 // The folder itself can still match by name; what's inside isn't searched.
-                let next = if is_dir && opts.contents && is_build_or_cache(&name, entry.path()) { WalkState::Skip } else { WalkState::Continue };
+                let next = if is_dir && opts.contents && is_build_or_cache(&name, entry.path()) {
+                    WalkState::Skip
+                } else {
+                    WalkState::Continue
+                };
                 if !q.wants_item(is_dir, &name) {
                     return next;
                 }
@@ -147,7 +157,11 @@ pub fn walk(
         });
     flush(true);
     let t = total.load(Ordering::Relaxed);
-    WalkReport { total: t.min(opts.limit), folders: folders.load(Ordering::Relaxed), stopped: stop.load(Ordering::Relaxed) || t >= opts.limit }
+    WalkReport {
+        total: t.min(opts.limit),
+        folders: folders.load(Ordering::Relaxed),
+        stopped: stop.load(Ordering::Relaxed) || t >= opts.limit,
+    }
 }
 
 /// Folders full of generated files that content search doesn't read inside: package and
@@ -155,10 +169,24 @@ pub fn walk(
 /// `target` and other build tools write) or holding a Python environment (`pyvenv.cfg`).
 pub fn is_build_or_cache(name: &str, path: &Path) -> bool {
     const NAMES: &[&str] = &[
-        "node_modules", "bower_components", ".git", ".svn", ".hg", "__pycache__", ".venv", ".tox", ".gradle",
-        ".next", ".nuxt", ".cache", ".pnpm-store", ".yarn",
+        "node_modules",
+        "bower_components",
+        ".git",
+        ".svn",
+        ".hg",
+        "__pycache__",
+        ".venv",
+        ".tox",
+        ".gradle",
+        ".next",
+        ".nuxt",
+        ".cache",
+        ".pnpm-store",
+        ".yarn",
     ];
-    NAMES.iter().any(|n| name.eq_ignore_ascii_case(n)) || path.join("CACHEDIR.TAG").is_file() || path.join("pyvenv.cfg").is_file()
+    NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
+        || path.join("CACHEDIR.TAG").is_file()
+        || path.join("pyvenv.cfg").is_file()
 }
 
 /// Look for the query inside a file: text files, and Word, Excel, PowerPoint and PDF files
@@ -169,7 +197,9 @@ pub fn search_contents(path: &Path, meta: Option<&std::fs::Metadata>, q: &Query)
     let name = path.file_name()?.to_string_lossy().to_lowercase();
     if let Some((_, ext)) = name.rsplit_once('.') {
         if super::docs::DOC_EXTENSIONS.contains(&ext) {
-            return (size > 0 && size <= super::docs::DOC_LIMIT).then(|| super::docs::find_in_document(path, ext, q)).flatten();
+            return (size > 0 && size <= super::docs::DOC_LIMIT)
+                .then(|| super::docs::find_in_document(path, ext, q))
+                .flatten();
         }
     }
     search_text(path, meta, q)
@@ -228,31 +258,66 @@ mod tests {
 
         let stop = Arc::new(AtomicBool::new(false));
         let found = Mutex::new(Vec::new());
-        let opts = WalkOptions { show_hidden: false, names: true, contents: false, limit: 100 };
-        let r = walk(&dir, &Query::new("budget"), &opts, stop.clone(), |b| found.lock().unwrap().extend(b));
+        let opts = WalkOptions {
+            show_hidden: false,
+            names: true,
+            contents: false,
+            limit: 100,
+        };
+        let r = walk(&dir, &Query::new("budget"), &opts, stop.clone(), |b| {
+            found.lock().unwrap().extend(b)
+        });
         let names: Vec<String> = found.lock().unwrap().iter().map(|h| h.name.clone()).collect();
         assert_eq!(names, vec!["budget.csv"]);
         assert_eq!(r.total, 1);
 
         let found = Mutex::new(Vec::new());
-        let opts = WalkOptions { show_hidden: false, names: true, contents: true, limit: 100 };
-        walk(&dir, &Query::new("concrete"), &opts, stop, |b| found.lock().unwrap().extend(b));
+        let opts = WalkOptions {
+            show_hidden: false,
+            names: true,
+            contents: true,
+            limit: 100,
+        };
+        walk(&dir, &Query::new("concrete"), &opts, stop, |b| {
+            found.lock().unwrap().extend(b)
+        });
         let mut hits = found.into_inner().unwrap();
         hits.sort_by(|a, b| a.name.cmp(&b.name));
         let names: Vec<&str> = hits.iter().map(|h| h.name.as_str()).collect();
-        assert_eq!(names, vec!["README", "budget.csv", "notes.txt"], "text files, also with no extension; no binaries");
+        assert_eq!(
+            names,
+            vec!["README", "budget.csv", "notes.txt"],
+            "text files, also with no extension; no binaries"
+        );
         assert_eq!(hits[2].line, Some((1, "Call the Concrete supplier".into())));
 
         // Folders only / files only.
         use crate::search::matcher::Only;
-        let opts = WalkOptions { show_hidden: false, names: true, contents: false, limit: 100 };
+        let opts = WalkOptions {
+            show_hidden: false,
+            names: true,
+            contents: false,
+            limit: 100,
+        };
         let found = Mutex::new(Vec::new());
-        walk(&dir, &Query::new("o").with_only(Only::Folders), &opts, Arc::new(AtomicBool::new(false)), |b| found.lock().unwrap().extend(b));
+        walk(
+            &dir,
+            &Query::new("o").with_only(Only::Folders),
+            &opts,
+            Arc::new(AtomicBool::new(false)),
+            |b| found.lock().unwrap().extend(b),
+        );
         let mut names: Vec<String> = found.into_inner().unwrap().into_iter().map(|h| h.name).collect();
         names.sort();
         assert_eq!(names, vec!["Harbour", "Projects"]);
         let found = Mutex::new(Vec::new());
-        walk(&dir, &Query::new("o").with_only(Only::Files), &opts, Arc::new(AtomicBool::new(false)), |b| found.lock().unwrap().extend(b));
+        walk(
+            &dir,
+            &Query::new("o").with_only(Only::Files),
+            &opts,
+            Arc::new(AtomicBool::new(false)),
+            |b| found.lock().unwrap().extend(b),
+        );
         assert!(found.into_inner().unwrap().iter().all(|h| !h.is_dir));
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -260,15 +325,31 @@ mod tests {
     fn content_search_skips_build_folders() {
         let dir = std::env::temp_dir().join(format!("ce-skip-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        for (sub, file) in [("src", "a.txt"), ("node_modules/pkg", "b.txt"), ("target/debug", "c.txt"), ("Target-plan", "d.txt")] {
+        for (sub, file) in [
+            ("src", "a.txt"),
+            ("node_modules/pkg", "b.txt"),
+            ("target/debug", "c.txt"),
+            ("Target-plan", "d.txt"),
+        ] {
             std::fs::create_dir_all(dir.join(sub)).unwrap();
             std::fs::write(dir.join(sub).join(file), "pour the concrete\n").unwrap();
         }
-        std::fs::write(dir.join("target").join("CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55").unwrap();
+        std::fs::write(
+            dir.join("target").join("CACHEDIR.TAG"),
+            "Signature: 8a477f597d28d172789f06886806bc55",
+        )
+        .unwrap();
         let run = |names: bool, q: &str| {
             let found = Mutex::new(Vec::new());
-            let opts = WalkOptions { show_hidden: false, names, contents: true, limit: 100 };
-            walk(&dir, &Query::new(q), &opts, Arc::new(AtomicBool::new(false)), |b| found.lock().unwrap().extend(b));
+            let opts = WalkOptions {
+                show_hidden: false,
+                names,
+                contents: true,
+                limit: 100,
+            };
+            walk(&dir, &Query::new(q), &opts, Arc::new(AtomicBool::new(false)), |b| {
+                found.lock().unwrap().extend(b)
+            });
             let mut v: Vec<String> = found.into_inner().unwrap().into_iter().map(|h| h.name).collect();
             v.sort();
             v

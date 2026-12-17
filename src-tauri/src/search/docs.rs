@@ -11,7 +11,9 @@ use std::io::Read;
 use std::path::Path;
 
 /// Documents read here (lower-case extensions).
-pub const DOC_EXTENSIONS: &[&str] = &["pdf", "docx", "docm", "dotx", "xlsx", "xlsm", "xltx", "pptx", "pptm", "ppsx"];
+pub const DOC_EXTENSIONS: &[&str] = &[
+    "pdf", "docx", "docm", "dotx", "xlsx", "xlsm", "xltx", "pptx", "pptm", "ppsx",
+];
 
 /// Biggest document read (bigger ones would take long and are rarely what's searched for).
 pub const DOC_LIMIT: u64 = 50 * 1024 * 1024;
@@ -34,13 +36,19 @@ pub fn find_in_document(path: &Path, ext: &str, q: &Query) -> Option<(usize, Str
 /// the text, which would look like binary data: they become spaces.
 fn pdf_pages(path: &Path) -> Option<Vec<String>> {
     let bytes = std::fs::read(path).ok()?;
-    let pages = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(&bytes)).ok()?.ok()?;
+    let pages = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(&bytes))
+        .ok()?
+        .ok()?;
     Some(pages.into_iter().map(clean_page).collect())
 }
 
 /// Zero characters (from some fonts) as spaces, so the page doesn't look like binary data.
 fn clean_page(page: String) -> String {
-    if page.contains('\0') { page.replace('\0', " ") } else { page }
+    if page.contains('\0') {
+        page.replace('\0', " ")
+    } else {
+        page
+    }
 }
 
 /// Every word in the document as a whole; the page shown is where the whole query (or its
@@ -48,7 +56,10 @@ fn clean_page(page: String) -> String {
 fn find_in_pages(pages: &[String], q: &Query) -> Option<(usize, String)> {
     let whole = pages.join("\n");
     let (_, line) = find_in_text(whole.as_bytes(), q)?;
-    let page = pages.iter().position(|p| find_in_text(p.as_bytes(), q).is_some() || p.contains(line.as_str())).unwrap_or(0);
+    let page = pages
+        .iter()
+        .position(|p| find_in_text(p.as_bytes(), q).is_some() || p.contains(line.as_str()))
+        .unwrap_or(0);
     let line = find_in_text(pages[page].as_bytes(), q).map(|(_, l)| l).unwrap_or(line);
     Some((page + 1, line))
 }
@@ -57,7 +68,12 @@ fn find_in_pages(pages: &[String], q: &Query) -> Option<(usize, String)> {
 fn office_text(path: &Path, ext: &str) -> Option<String> {
     let file = std::fs::File::open(path).ok()?;
     let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).ok()?;
-    let mut parts: Vec<String> = zip.file_names().filter_map(|n| n.ok()).map(|n| n.into_owned()).filter(|n| is_text_part(ext, n)).collect();
+    let mut parts: Vec<String> = zip
+        .file_names()
+        .filter_map(|n| n.ok())
+        .map(|n| n.into_owned())
+        .filter(|n| is_text_part(ext, n))
+        .collect();
     parts.sort_by_key(|n| part_order(n));
     let mut out = String::new();
     for name in parts {
@@ -117,7 +133,11 @@ fn xml_text(xml: &str, out: &mut String) {
         rest = &rest[lt + gt + 1..];
         let closing = tag.starts_with('/');
         let empty = tag.ends_with('/');
-        let name = tag.trim_start_matches('/').split(|c: char| c.is_whitespace() || c == '/').next().unwrap_or("");
+        let name = tag
+            .trim_start_matches('/')
+            .split(|c: char| c.is_whitespace() || c == '/')
+            .next()
+            .unwrap_or("");
         let local = name.rsplit(':').next().unwrap_or(name);
         match local {
             "t" if !empty => in_text = !closing,
@@ -146,7 +166,9 @@ fn unescape(s: &str, out: &mut String) {
             "gt" => Some('>'),
             "quot" => Some('"'),
             "apos" => Some('\''),
-            _ if code.starts_with("#x") || code.starts_with("#X") => u32::from_str_radix(&code[2..], 16).ok().and_then(char::from_u32),
+            _ if code.starts_with("#x") || code.starts_with("#X") => {
+                u32::from_str_radix(&code[2..], 16).ok().and_then(char::from_u32)
+            }
             _ if code.starts_with('#') => code[1..].parse().ok().and_then(char::from_u32),
             _ => None,
         };
@@ -178,7 +200,10 @@ mod tests {
         );
         assert_eq!(out, "Pour the concrete & cure\n\tDay 2\n");
         let mut out = String::new();
-        xml_text(r#"<sst><si><t>Item</t></si><si><r><t>Pav</t></r><r><t>ers &#233;t&#xE9;</t></r></si></sst>"#, &mut out);
+        xml_text(
+            r#"<sst><si><t>Item</t></si><si><r><t>Pav</t></r><r><t>ers &#233;t&#xE9;</t></r></si></sst>"#,
+            &mut out,
+        );
         assert_eq!(out, "Item\nPavers été\n");
     }
 
@@ -196,26 +221,67 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ce-docs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let docx = dir.join("quote.docx");
-        make_zip(&docx, &[
-            ("word/document.xml", "<w:document><w:p><w:r><w:t>Patio paving quote</w:t></w:r></w:p></w:document>"),
-            ("word/styles.xml", "<w:t>styles are not text</w:t>"),
-        ]);
+        make_zip(
+            &docx,
+            &[
+                (
+                    "word/document.xml",
+                    "<w:document><w:p><w:r><w:t>Patio paving quote</w:t></w:r></w:p></w:document>",
+                ),
+                ("word/styles.xml", "<w:t>styles are not text</w:t>"),
+            ],
+        );
         let xlsx = dir.join("budget.xlsx");
-        make_zip(&xlsx, &[
-            ("xl/sharedStrings.xml", "<sst><si><t>Concrete</t></si><si><t>Gravel base</t></si></sst>"),
-            ("xl/worksheets/sheet1.xml", "<worksheet><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\"><v>12000</v></c></worksheet>"),
-        ]);
+        make_zip(
+            &xlsx,
+            &[
+                (
+                    "xl/sharedStrings.xml",
+                    "<sst><si><t>Concrete</t></si><si><t>Gravel base</t></si></sst>",
+                ),
+                (
+                    "xl/worksheets/sheet1.xml",
+                    "<worksheet><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\"><v>12000</v></c></worksheet>",
+                ),
+            ],
+        );
         let pptx = dir.join("deck.pptx");
-        make_zip(&pptx, &[
-            ("ppt/slides/slide10.xml", "<p:sld><a:p><a:r><a:t>Slide ten</a:t></a:r></a:p></p:sld>"),
-            ("ppt/slides/slide2.xml", "<p:sld><a:p><a:r><a:t>Slide two: site plan</a:t></a:r></a:p></p:sld>"),
-        ]);
+        make_zip(
+            &pptx,
+            &[
+                (
+                    "ppt/slides/slide10.xml",
+                    "<p:sld><a:p><a:r><a:t>Slide ten</a:t></a:r></a:p></p:sld>",
+                ),
+                (
+                    "ppt/slides/slide2.xml",
+                    "<p:sld><a:p><a:r><a:t>Slide two: site plan</a:t></a:r></a:p></p:sld>",
+                ),
+            ],
+        );
         let q = |s: &str| Query::new(s);
-        assert_eq!(find_in_document(&docx, "docx", &q("paving quote")), Some((0, "Patio paving quote".into())));
-        assert_eq!(find_in_document(&docx, "docx", &q("styles")), None, "only the document's own text");
-        assert_eq!(find_in_document(&xlsx, "xlsx", &q("gravel")), Some((0, "Gravel base".into())));
-        assert_eq!(find_in_document(&xlsx, "xlsx", &q("12000")), None, "cell numbers aren't text");
-        assert_eq!(office_text(&pptx, "pptx").unwrap(), "Slide two: site plan\n\nSlide ten\n\n");
+        assert_eq!(
+            find_in_document(&docx, "docx", &q("paving quote")),
+            Some((0, "Patio paving quote".into()))
+        );
+        assert_eq!(
+            find_in_document(&docx, "docx", &q("styles")),
+            None,
+            "only the document's own text"
+        );
+        assert_eq!(
+            find_in_document(&xlsx, "xlsx", &q("gravel")),
+            Some((0, "Gravel base".into()))
+        );
+        assert_eq!(
+            find_in_document(&xlsx, "xlsx", &q("12000")),
+            None,
+            "cell numbers aren't text"
+        );
+        assert_eq!(
+            office_text(&pptx, "pptx").unwrap(),
+            "Slide two: site plan\n\nSlide ten\n\n"
+        );
         assert_eq!(find_in_document(&dir.join("missing.docx"), "docx", &q("x")), None);
         std::fs::write(dir.join("broken.xlsx"), b"not a zip").unwrap();
         assert_eq!(find_in_document(&dir.join("broken.xlsx"), "xlsx", &q("x")), None);
@@ -228,16 +294,32 @@ mod tests {
     fn pdf_text_with_zero_characters() {
         // As some fonts come out: a zero character must not make the page look binary.
         let raw = "Cost\0estimate for the\0patio".to_string();
-        assert!(find_in_pages(std::slice::from_ref(&raw), &Query::new("estimate")).is_none(), "uncleaned: looks binary");
-        assert_eq!(find_in_pages(&[clean_page(raw)], &Query::new("estimate")), Some((1, "Cost estimate for the patio".into())));
+        assert!(
+            find_in_pages(std::slice::from_ref(&raw), &Query::new("estimate")).is_none(),
+            "uncleaned: looks binary"
+        );
+        assert_eq!(
+            find_in_pages(&[clean_page(raw)], &Query::new("estimate")),
+            Some((1, "Cost estimate for the patio".into()))
+        );
     }
 
     #[test]
     fn pdf_pages_found() {
-        let pages = vec!["Cover page".to_string(), "Scope: excavation\nand the concrete pour".to_string(), "Invoice".to_string()];
-        assert_eq!(find_in_pages(&pages, &Query::new("concrete pour")), Some((2, "and the concrete pour".into())));
+        let pages = vec![
+            "Cover page".to_string(),
+            "Scope: excavation\nand the concrete pour".to_string(),
+            "Invoice".to_string(),
+        ];
+        assert_eq!(
+            find_in_pages(&pages, &Query::new("concrete pour")),
+            Some((2, "and the concrete pour".into()))
+        );
         // Words on different pages: still a match, shown on the first word's page.
-        assert_eq!(find_in_pages(&pages, &Query::new("invoice cover")).map(|r| r.0), Some(3));
+        assert_eq!(
+            find_in_pages(&pages, &Query::new("invoice cover")).map(|r| r.0),
+            Some(3)
+        );
         assert_eq!(find_in_pages(&pages, &Query::new("asphalt")), None);
     }
 }

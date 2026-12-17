@@ -23,13 +23,78 @@ export function formatDate(ms: number | null): string {
  * Their pictures come from Windows, the same way Explorer gets them (HEIC needs the
  * free "HEIF Image Extensions" from the Microsoft Store, which most PCs already have).
  */
-export const SHELL_IMAGE = ["heic", "heif", "hif", "tif", "tiff", "jxl", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"];
+export const SHELL_IMAGE = [
+  "heic",
+  "heif",
+  "hif",
+  "tif",
+  "tiff",
+  "jxl",
+  "dng",
+  "cr2",
+  "cr3",
+  "nef",
+  "arw",
+  "raf",
+  "orf",
+  "rw2",
+];
 const IMAGE = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico", "avif", ...SHELL_IMAGE];
 const VIDEO = ["mp4", "webm", "mov", "m4v"];
 const AUDIO = ["mp3", "wav", "ogg", "m4a", "flac"];
-const CODE = ["ts", "tsx", "js", "jsx", "py", "rs", "json", "html", "css", "md", "txt", "ps1", "bat", "cs", "c", "cpp", "h", "java", "go", "yml", "yaml", "toml", "xml", "ini", "log", "csv"];
+const CODE = [
+  "ts",
+  "tsx",
+  "js",
+  "jsx",
+  "py",
+  "rs",
+  "json",
+  "html",
+  "css",
+  "md",
+  "txt",
+  "ps1",
+  "bat",
+  "cs",
+  "c",
+  "cpp",
+  "h",
+  "java",
+  "go",
+  "yml",
+  "yaml",
+  "toml",
+  "xml",
+  "ini",
+  "log",
+  "csv",
+];
 const ARCHIVE = ["zip", "7z", "rar", "tar", "gz"];
-const OFFICE = ["doc", "docx", "docm", "dot", "dotx", "rtf", "odt", "xls", "xlsx", "xlsm", "xlsb", "csv", "ods", "ppt", "pptx", "pptm", "odp", "vsd", "vsdx", "msg", "pub", "one"];
+const OFFICE = [
+  "doc",
+  "docx",
+  "docm",
+  "dot",
+  "dotx",
+  "rtf",
+  "odt",
+  "xls",
+  "xlsx",
+  "xlsm",
+  "xlsb",
+  "csv",
+  "ods",
+  "ppt",
+  "pptx",
+  "pptm",
+  "odp",
+  "vsd",
+  "vsdx",
+  "msg",
+  "pub",
+  "one",
+];
 
 export type Kind = "folder" | "image" | "video" | "audio" | "text" | "archive" | "pdf" | "office" | "app" | "file";
 

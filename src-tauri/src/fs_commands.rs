@@ -96,8 +96,7 @@ fn sync_state(_meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
 }
 
 fn entry_from(path: &Path, in_root: bool) -> Result<Entry, String> {
-    let link_meta =
-        fs::symlink_metadata(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+    let link_meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {}", path.display(), e))?;
     entry_with(path, link_meta, in_root)
 }
 
@@ -109,7 +108,11 @@ fn entry_with(path: &Path, link_meta: fs::Metadata, in_root: bool) -> Result<Ent
         return Err(format!("{}: compatibility link", path.display()));
     }
     // Follow links so folder links (e.g. OneDrive) open like normal folders, falling back if broken.
-    let followed = if link_meta.file_type().is_symlink() { fs::metadata(path).ok() } else { None };
+    let followed = if link_meta.file_type().is_symlink() {
+        fs::metadata(path).ok()
+    } else {
+        None
+    };
     let meta = followed.as_ref().unwrap_or(&link_meta);
     let name = path
         .file_name()
@@ -242,14 +245,28 @@ pub async fn read_text_preview(path: String, max_bytes: usize) -> Result<Option<
     Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
 }
 
-fn check_name(name: &str) -> Result<(), String> {
+/// Check a new file or folder name typed by the user. Callers use `name.trim()`.
+/// A name must stay inside its folder (no separators, no `..`) and be one Windows accepts.
+pub(crate) fn check_name(name: &str) -> Result<(), String> {
     const BAD: &[char] = &['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+    /// Device names: Windows treats "CON" or "CON.txt" as the device, not a file.
+    const RESERVED: &[&str] = &[
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1",
+        "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    ];
     let trimmed = name.trim();
     if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
         return Err("Please enter a name.".into());
     }
-    if trimmed.contains(BAD) {
+    if trimmed.contains(BAD) || trimmed.chars().any(|c| c.is_control()) {
         return Err("A name can't contain \\ / : * ? \" < > |".into());
+    }
+    if trimmed.ends_with('.') {
+        return Err("A name can't end with a dot.".into());
+    }
+    let stem = trimmed.split('.').next().unwrap_or("").trim_end();
+    if RESERVED.iter().any(|r| r.eq_ignore_ascii_case(stem)) {
+        return Err(format!("\"{stem}\" is reserved by Windows. Choose another name."));
     }
     Ok(())
 }
@@ -293,7 +310,11 @@ pub fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
         paths.into_iter().partition(|p| crate::tutorial::contains(Path::new(p)));
     for p in &practice {
         let path = Path::new(p);
-        let res = if path.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) };
+        let res = if path.is_dir() {
+            fs::remove_dir_all(path)
+        } else {
+            fs::remove_file(path)
+        };
         res.map_err(|e| format!("{}: {}", path.display(), e))?;
     }
     if real.is_empty() {
@@ -304,7 +325,7 @@ pub fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::natural_cmp;
+    use super::{check_name, natural_cmp};
     use std::cmp::Ordering;
 
     #[test]
@@ -313,5 +334,44 @@ mod tests {
         assert_eq!(natural_cmp("file10", "file2"), Ordering::Greater);
         assert_eq!(natural_cmp("a", "b"), Ordering::Less);
         assert_eq!(natural_cmp("img007", "img7"), Ordering::Equal);
+    }
+
+    #[test]
+    fn names_that_windows_accepts_pass() {
+        for ok in [
+            "Report.docx",
+            "New Text Document.txt",
+            ".gitignore",
+            "a b",
+            "  padded  ",
+            "CONSOLE.txt",
+            "com10",
+        ] {
+            assert!(check_name(ok).is_ok(), "{ok:?} should pass");
+        }
+    }
+
+    #[test]
+    fn names_that_leave_the_folder_fail() {
+        for bad in ["..", ".", "", "   ", "..\\x", "../x", "a\\b", "a/b", "C:x"] {
+            assert!(check_name(bad).is_err(), "{bad:?} should fail");
+        }
+    }
+
+    #[test]
+    fn names_that_windows_rejects_fail() {
+        for bad in [
+            "CON",
+            "con.txt",
+            "Nul",
+            "COM1.log",
+            "lpt9",
+            "AUX .txt",
+            "name.",
+            "a*b",
+            "tab\there",
+        ] {
+            assert!(check_name(bad).is_err(), "{bad:?} should fail");
+        }
     }
 }

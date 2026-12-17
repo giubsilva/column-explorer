@@ -11,7 +11,11 @@ export interface TermInfo {
   ssh?: boolean;
 }
 
-const lastSeg = (p: string) => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || p;
+const lastSeg = (p: string) =>
+  p
+    .replace(/[\\/]+$/, "")
+    .split(/[\\/]/)
+    .pop() || p;
 const isWinPath = (p: string) => /^[A-Za-z]:\\/.test(p) || p.startsWith("\\\\");
 const SHELL_EXE = /^(pwsh|powershell|cmd|wsl|bash|zsh|sh|conhost|openconsole)(\.exe)?$/i;
 
@@ -47,7 +51,14 @@ export function parseTitle(raw: string, shell: ShellInfo): TermInfo {
     const bar = body.indexOf("|");
     const path = bar < 0 ? body : body.slice(0, bar);
     const cwd = isWinPath(path) ? path : undefined;
-    const running = bar < 0 ? "" : body.slice(bar + 1).replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim();
+    const running =
+      bar < 0
+        ? ""
+        : body
+            .slice(bar + 1)
+            .replace(/^\s*-\s*/, "")
+            .replace(/\s+/g, " ")
+            .trim();
     if (running) return { label: shorten(running), cwd, idle: false, ssh: /^ssh\s/i.test(running) };
     return { label: lastSeg(path), cwd, idle: true };
   }
