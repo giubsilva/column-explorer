@@ -9,6 +9,7 @@ export default mergeConfig(
       include: ["src/**/*.test.{ts,tsx}"],
       // A simulated browser: tests never open the real app window or touch the disk.
       environment: "jsdom",
+      setupFiles: ["src/test/setup.ts"],
       // Each test file gets a fresh localStorage and module state.
       isolate: true,
       restoreMocks: true,

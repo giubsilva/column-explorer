@@ -13,6 +13,12 @@
 - Import `describe`, `it` and `expect` from `vitest`.
 - Tests never call Rust. Use made-up names, such as "Sam", in paths.
 - A module that reads `localStorage` when it loads: use `vi.resetModules()` and a dynamic `import()` in each test.
+- Screen tests (`App.test.tsx`): start the fake Rust side with `fakeBackend([...paths])` from `test/fakeBackend.ts`,
+  then render `<App />`.
+  - Act like a user: `userEvent` clicks and keys. Find items by text, title, label or role. Do not use class names.
+  - Check the commands sent with `fake.callsOf("rename_path")`. Make a command fail with `fake.answers.set(...)`.
+  - A new Tauri command: add its answer to `fakeBackend.ts`. `fake.unknown` lists commands without one.
+- `test/setup.ts` runs before each test file: it adds missing browser features and cleans up after each test.
 
 ## Where things are
 
