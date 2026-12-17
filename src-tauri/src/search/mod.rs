@@ -40,7 +40,9 @@ static RUNNING: LazyLock<Mutex<HashMap<u64, Arc<AtomicBool>>>> = LazyLock::new(D
 
 /// Where indexes are saved between runs.
 pub fn index_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
     base.join("Column Explorer").join("index")
 }
 
@@ -69,7 +71,9 @@ pub fn drive_kind(root: &str) -> Drive {
     use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetVolumeInformationW};
     const DRIVE_REMOVABLE: u32 = 2;
     const DRIVE_FIXED: u32 = 3;
-    let Some(root) = drive_root(root) else { return Drive::Other };
+    let Some(root) = drive_root(root) else {
+        return Drive::Other;
+    };
     let w: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
     let kind = unsafe { GetDriveTypeW(w.as_ptr()) };
     if kind != DRIVE_FIXED && kind != DRIVE_REMOVABLE {
@@ -78,7 +82,16 @@ pub fn drive_kind(root: &str) -> Drive {
     let mut fs = [0u16; 32];
     let mut serial = 0u32;
     let ok = unsafe {
-        GetVolumeInformationW(w.as_ptr(), std::ptr::null_mut(), 0, &mut serial, std::ptr::null_mut(), std::ptr::null_mut(), fs.as_mut_ptr(), fs.len() as u32)
+        GetVolumeInformationW(
+            w.as_ptr(),
+            std::ptr::null_mut(),
+            0,
+            &mut serial,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            fs.as_mut_ptr(),
+            fs.len() as u32,
+        )
     };
     if ok == 0 {
         return Drive::Other;
@@ -158,7 +171,9 @@ pub fn search_start(
     contents: bool,
     show_hidden: bool,
 ) -> Result<(), String> {
-    let q = Query::new(&query).with_only(matcher::Only::parse(only.as_deref().unwrap_or("all"))).with_exts(exts.unwrap_or_default());
+    let q = Query::new(&query)
+        .with_only(matcher::Only::parse(only.as_deref().unwrap_or("all")))
+        .with_exts(exts.unwrap_or_default());
     if q.is_empty() {
         return Err("Type something to search for.".into());
     }
@@ -184,7 +199,16 @@ pub fn search_start(
                 break;
             }
             let prefix = if whole_drive { None } else { Some(scope_prefix(&place)) };
-            let (used, n) = search_place(&place, prefix.as_deref(), &q, contents, show_hidden, &stop, &emit, &mut error);
+            let (used, n) = search_place(
+                &place,
+                prefix.as_deref(),
+                &q,
+                contents,
+                show_hidden,
+                &stop,
+                &emit,
+                &mut error,
+            );
             total += n;
             for engine in used {
                 if !engines.contains(&engine) {
@@ -195,7 +219,17 @@ pub fn search_start(
         let stopped = stop.load(Ordering::Relaxed);
         RUNNING.lock().unwrap().remove(&id);
         let ms = started.elapsed().as_millis() as u64;
-        let _ = app.emit("search-done", DoneEvent { id, total, engines, ms, stopped, error });
+        let _ = app.emit(
+            "search-done",
+            DoneEvent {
+                id,
+                total,
+                engines,
+                ms,
+                stopped,
+                error,
+            },
+        );
     });
     Ok(())
 }
@@ -262,7 +296,12 @@ fn search_place(
 ) -> (Vec<String>, usize) {
     let root = Path::new(place);
     let walk_with = |names: bool, contents: bool| {
-        let opts = walk::WalkOptions { show_hidden, names, contents, limit: LIMIT };
+        let opts = walk::WalkOptions {
+            show_hidden,
+            names,
+            contents,
+            limit: LIMIT,
+        };
         walk::walk(root, q, &opts, stop.clone(), emit).total
     };
     if !contents {
@@ -291,14 +330,45 @@ fn search_place(
     {
         let folder = place.to_string();
         let whole_drive = prefix.is_none();
-        let indexed = within(WINDOWS_SEARCH_WAIT, move || if whole_drive { wsearch::available() } else { wsearch::is_indexed(&folder) });
+        let indexed = within(WINDOWS_SEARCH_WAIT, move || {
+            if whole_drive {
+                wsearch::available()
+            } else {
+                wsearch::is_indexed(&folder)
+            }
+        });
         if indexed == Some(true) {
-            let (name_engine, names) = fast_names(place, prefix, q, show_hidden, stop, &remember)
-                .unwrap_or_else(|| ("walk".into(), walk::walk(root, q, &walk::WalkOptions { show_hidden, names: true, contents: false, limit: LIMIT }, stop.clone(), remember).total));
+            let (name_engine, names) =
+                fast_names(place, prefix, q, show_hidden, stop, &remember).unwrap_or_else(|| {
+                    (
+                        "walk".into(),
+                        walk::walk(
+                            root,
+                            q,
+                            &walk::WalkOptions {
+                                show_hidden,
+                                names: true,
+                                contents: false,
+                                limit: LIMIT,
+                            },
+                            stop.clone(),
+                            remember,
+                        )
+                        .total,
+                    )
+                });
             let stopped = || stop.load(Ordering::Relaxed);
             let keep = |p: &Path| !seen.lock().unwrap().contains(&p.to_string_lossy().to_lowercase());
             let mut send = |hits: Vec<Hit>| emit(hits);
-            match wsearch::search(place, q, show_hidden, LIMIT.saturating_sub(names), &stopped, &keep, &mut send) {
+            match wsearch::search(
+                place,
+                q,
+                show_hidden,
+                LIMIT.saturating_sub(names),
+                &stopped,
+                &keep,
+                &mut send,
+            ) {
                 Ok(n) => return (vec![name_engine, "windows-search".into()], names + n),
                 Err(_) => {
                     *error = Some("Windows Search didn't answer, so text files were read instead.".into());
@@ -350,11 +420,16 @@ pub struct DriveStatus {
 pub async fn instant_search_status() -> InstantStatus {
     #[cfg(windows)]
     {
-        tauri::async_runtime::spawn_blocking(helper::status).await.unwrap_or_default()
+        tauri::async_runtime::spawn_blocking(helper::status)
+            .await
+            .unwrap_or_default()
     }
     #[cfg(not(windows))]
     {
-        InstantStatus { state: "unsupported".into(), ..Default::default() }
+        InstantStatus {
+            state: "unsupported".into(),
+            ..Default::default()
+        }
     }
 }
 
@@ -363,7 +438,9 @@ pub async fn instant_search_status() -> InstantStatus {
 pub async fn enable_instant_search() -> Result<(), String> {
     #[cfg(windows)]
     {
-        tauri::async_runtime::spawn_blocking(helper::enable).await.map_err(|e| e.to_string())?
+        tauri::async_runtime::spawn_blocking(helper::enable)
+            .await
+            .map_err(|e| e.to_string())?
     }
     #[cfg(not(windows))]
     {
@@ -375,7 +452,9 @@ pub async fn enable_instant_search() -> Result<(), String> {
 pub async fn disable_instant_search() -> Result<(), String> {
     #[cfg(windows)]
     {
-        tauri::async_runtime::spawn_blocking(helper::disable).await.map_err(|e| e.to_string())?
+        tauri::async_runtime::spawn_blocking(helper::disable)
+            .await
+            .map_err(|e| e.to_string())?
     }
     #[cfg(not(windows))]
     {

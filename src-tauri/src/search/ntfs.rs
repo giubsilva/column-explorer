@@ -46,7 +46,15 @@ impl Volume {
     pub fn open(letter: char) -> Result<Self, String> {
         let path = HSTRING::from(format!(r"\\.\{letter}:"));
         let h = unsafe {
-            CreateFileW(&path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None)
+            CreateFileW(
+                &path,
+                GENERIC_READ,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                None,
+            )
         }
         .map_err(|e| format!("Can't open drive {letter}: {}", e.message()))?;
         Ok(Volume(h))
@@ -75,10 +83,14 @@ impl Volume {
         match self.ioctl::<u8>(FSCTL_QUERY_USN_JOURNAL, None, &mut out) {
             Ok(_) => {}
             Err(e) if e.code() == ERROR_JOURNAL_NOT_ACTIVE.to_hresult() => {
-                let create = CREATE_USN_JOURNAL_DATA { MaximumSize: 32 << 20, AllocationDelta: 8 << 20 };
+                let create = CREATE_USN_JOURNAL_DATA {
+                    MaximumSize: 32 << 20,
+                    AllocationDelta: 8 << 20,
+                };
                 self.ioctl(FSCTL_CREATE_USN_JOURNAL, Some(&create), &mut [])
                     .map_err(|e| format!("Couldn't turn on the change journal: {}", e.message()))?;
-                self.ioctl::<u8>(FSCTL_QUERY_USN_JOURNAL, None, &mut out).map_err(|e| e.message())?;
+                self.ioctl::<u8>(FSCTL_QUERY_USN_JOURNAL, None, &mut out)
+                    .map_err(|e| e.message())?;
             }
             Err(e) => return Err(e.message()),
         }
@@ -154,7 +166,11 @@ impl NtfsIndex {
         let mut index = Index::new(&format!("{letter}:\\"));
         let mut frn = HashMap::with_capacity(1 << 20);
         let mut parents: Vec<u64> = vec![0];
-        let mut input = MFT_ENUM_DATA_V0 { StartFileReferenceNumber: 0, LowUsn: 0, HighUsn: j.NextUsn };
+        let mut input = MFT_ENUM_DATA_V0 {
+            StartFileReferenceNumber: 0,
+            LowUsn: 0,
+            HighUsn: j.NextUsn,
+        };
         let mut buf = vec![0u8; 1 << 20];
         loop {
             if stop() {
@@ -182,11 +198,21 @@ impl NtfsIndex {
         }
         // Second pass: link every item to its folder.
         for (id, p) in parents.iter().enumerate().skip(1) {
-            let pid = if record(*p) == 5 { 0 } else { frn.get(p).copied().unwrap_or(0) };
+            let pid = if record(*p) == 5 {
+                0
+            } else {
+                frn.get(p).copied().unwrap_or(0)
+            };
             index.set_parent(id as u32, pid);
         }
         index.meta = [j.UsnJournalID, j.NextUsn as u64, 0, 0];
-        Ok(NtfsIndex { index, frn, journal_id: j.UsnJournalID, next_usn: j.NextUsn, dirty: true })
+        Ok(NtfsIndex {
+            index,
+            frn,
+            journal_id: j.UsnJournalID,
+            next_usn: j.NextUsn,
+            dirty: true,
+        })
     }
 
     /// Rebuild the lookup table after loading a saved index.
@@ -199,14 +225,29 @@ impl NtfsIndex {
         }
         let journal_id = index.meta[0];
         let next_usn = index.meta[1] as i64;
-        NtfsIndex { index, frn, journal_id, next_usn, dirty: false }
+        NtfsIndex {
+            index,
+            frn,
+            journal_id,
+            next_usn,
+            dirty: false,
+        }
     }
 
     /// Apply journal records. Returns the number of changes.
     fn apply(&mut self, buf: &[u8]) -> usize {
         let mut changes = 0;
         let mut updates = Vec::new();
-        records(buf, |r| updates.push((r.frn, r.parent, r.reason, r.attrs, String::from_utf16_lossy(r.name), r.usn)));
+        records(buf, |r| {
+            updates.push((
+                r.frn,
+                r.parent,
+                r.reason,
+                r.attrs,
+                String::from_utf16_lossy(r.name),
+                r.usn,
+            ))
+        });
         for (frn, parent, reason, attrs, name, _usn) in updates {
             if reason & REASON_DELETE != 0 {
                 if let Some(id) = self.frn.remove(&frn) {
@@ -241,7 +282,13 @@ impl NtfsIndex {
     /// Read journal entries after `next_usn`. With `wait`, blocks inside Windows until
     /// something changes (no CPU used while waiting). Returns Ok(changes) or Err if the
     /// journal moved on and the index must be rebuilt.
-    pub fn read_changes(vol: &Volume, journal_id: u64, next_usn: i64, wait: bool, buf: &mut [u8]) -> Result<(i64, usize), String> {
+    pub fn read_changes(
+        vol: &Volume,
+        journal_id: u64,
+        next_usn: i64,
+        wait: bool,
+        buf: &mut [u8],
+    ) -> Result<(i64, usize), String> {
         let input = READ_USN_JOURNAL_DATA_V0 {
             StartUsn: next_usn,
             ReasonMask: REASON_CREATE | REASON_DELETE | REASON_RENAME_NEW | REASON_RENAME_OLD | REASON_BASIC_INFO,
@@ -250,7 +297,9 @@ impl NtfsIndex {
             BytesToWaitFor: if wait { 1 } else { 0 },
             UsnJournalID: journal_id,
         };
-        let got = vol.ioctl(FSCTL_READ_USN_JOURNAL, Some(&input), buf).map_err(|e| e.message())?;
+        let got = vol
+            .ioctl(FSCTL_READ_USN_JOURNAL, Some(&input), buf)
+            .map_err(|e| e.message())?;
         if got < 8 {
             return Ok((next_usn, 0));
         }

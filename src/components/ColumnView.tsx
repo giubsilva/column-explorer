@@ -49,7 +49,10 @@ export function ColumnView(p: Props) {
   // While you move up and down in one column, what follows it swaps between a folder
   // column and the preview, which have different widths. Hold the widest size seen
   // so the scroll area never shrinks under you and snaps the view back and forth.
-  const prefix = p.columns.slice(0, p.activeCol + 1).map((c) => c.path).join("|");
+  const prefix = p.columns
+    .slice(0, p.activeCol + 1)
+    .map((c) => c.path)
+    .join("|");
   useLayoutEffect(() => {
     const el = scroller.current;
     const pad = spacer.current;
@@ -111,7 +114,11 @@ export function ColumnView(p: Props) {
       {p.columns.map((col, i) => {
         const entries = p.visible(i);
         return (
-          <div className="column-wrap" key={i} style={{ width: p.widths[i] || `calc(${DEFAULT_COLUMN_WIDTH}px * var(--text-scale, 1))` }}>
+          <div
+            className="column-wrap"
+            key={i}
+            style={{ width: p.widths[i] || `calc(${DEFAULT_COLUMN_WIDTH}px * var(--text-scale, 1))` }}
+          >
             <ColumnList p={p} i={i} col={col} entries={entries} />
             <div
               className="col-resizer"
@@ -127,7 +134,6 @@ export function ColumnView(p: Props) {
     </div>
   );
 }
-
 
 /** One column's list of items. Long folders draw only the rows in view (windowed.ts). */
 function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; entries: Entry[] }) {
@@ -189,7 +195,9 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
                 onCancel={p.onRenameCancel}
               />
             ) : (
-              <span className="row-name"><Highlight text={entry.name} query={p.query(i)} /></span>
+              <span className="row-name">
+                <Highlight text={entry.name} query={p.query(i)} />
+              </span>
             )}
             {entry.sync && <SyncBadge state={entry.sync} />}
             {entry.isDir && <span className="chevron">›</span>}

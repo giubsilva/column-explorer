@@ -22,7 +22,10 @@ fn bgra_to_png_data_url(width: u32, height: u32, mut px: Vec<u8>) -> Result<Stri
         let mut w = enc.write_header().map_err(|e| e.to_string())?;
         w.write_image_data(&px).map_err(|e| e.to_string())?;
     }
-    Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(out)))
+    Ok(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(out)
+    ))
 }
 
 #[cfg(windows)]
@@ -42,8 +45,8 @@ pub fn shell_image(path: &str, size: i32, cache_only: bool, icon: bool) -> Resul
     };
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Shell::{
-        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
-        SIIGBF_INCACHEONLY, SIIGBF_THUMBNAILONLY,
+        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIIGBF_INCACHEONLY,
+        SIIGBF_THUMBNAILONLY,
     };
 
     unsafe {
@@ -51,7 +54,11 @@ pub fn shell_image(path: &str, size: i32, cache_only: bool, icon: bool) -> Resul
         let result = (|| -> Result<String, String> {
             let factory: IShellItemImageFactory =
                 SHCreateItemFromParsingName(&HSTRING::from(path), None).map_err(|e| e.message())?;
-            let mut flags = if icon { SIIGBF_ICONONLY } else { SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK };
+            let mut flags = if icon {
+                SIIGBF_ICONONLY
+            } else {
+                SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK
+            };
             if cache_only {
                 // Don't make the sync app download an online-only file just for a preview.
                 flags |= SIIGBF_INCACHEONLY;
@@ -78,7 +85,11 @@ pub fn shell_image(path: &str, size: i32, cache_only: bool, icon: bool) -> Resul
             }
             let bmp = got.ok_or_else(|| "No preview is available for this file.".to_string())?;
             let mut info = BITMAP::default();
-            GetObjectW(HGDIOBJ(bmp.0), std::mem::size_of::<BITMAP>() as i32, Some(&mut info as *mut _ as *mut _));
+            GetObjectW(
+                HGDIOBJ(bmp.0),
+                std::mem::size_of::<BITMAP>() as i32,
+                Some(&mut info as *mut _ as *mut _),
+            );
             let (w, h) = (info.bmWidth, info.bmHeight.abs());
             if w <= 0 || h <= 0 {
                 let _ = DeleteObject(HGDIOBJ(bmp.0));
@@ -98,7 +109,15 @@ pub fn shell_image(path: &str, size: i32, cache_only: bool, icon: bool) -> Resul
             };
             let mut px = vec![0u8; (w * h * 4) as usize];
             let dc = CreateCompatibleDC(None);
-            let lines = GetDIBits(dc, bmp, 0, h as u32, Some(px.as_mut_ptr() as *mut _), &mut bi, DIB_RGB_COLORS);
+            let lines = GetDIBits(
+                dc,
+                bmp,
+                0,
+                h as u32,
+                Some(px.as_mut_ptr() as *mut _),
+                &mut bi,
+                DIB_RGB_COLORS,
+            );
             let _ = DeleteDC(dc);
             let _ = DeleteObject(HGDIOBJ(bmp.0));
             if lines == 0 {

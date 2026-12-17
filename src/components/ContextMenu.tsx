@@ -62,7 +62,8 @@ function MenuPanel(p: Props & { flipFrom?: number; autoFocus?: boolean; onBack?:
 
   // The keyboard starts on the first item, so arrows and Enter work straight away.
   useEffect(() => {
-    if (p.autoFocus) ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    if (p.autoFocus)
+      ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const buttons = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
@@ -130,7 +131,8 @@ function MenuPanel(p: Props & { flipFrom?: number; autoFocus?: boolean; onBack?:
       const width = el.offsetWidth;
       const height = el.offsetHeight;
       let left = p.x;
-      if (left + width > window.innerWidth - 4) left = p.flipFrom != null ? p.flipFrom - width : window.innerWidth - width - 4;
+      if (left + width > window.innerWidth - 4)
+        left = p.flipFrom != null ? p.flipFrom - width : window.innerWidth - width - 4;
       const top = Math.max(4, Math.min(p.y, window.innerHeight - height - 4));
       setPos((old) => (old.left === Math.max(4, left) && old.top === top ? old : { left: Math.max(4, left), top }));
     };

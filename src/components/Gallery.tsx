@@ -44,7 +44,11 @@ function Tile(p: { entry: Entry; size: number; on: boolean; onPick: () => void; 
       onDoubleClick={p.onOpen}
     >
       <div className="tile-img" style={{ height: p.size }}>
-        {url ? <img src={url} alt="" draggable={false} /> : <FileIcon ext={p.entry.extension} isDir={false} size={Math.min(48, p.size / 3)} />}
+        {url ? (
+          <img src={url} alt="" draggable={false} />
+        ) : (
+          <FileIcon ext={p.entry.extension} isDir={false} size={Math.min(48, p.size / 3)} />
+        )}
       </div>
       <div className="tile-name">
         {p.entry.sync && <SyncBadge state={p.entry.sync} />}

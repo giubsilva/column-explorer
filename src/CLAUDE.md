@@ -8,44 +8,44 @@
 
 ## Where things are
 
-| Area | Files | Main exports |
-|---|---|---|
-| App state, keyboard, tabs, split screen | `App.tsx` | `App` |
-| One file pane: columns, history, actions | `components/ExplorerPane.tsx` | `ExplorerPane` |
-| Column view, rename box | `components/ColumnView.tsx` | `ColumnView`, `RenameBox` |
-| Details view, sorting | `components/DetailsView.tsx` | `DetailsView`, `sortEntries` |
-| Gallery view | `components/Gallery.tsx` | `Gallery` |
-| Sidebar: places, drives, Linux, pins | `components/Sidebar.tsx` | `Sidebar` |
-| Toolbar | `components/Toolbar.tsx` | `Toolbar` |
-| Tab bar | `components/TabBar.tsx` | `TabBar`, `TAB_COLORS` |
-| Preview panel | `components/Preview.tsx` | `Preview` |
-| Search panel | `components/SearchPanel.tsx`, `fileTypes.ts` | `SearchPanel`, `FILE_TYPES` |
-| Terminal | `components/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
-| Settings | `components/SettingsPanel.tsx` | `SettingsPanel` |
-| Shortcuts list | `components/ShortcutsPanel.tsx`, `shortcuts.ts` | `SHORTCUTS` |
-| Right-click menu | `components/ContextMenu.tsx` | `ContextMenu` |
-| Confirm dialog | `components/ConfirmDialog.tsx` | `confirmDialog` |
-| First-run tutorial | `components/TutorialCard.tsx` | `TUTORIAL_STEPS` |
-| File and place icons | `components/FileIcon.tsx`, `apps.tsx` | `FileIcon`, `EntryIcon` |
-| Apps view | `apps.tsx` | `loadApps` |
+| Area                                     | Files                                                               | Main exports                 |
+| ---------------------------------------- | ------------------------------------------------------------------- | ---------------------------- |
+| App state, keyboard, tabs, split screen  | `App.tsx`                                                           | `App`                        |
+| One file pane: columns, history, actions | `components/ExplorerPane.tsx`                                       | `ExplorerPane`               |
+| Column view, rename box                  | `components/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
+| Details view, sorting                    | `components/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
+| Gallery view                             | `components/Gallery.tsx`                                            | `Gallery`                    |
+| Sidebar: places, drives, Linux, pins     | `components/Sidebar.tsx`                                            | `Sidebar`                    |
+| Toolbar                                  | `components/Toolbar.tsx`                                            | `Toolbar`                    |
+| Tab bar                                  | `components/TabBar.tsx`                                             | `TabBar`, `TAB_COLORS`       |
+| Preview panel                            | `components/Preview.tsx`                                            | `Preview`                    |
+| Search panel                             | `components/SearchPanel.tsx`, `fileTypes.ts`                        | `SearchPanel`, `FILE_TYPES`  |
+| Terminal                                 | `components/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
+| Settings                                 | `components/SettingsPanel.tsx`                                      | `SettingsPanel`              |
+| Shortcuts list                           | `components/ShortcutsPanel.tsx`, `shortcuts.ts`                     | `SHORTCUTS`                  |
+| Right-click menu                         | `components/ContextMenu.tsx`                                        | `ContextMenu`                |
+| Confirm dialog                           | `components/ConfirmDialog.tsx`                                      | `confirmDialog`              |
+| First-run tutorial                       | `components/TutorialCard.tsx`                                       | `TUTORIAL_STEPS`             |
+| File and place icons                     | `components/FileIcon.tsx`, `apps.tsx`                               | `FileIcon`, `EntryIcon`      |
+| Apps view                                | `apps.tsx`                                                          | `loadApps`                   |
 
 ## Shared modules
 
-| Module | Purpose |
-|---|---|
-| `api.ts` | Typed calls into Rust (`api.*`). Add each new Tauri command here. |
-| `types.ts` | Shared types (`Entry`, `SidePlace`, `Column`, …) |
-| `paths.ts` | Windows path helpers (`parentOf`, `samePath`, …) |
-| `format.ts` | Sizes, dates, file kinds |
-| `folderSort.ts` | Each folder's saved sort order |
-| `session.ts` | Saves and restores tabs |
-| `windowed.ts` | Lists over 300 rows draw only the rows in view |
-| `dnd.ts` | Drag and drop |
-| `fuzzy.tsx` | Fuzzy filter and match highlight |
-| `sizes.ts` | Text and icon sizes |
-| `perf.ts` | Start-up timings |
-| `shared.ts` | `Shared`: app-wide state and actions that every pane uses |
-| `styles.css` | All styles. Search for the class name. Do not read the whole file. |
+| Module          | Purpose                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| `api.ts`        | Typed calls into Rust (`api.*`). Add each new Tauri command here.  |
+| `types.ts`      | Shared types (`Entry`, `SidePlace`, `Column`, …)                   |
+| `paths.ts`      | Windows path helpers (`parentOf`, `samePath`, …)                   |
+| `format.ts`     | Sizes, dates, file kinds                                           |
+| `folderSort.ts` | Each folder's saved sort order                                     |
+| `session.ts`    | Saves and restores tabs                                            |
+| `windowed.ts`   | Lists over 300 rows draw only the rows in view                     |
+| `dnd.ts`        | Drag and drop                                                      |
+| `fuzzy.tsx`     | Fuzzy filter and match highlight                                   |
+| `sizes.ts`      | Text and icon sizes                                                |
+| `perf.ts`       | Start-up timings                                                   |
+| `shared.ts`     | `Shared`: app-wide state and actions that every pane uses          |
+| `styles.css`    | All styles. Search for the class name. Do not read the whole file. |
 
 ## Rules
 

@@ -56,7 +56,11 @@ function StartupSavings({ on }: { on: boolean }) {
           Kept ready in the background:{" "}
           <b>
             about {secs(warmMs)}{" "}
-            <small>{warm != null ? `(measured on this PC, last ${stats.warm.length})` : "(estimate until it has been measured)"}</small>
+            <small>
+              {warm != null
+                ? `(measured on this PC, last ${stats.warm.length})`
+                : "(estimate until it has been measured)"}
+            </small>
           </b>
         </div>
         {cold != null && cold > warmMs && (
@@ -130,7 +134,9 @@ export function SettingsPanel(p: Props) {
               <input type="checkbox" checked={p.restore} onChange={(e) => p.onRestore(e.target.checked)} />
               <span>
                 Reopen my tabs, split screen and tab names when the app starts
-                <small>Terminals restart in their last folder. Programs that were running in them aren't restarted.</small>
+                <small>
+                  Terminals restart in their last folder. Programs that were running in them aren't restarted.
+                </small>
               </span>
             </label>
           </section>
@@ -142,8 +148,8 @@ export function SettingsPanel(p: Props) {
               <span>
                 Keep ready in the background, so it opens at once
                 <small>
-                  Starts hidden when you sign in to Windows, with an icon in the taskbar tray. Closing the window hides it
-                  instead of quitting. Win+E, Ctrl+Alt+E and the Start menu then just show it.
+                  Starts hidden when you sign in to Windows, with an icon in the taskbar tray. Closing the window hides
+                  it instead of quitting. Win+E, Ctrl+Alt+E and the Start menu then just show it.
                 </small>
               </span>
             </label>
@@ -157,8 +163,8 @@ export function SettingsPanel(p: Props) {
               <span>
                 Name terminal tabs after their folder or running command
                 <small>
-                  Adds a small prompt hook to PowerShell and Command Prompt terminals opened in this app. It's also what makes
-                  "cd here" possible. Applies to terminals opened after the change.
+                  Adds a small prompt hook to PowerShell and Command Prompt terminals opened in this app. It's also what
+                  makes "cd here" possible. Applies to terminals opened after the change.
                 </small>
               </span>
             </label>
@@ -167,8 +173,8 @@ export function SettingsPanel(p: Props) {
           <section>
             <h4>Terminal profiles</h4>
             <p className="settings-hint">
-              Presets for a shell, starting folder, colours and a fixed tab name. Open them from the ▾ next to the new-tab button,
-              or from Open terminal in a folder's menu.
+              Presets for a shell, starting folder, colours and a fixed tab name. Open them from the ▾ next to the
+              new-tab button, or from Open terminal in a folder's menu.
             </p>
             {p.profiles.map((pr) => (
               <div className="profile-row" key={pr.id}>
@@ -184,7 +190,9 @@ export function SettingsPanel(p: Props) {
                         {s.label}
                       </option>
                     ))}
-                    {!p.shells.some((s) => s.id === pr.shell) && <option value={pr.shell}>{pr.shell} (not found)</option>}
+                    {!p.shells.some((s) => s.id === pr.shell) && (
+                      <option value={pr.shell}>{pr.shell} (not found)</option>
+                    )}
                   </select>
                 </label>
                 <label className="wide">
