@@ -1,0 +1,360 @@
+/* ---------- Search panel (Ctrl+Shift+F) ---------- */
+.modal.search-panel:focus {
+  outline: none;
+}
+.modal.search-panel {
+  width: min(1040px, 94vw);
+  height: min(680px, 80vh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+.sp-top {
+  border-bottom: 1px solid var(--border);
+}
+.sp-top .sc-search {
+  border-bottom: 0;
+  padding-bottom: 6px;
+}
+.sp-clear {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+}
+.sp-clear:hover {
+  background: var(--selected-inactive);
+}
+.sp-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: sp-spin 0.7s linear infinite;
+}
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sp-scopes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 10px;
+}
+.sp-gap {
+  flex: 1;
+}
+.sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+}
+.sp-chip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-chip:hover:not(:disabled) {
+  background: var(--selected-inactive);
+}
+.sp-chip.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sp-chip:disabled {
+  opacity: 0.45;
+}
+.sp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.sp-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+.sp-side {
+  width: calc(300px * var(--text-scale));
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+}
+.sp-side .preview {
+  width: auto;
+}
+.sp-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.sp-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sr-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: default;
+}
+.sr-row.on {
+  background: var(--accent-soft);
+}
+.sr-icon {
+  display: inline-flex;
+  padding-top: 2px;
+}
+.sr-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sr-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sr-cloud {
+  display: inline-flex;
+  color: var(--muted);
+}
+.sr-path,
+.sr-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.sr-line {
+  font-family: "Cascadia Mono", Consolas, monospace;
+}
+.sr-ln {
+  margin-right: 8px;
+  opacity: 0.7;
+}
+.sp-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+.sp-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-instant > span,
+.sp-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.sp-enable {
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+}
+.sp-enable:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.sp-ready {
+  color: var(--accent);
+}
+.sp-link {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.sp-keys {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+.sp-keys kbd {
+  margin-right: 3px;
+}
+.sr-nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.sp-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+}
+.sp-seg button:hover:not(.on) {
+  background: var(--selected-inactive);
+}
+.sp-seg button.on {
+  background: var(--accent);
+  color: #fff;
+}
+.sp-seg button:disabled {
+  opacity: 0.4;
+}
+
+/* Search: the Type filter (before a search). */
+.sp-type {
+  position: relative;
+}
+.sp-type-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.sp-type-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+}
+.sp-type-menu button:hover,
+.sp-type-menu button:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: #fff;
+}
+.sp-type-menu hr {
+  margin: 4px 2px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.sp-check {
+  display: inline-flex;
+  width: 16px;
+  justify-content: center;
+}
+
+/* Search: results by type (after a search), then by extension inside a type. */
+.sp-results {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sp-results .sp-list {
+  min-height: 0;
+}
+.sr-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.sr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sr-chips.sub {
+  padding-left: 14px;
+}
+.sr-chips .sp-chip {
+  padding: 2px 9px;
+}
+.sr-n {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-chip.on .sr-n {
+  color: inherit;
+  opacity: 0.75;
+}
+.sr-group {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 4px 10px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sr-group .sr-n {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Windows' own file icons (View > Icon size sets their size in lists). */
+.row > .sys-icon:first-child,
+.drow .name > .sys-icon:first-child {
+  width: var(--icon);
+  height: var(--icon);
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.sys-icon {
+  object-fit: contain;
+}

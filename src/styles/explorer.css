@@ -1,0 +1,262 @@
+/* Main area */
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  /* Bars stay solid so nothing behind the window shows through them. */
+  background: var(--panel);
+}
+.nav-buttons {
+  display: flex;
+  gap: 2px;
+}
+.toolbar button {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font-size: 15px;
+}
+.toolbar button:hover:not(:disabled) {
+  background: var(--selected-inactive);
+}
+.toolbar button:disabled {
+  opacity: 0.35;
+}
+.toolbar .toggle {
+  font-size: 12px;
+  border-color: var(--border);
+}
+.toolbar .toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.path-form {
+  flex: 1;
+  min-width: 0;
+}
+.path-input,
+.filter-input,
+.rename-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  user-select: text;
+}
+.path-input:focus,
+.filter-input:focus,
+.rename-input:focus {
+  border-color: var(--accent);
+}
+.filter-input {
+  width: 180px;
+}
+
+/* Columns */
+.columns {
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--panel-glass);
+  outline: none;
+}
+.column-wrap {
+  position: relative;
+  flex-shrink: 0;
+  height: 100%;
+}
+.col-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 2;
+}
+.col-resizer:hover,
+body.resizing .col-resizer:active {
+  background: var(--accent);
+  opacity: 0.35;
+}
+body.resizing,
+body.resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.resizing-v,
+body.resizing-v * {
+  cursor: row-resize !important;
+  user-select: none;
+}
+.column {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 4px;
+}
+.column-fill {
+  flex: 1;
+  min-height: 20px;
+}
+/* The space standing in for rows not drawn in a long list (windowed.ts). */
+.rows-gap {
+  flex-shrink: 0;
+}
+.column-msg {
+  padding: 10px;
+  color: var(--muted);
+}
+.column-msg.error {
+  color: var(--danger);
+}
+/* The keyboard is in an empty folder: show "Empty" like a selected row, so it is clear that
+   paste and new folder act here. */
+.column.active > .column-msg.empty {
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--row-h);
+  padding: 0 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.row:hover {
+  background: var(--bg);
+}
+.row.selected {
+  background: var(--selected-inactive);
+}
+.column.active .row.selected {
+  background: var(--accent);
+  color: #fff;
+}
+.column.active .row.selected svg path[fill="var(--folder)"] {
+  fill: #fff;
+}
+.row.hidden-item {
+  opacity: 0.55;
+}
+.row-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row svg {
+  flex-shrink: 0;
+}
+.chevron {
+  color: var(--muted);
+  font-size: 15px;
+}
+.column.active .row.selected .chevron {
+  color: #fff;
+}
+.rename-input {
+  height: 22px;
+  flex: 1;
+}
+
+/* Preview */
+.preview {
+  width: calc(320px * var(--text-scale));
+  flex-shrink: 0;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.preview-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  max-height: 340px;
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.preview-media img,
+.preview-media video {
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+}
+.preview-text {
+  margin: 0;
+  padding: 10px;
+  width: 100%;
+  align-self: stretch;
+  font:
+    11px/1.45 "Cascadia Mono",
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  user-select: text;
+}
+.preview-name {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  word-break: break-word;
+}
+.preview-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.preview-meta dt {
+  color: var(--muted);
+}
+.preview-meta dd {
+  margin: 0;
+}
+.preview-open {
+  align-self: flex-start;
+  padding: 5px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.statusbar {
+  flex-shrink: 0;
+  display: flex;
+  gap: 16px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--panel);
+}

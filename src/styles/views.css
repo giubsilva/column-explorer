@@ -1,0 +1,235 @@
+/* Details view */
+.details-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--panel-glass);
+}
+.details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.details-header,
+.drow {
+  display: grid;
+  grid-template-columns:
+    minmax(calc(220px * var(--text-scale)), 3fr) 64px minmax(calc(150px * var(--text-scale)), 1.3fr)
+    minmax(calc(110px * var(--text-scale)), 1fr) calc(90px * var(--text-scale));
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 12px;
+}
+.details-header {
+  height: 30px;
+  border-bottom: 1px solid var(--border);
+}
+.dhead {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dhead.right {
+  justify-content: flex-end;
+}
+.dhead:hover:not(.static) {
+  color: var(--text);
+}
+.sort-arrow {
+  font-size: 8px;
+}
+.details-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+.drow {
+  height: calc(var(--row-h) + 2px);
+  flex-shrink: 0;
+  border-radius: 5px;
+  padding: 0 8px;
+}
+.drow:hover {
+  background: var(--bg);
+}
+.drow.selected {
+  background: var(--accent-soft);
+}
+.drow.hidden-item {
+  opacity: 0.55;
+}
+.dcell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+.dcell.name {
+  gap: 8px;
+}
+.dcell.name svg {
+  flex-shrink: 0;
+}
+.dcell.muted {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.dcell.right {
+  justify-content: flex-end;
+}
+.details-wrap .preview {
+  border-left: 1px solid var(--border);
+}
+
+/* Terminal */
+.terminal-pane {
+  background: var(--panel);
+}
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-glass);
+}
+.terminal-header .mono {
+  color: var(--accent);
+}
+.terminal-title {
+  font-weight: 600;
+}
+.terminal-cwd {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.terminal-ended {
+  color: var(--muted);
+  font-size: 12px;
+}
+.terminal-header button {
+  height: 26px;
+  min-width: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+}
+.terminal-host {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 0 8px;
+}
+
+.nav-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tab-close,
+.tab-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.term-icon {
+  color: var(--accent);
+}
+.terminal-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* PDF and page previews */
+.preview.wide {
+  width: 460px;
+}
+.preview-media.pdf {
+  height: 62vh;
+  max-height: none;
+  align-items: stretch;
+}
+.preview-pdf {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+}
+.preview-page {
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  background: #fff;
+}
+.preview-loading {
+  color: var(--muted);
+}
+
+/* Preview turned off: just the file's icon above its details */
+.preview-media.icon-only {
+  min-height: 110px;
+}
+.preview-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.preview-open.secondary {
+  background: var(--selected-inactive);
+  color: inherit;
+}
+
+/* Type-to-filter: matched letters */
+mark.match {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+.row.selected mark.match,
+.drow.selected mark.match {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.filter-input:not(:placeholder-shown) {
+  border-color: var(--accent);
+}
+
+.columns-spacer {
+  flex-shrink: 0;
+  height: 1px;
+}
+
+/* File and folder icons follow View > Icon size */
+.row > svg:first-child,
+.drow .name > svg:first-child,
+.side-item > svg:first-child,
+.side-line > svg:first-child {
+  width: var(--icon);
+  height: var(--icon);
+  flex-shrink: 0;
+}
+.row .sync-badge svg,
+.drow .sync-badge svg {
+  width: max(14px, calc(var(--icon) * 0.75));
+  height: max(14px, calc(var(--icon) * 0.75));
+}

@@ -57,6 +57,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Search: result list and type chips       | `search/SearchResults.tsx`                                        | `SearchResults`                |
 | Search: terms, scoring, highlight        | `search/searchText.tsx`                                           | `termsOf`, `score`, `Words`    |
 | Search panel                             | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`    |
+| Sidebar: folder tree, drive usage bar    | `sidebar/SidebarTree.tsx`                                         | `TreeNode`                     |
 | Sidebar                                  | `sidebar/Sidebar.tsx`                                             | `Sidebar`                      |
 | Terminal                                 | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle`   |
 | Settings                                 | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`                |
@@ -79,7 +80,9 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | `perf.ts`    | Start-up timings                                                  |
 | `shared.ts`  | `Shared`: app-wide state and actions that every pane uses         |
 
-`styles.css` (in `src/`) holds all styles. Search for the class name. Do not read the whole file.
+Styles: `src/styles/` has one file for each area (sidebar, explorer, tabs, search, …).
+`src/styles.css` imports them in order; a later rule wins, so add a rule to its area's file.
+Search for the class name to find its file.
 
 ## Tests
 

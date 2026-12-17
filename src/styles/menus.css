@@ -1,0 +1,133 @@
+/* Context menu and toast */
+.context-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 220px;
+  /* Taller than the window (a small window): scroll inside the menu. */
+  max-height: calc(100vh - 8px);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+}
+.context-menu button:hover:not(:disabled),
+.context-menu button.open {
+  background: var(--accent);
+  color: #fff;
+}
+.context-menu button:disabled {
+  opacity: 0.4;
+}
+.context-menu .menu-icon {
+  width: 18px;
+  display: inline-flex;
+  justify-content: center;
+  opacity: 0.85;
+}
+.context-menu .menu-check {
+  color: var(--accent);
+}
+.context-menu button:hover .menu-check {
+  color: #fff;
+}
+.context-menu .menu-label {
+  flex: 1;
+  white-space: nowrap;
+}
+.context-menu .submenu-arrow {
+  opacity: 0.7;
+}
+.context-menu .quick-row {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.context-menu .quick-row button {
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  font-size: 11.5px;
+  text-align: center;
+}
+.context-menu .quick-icon {
+  color: var(--accent);
+}
+.context-menu .quick-row button:hover .quick-icon,
+.context-menu .quick-row button.danger .quick-icon {
+  color: inherit;
+}
+.context-menu button.danger {
+  color: var(--danger);
+}
+.context-menu button.danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+.context-menu kbd {
+  font: inherit;
+  opacity: 0.6;
+}
+.context-menu hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 4px 6px;
+}
+.toast {
+  position: fixed;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--panel);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+
+/* Sync status marks */
+.sync-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.sync-cloud {
+  color: var(--cloud);
+}
+.sync-pinned,
+.sync-local {
+  color: var(--sync-ok);
+}
+.column.active .row.selected .sync-badge {
+  color: #fff;
+}
+.preview-cloud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.preview-cloud svg {
+  width: 40px;
+  height: 40px;
+}
+.column.active .row.selected .sync-pinned path {
+  stroke: var(--accent);
+}
