@@ -28,7 +28,9 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Area                                    | Files                                                             | Main exports                 |
 | --------------------------------------- | ----------------------------------------------------------------- | ---------------------------- |
 | App state, keyboard, tabs, split screen | `app/App.tsx`                                                     | `App`                        |
+| App-wide keys                           | `app/appKeys.ts`                                                  | `handleAppKey`               |
 | Tab bar                                 | `app/TabBar.tsx`                                                  | `TabBar`, `TAB_COLORS`       |
+| Tab menus: right-click, the + menu      | `app/tabMenus.tsx`                                                | `tabMenus`                   |
 | Saved tabs                              | `app/session.ts`                                                  | `loadSession`, `saveSession` |
 | Shortcuts list                          | `app/ShortcutsPanel.tsx`, `app/shortcuts.ts`                      | `SHORTCUTS`                  |
 | First-run tutorial                      | `app/TutorialCard.tsx`                                            | `TUTORIAL_STEPS`             |
