@@ -165,7 +165,7 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
       }}
     >
       {col.error && <div className="column-msg error">{col.error}</div>}
-      {!col.error && !col.loading && entries.length === 0 && <div className="column-msg">Empty</div>}
+      {!col.error && !col.loading && entries.length === 0 && <div className="column-msg empty">Empty</div>}
       {win.top > 0 && <div className="rows-gap" style={{ height: win.top }} />}
       {entries.slice(win.start, win.end).map((entry) => {
         const selected =

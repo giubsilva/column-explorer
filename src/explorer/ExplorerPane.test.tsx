@@ -104,6 +104,8 @@ describe("history and keys", () => {
     await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(path).toHaveValue(`${HOME}\\Pictures`));
     await user.keyboard("{ArrowRight}");
+    // The empty folder's column is now the active one, so its "Empty" text is highlighted.
+    expect(screen.getByText("Empty").closest(".column")).toHaveClass("active");
     await user.keyboard("{Control>}v{/Control}");
     await waitFor(() =>
       expect(fake.callsOf("paste_items")).toEqual([{ paths: [NOTES], dest: `${HOME}\\Pictures`, cut: false }]),
