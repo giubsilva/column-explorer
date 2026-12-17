@@ -4,6 +4,7 @@
 
 - Tests: `cargo test`
 - One module's tests: `cargo test --lib search::index`
+- A large module keeps its tests in a separate file: `apps.rs` → `apps/tests.rs`.
 - Tests marked `#[ignore]` use the Recycle Bin. Only CI runs them (`-- --include-ignored`). Do not run them on your PC.
 - Lint: `cargo clippy --all-targets -- -D warnings`
 - Format: `cargo fmt`
