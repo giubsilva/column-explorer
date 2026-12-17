@@ -58,7 +58,8 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Tests
         working-directory: src-tauri
-        run: cargo test --locked
+        # Also the ignored tests: they use the Recycle Bin, which is safe on a CI machine only.
+        run: cargo test --locked -- --include-ignored
 
   licences-and-advisories:
     name: Rust dependencies (licences, advisories)

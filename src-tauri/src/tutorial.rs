@@ -16,7 +16,13 @@ pub fn root() -> PathBuf {
 
 /// True when `path` is inside the practice folder (deletes there skip the Recycle Bin).
 pub fn contains(path: &Path) -> bool {
-    let Ok(root) = fs::canonicalize(root()) else {
+    contains_in(&root(), path)
+}
+
+/// `contains` for any practice folder `root`, so tests can use a temporary folder.
+/// Both paths are resolved first: `..` and folder links cannot point out of the folder.
+pub(crate) fn contains_in(root: &Path, path: &Path) -> bool {
+    let Ok(root) = fs::canonicalize(root) else {
         return false;
     };
     match fs::canonicalize(path) {
