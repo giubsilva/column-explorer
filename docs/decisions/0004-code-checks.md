@@ -45,3 +45,11 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
 - `npm run lint` fails on a new finding. To fix an old finding, fix the code and run `npx eslint src --prune-suppressions`.
 - Never add to the suppressions list to make a check pass.
 - `main` accepts only changes whose checks pass.
+
+## Update 2026-12-16: licences and skipped updates
+- BSL-1.0 (Boost) is allowed. notify 9 needs `xxhash-rust`, which uses it.
+  It is permissive and needs no notice in a shipped binary.
+- A Dependabot update that needs code changes is closed. `.github/dependabot.yml` skips that version.
+  Each skip rule names the issue that does the update and removes the rule (#24, #25).
+- The `windows` and `windows-sys` crates stay on the versions that Tauri uses.
+  A newer version builds a second copy of these large crates, for no gain.
