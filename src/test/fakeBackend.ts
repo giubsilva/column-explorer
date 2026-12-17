@@ -159,6 +159,7 @@ export class FakeBackend {
       case "shown_done":
         return null;
       case "list_shells":
+      case "shell_menu_items":
         return [];
       case "hotkey_status":
         return false;
