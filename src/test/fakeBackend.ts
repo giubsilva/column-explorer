@@ -3,7 +3,7 @@
 // so the app code runs unchanged and nothing touches the real disk.
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { Entry, SidebarSources } from "../types";
+import type { Entry, SidebarSources } from "../lib/types";
 
 export const HOME = "C:\\Users\\Sam";
 

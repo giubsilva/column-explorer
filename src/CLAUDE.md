@@ -4,66 +4,85 @@
 
 - App with live reload: `npm run tauri dev`
 - Type check: `npm run typecheck`. Lint: `npm run lint`. Format: `npm run format`.
-- Tests: `npm test`. One file: `npx vitest run src/paths.test.ts`. Coverage: `npm run coverage`.
+- Tests: `npm test`. One file: `npx vitest run src/lib/paths.test.ts`. Coverage: `npm run coverage`.
 - All checks: see "Checks" in `CONTRIBUTING.md`
+
+## Folders
+
+One folder for each feature. Code that more than one feature uses is in `lib/` or `ui/`.
+
+| Folder      | Feature                                                         |
+| ----------- | --------------------------------------------------------------- |
+| `app/`      | App shell: tabs, split screen, app-wide keys, tutorial, help    |
+| `explorer/` | One file pane: column, details and gallery views, preview, apps |
+| `search/`   | Search panel and file types                                     |
+| `sidebar/`  | Sidebar: places, drives, Linux, pins                            |
+| `terminal/` | Terminal tabs                                                   |
+| `settings/` | Settings panel                                                  |
+| `ui/`       | Shared widgets: right-click menu, confirm dialog, icons         |
+| `lib/`      | Shared logic: Rust calls, types, paths, formats, drag and drop  |
+| `test/`     | Test helpers only                                               |
+
+## Where things are
+
+| Area                                     | Files                                                             | Main exports                 |
+| ---------------------------------------- | ----------------------------------------------------------------- | ---------------------------- |
+| App state, keyboard, tabs, split screen  | `app/App.tsx`                                                     | `App`                        |
+| Tab bar                                  | `app/TabBar.tsx`                                                  | `TabBar`, `TAB_COLORS`       |
+| Saved tabs                               | `app/session.ts`                                                  | `loadSession`, `saveSession` |
+| Shortcuts list                           | `app/ShortcutsPanel.tsx`, `app/shortcuts.ts`                      | `SHORTCUTS`                  |
+| First-run tutorial                       | `app/TutorialCard.tsx`                                            | `TUTORIAL_STEPS`             |
+| One file pane: columns, history, actions | `explorer/ExplorerPane.tsx`                                       | `ExplorerPane`               |
+| Column view, rename box                  | `explorer/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
+| Details view, sorting                    | `explorer/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
+| Gallery view                             | `explorer/Gallery.tsx`                                            | `Gallery`                    |
+| Preview panel                            | `explorer/Preview.tsx`                                            | `Preview`                    |
+| Toolbar                                  | `explorer/Toolbar.tsx`                                            | `Toolbar`                    |
+| Each folder's saved sort order           | `explorer/folderSort.ts`                                          | `useFolderSorts`             |
+| Long lists (over 300 rows)               | `explorer/windowed.ts`                                            | `useWindowed`                |
+| Apps view, app and entry icons           | `explorer/apps.tsx`                                               | `loadApps`, `EntryIcon`      |
+| Search panel                             | `search/SearchPanel.tsx`, `search/fileTypes.ts`                   | `SearchPanel`, `FILE_TYPES`  |
+| Sidebar                                  | `sidebar/Sidebar.tsx`                                             | `Sidebar`                    |
+| Terminal                                 | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
+| Settings                                 | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`              |
+| Right-click menu                         | `ui/ContextMenu.tsx`                                              | `ContextMenu`                |
+| Confirm dialog                           | `ui/ConfirmDialog.tsx`                                            | `confirmDialog`              |
+| File and place icons                     | `ui/FileIcon.tsx`                                                 | `FileIcon`                   |
+
+## Shared logic (`lib/`)
+
+| Module      | Purpose                                                           |
+| ----------- | ----------------------------------------------------------------- |
+| `api.ts`    | Typed calls into Rust (`api.*`). Add each new Tauri command here. |
+| `types.ts`  | Shared types (`Entry`, `SidePlace`, `Column`, …)                  |
+| `paths.ts`  | Windows path helpers (`parentOf`, `samePath`, …)                  |
+| `format.ts` | Sizes, dates, file kinds                                          |
+| `fuzzy.tsx` | Fuzzy filter and match highlight                                  |
+| `dnd.ts`    | Drag and drop                                                     |
+| `sizes.ts`  | Text and icon sizes                                               |
+| `perf.ts`   | Start-up timings                                                  |
+| `shared.ts` | `Shared`: app-wide state and actions that every pane uses         |
+
+`styles.css` (in `src/`) holds all styles. Search for the class name. Do not read the whole file.
 
 ## Tests
 
-- A test file is next to the file it tests: `paths.ts` → `paths.test.ts`.
+- A test file is next to the file it tests: `lib/paths.ts` → `lib/paths.test.ts`.
 - Import `describe`, `it` and `expect` from `vitest`.
 - Tests never call Rust. Use made-up names, such as "Sam", in paths.
 - A module that reads `localStorage` when it loads: use `vi.resetModules()` and a dynamic `import()` in each test.
-- Screen tests (`App.test.tsx`): start the fake Rust side with `fakeBackend([...paths])` from `test/fakeBackend.ts`,
-  then render `<App />`.
+- Screen tests (`app/App.test.tsx`): start the fake Rust side with `fakeBackend([...paths])` from
+  `test/fakeBackend.ts`, then render `<App />`.
   - Act like a user: `userEvent` clicks and keys. Find items by text, title, label or role. Do not use class names.
   - Check the commands sent with `fake.callsOf("rename_path")`. Make a command fail with `fake.answers.set(...)`.
   - A new Tauri command: add its answer to `fakeBackend.ts`. `fake.unknown` lists commands without one.
 - `test/setup.ts` runs before each test file: it adds missing browser features and cleans up after each test.
 
-## Where things are
-
-| Area                                     | Files                                                               | Main exports                 |
-| ---------------------------------------- | ------------------------------------------------------------------- | ---------------------------- |
-| App state, keyboard, tabs, split screen  | `App.tsx`                                                           | `App`                        |
-| One file pane: columns, history, actions | `components/ExplorerPane.tsx`                                       | `ExplorerPane`               |
-| Column view, rename box                  | `components/ColumnView.tsx`                                         | `ColumnView`, `RenameBox`    |
-| Details view, sorting                    | `components/DetailsView.tsx`                                        | `DetailsView`, `sortEntries` |
-| Gallery view                             | `components/Gallery.tsx`                                            | `Gallery`                    |
-| Sidebar: places, drives, Linux, pins     | `components/Sidebar.tsx`                                            | `Sidebar`                    |
-| Toolbar                                  | `components/Toolbar.tsx`                                            | `Toolbar`                    |
-| Tab bar                                  | `components/TabBar.tsx`                                             | `TabBar`, `TAB_COLORS`       |
-| Preview panel                            | `components/Preview.tsx`                                            | `Preview`                    |
-| Search panel                             | `components/SearchPanel.tsx`, `fileTypes.ts`                        | `SearchPanel`, `FILE_TYPES`  |
-| Terminal                                 | `components/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts` | `TerminalPane`, `parseTitle` |
-| Settings                                 | `components/SettingsPanel.tsx`                                      | `SettingsPanel`              |
-| Shortcuts list                           | `components/ShortcutsPanel.tsx`, `shortcuts.ts`                     | `SHORTCUTS`                  |
-| Right-click menu                         | `components/ContextMenu.tsx`                                        | `ContextMenu`                |
-| Confirm dialog                           | `components/ConfirmDialog.tsx`                                      | `confirmDialog`              |
-| First-run tutorial                       | `components/TutorialCard.tsx`                                       | `TUTORIAL_STEPS`             |
-| File and place icons                     | `components/FileIcon.tsx`, `apps.tsx`                               | `FileIcon`, `EntryIcon`      |
-| Apps view                                | `apps.tsx`                                                          | `loadApps`                   |
-
-## Shared modules
-
-| Module          | Purpose                                                            |
-| --------------- | ------------------------------------------------------------------ |
-| `api.ts`        | Typed calls into Rust (`api.*`). Add each new Tauri command here.  |
-| `types.ts`      | Shared types (`Entry`, `SidePlace`, `Column`, …)                   |
-| `paths.ts`      | Windows path helpers (`parentOf`, `samePath`, …)                   |
-| `format.ts`     | Sizes, dates, file kinds                                           |
-| `folderSort.ts` | Each folder's saved sort order                                     |
-| `session.ts`    | Saves and restores tabs                                            |
-| `windowed.ts`   | Lists over 300 rows draw only the rows in view                     |
-| `dnd.ts`        | Drag and drop                                                      |
-| `fuzzy.tsx`     | Fuzzy filter and match highlight                                   |
-| `sizes.ts`      | Text and icon sizes                                                |
-| `perf.ts`       | Start-up timings                                                   |
-| `shared.ts`     | `Shared`: app-wide state and actions that every pane uses          |
-| `styles.css`    | All styles. Search for the class name. Do not read the whole file. |
-
 ## Rules
 
-- The UI calls Rust only through `api.ts`.
+- Put new code in the folder of its feature. Move code to `lib/` or `ui/` when a second feature needs it.
+- A feature folder may import from `lib/` and `ui/`. Keep imports between feature folders few.
+- The UI calls Rust only through `lib/api.ts`.
 - Saved settings use `localStorage`. The keys are listed in `docs/architecture.md`.
 - Do not call a side effect inside a `setState` updater. React StrictMode runs updaters twice.
 - Handle each promise: `await` it, return it, or add `.catch`. Use `void` only when a failure is harmless.

@@ -1,4 +1,4 @@
-import { kindOf, type Kind } from "../format";
+import { kindOf, type Kind } from "../lib/format";
 
 const COLORS: Record<Kind, string> = {
   folder: "var(--folder)",

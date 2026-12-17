@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronDown, Folder, Globe, Pin, Plus, SquareChevronRight, SquareTerminal, X } from "lucide-react";
-import type { ShellInfo, TabColor } from "../types";
-import { PlaceIcon } from "./FileIcon";
+import type { ShellInfo, TabColor } from "../lib/types";
+import { PlaceIcon } from "../ui/FileIcon";
 
 /** Accent colours a tab can have (top line and dot). */
 export const TAB_COLORS: Record<TabColor, string> = {

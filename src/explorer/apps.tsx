@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { LayoutGrid } from "lucide-react";
-import { api } from "./api";
-import type { Entry } from "./types";
-import { FileIcon } from "./components/FileIcon";
-import { kindOf } from "./format";
-import { currentIconSize } from "./sizes";
+import { api } from "../lib/api";
+import type { Entry } from "../lib/types";
+import { FileIcon } from "../ui/FileIcon";
+import { kindOf } from "../lib/format";
+import { currentIconSize } from "../lib/sizes";
 
 // ---- The app list, shown like a folder -------------------------------------------
 

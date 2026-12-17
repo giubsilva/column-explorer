@@ -11,20 +11,20 @@ import type {
   TabGroup,
   TabLabel,
   TermProfile,
-} from "./types";
-import type { Shared } from "./shared";
-import { api, errorText } from "./api";
-import { APPS, baseName, parentOf, samePath } from "./paths";
-import { setDropHandler } from "./dnd";
-import { Sidebar } from "./components/Sidebar";
-import { TabBar, TAB_COLORS, type TabInfo } from "./components/TabBar";
-import { ContextMenu, type MenuItem } from "./components/ContextMenu";
+} from "../lib/types";
+import type { Shared } from "../lib/shared";
+import { api, errorText } from "../lib/api";
+import { APPS, baseName, parentOf, samePath } from "../lib/paths";
+import { setDropHandler } from "../lib/dnd";
+import { Sidebar } from "../sidebar/Sidebar";
+import { TabBar, TAB_COLORS, type TabInfo } from "./TabBar";
+import { ContextMenu, type MenuItem } from "../ui/ContextMenu";
 import { claimSession, loadSession, saveSession } from "./session";
-import { markShown } from "./perf";
-import { SCHEMES } from "./terminalSchemes";
-import type { TermInfo } from "./termTitle";
-import { ExplorerPane } from "./components/ExplorerPane";
-import { TutorialCard, TUTORIAL_STEPS } from "./components/TutorialCard";
+import { markShown } from "../lib/perf";
+import { SCHEMES } from "../terminal/terminalSchemes";
+import type { TermInfo } from "../terminal/termTitle";
+import { ExplorerPane } from "../explorer/ExplorerPane";
+import { TutorialCard, TUTORIAL_STEPS } from "./TutorialCard";
 import { pressKeys, type Shortcut } from "./shortcuts";
 import {
   Eraser,
@@ -40,16 +40,16 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { applySizes, DEFAULT_ICON, DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "./sizes";
-import { ConfirmHost } from "./components/ConfirmDialog";
+import { applySizes, DEFAULT_ICON, DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../lib/sizes";
+import { ConfirmHost } from "../ui/ConfirmDialog";
 
 // Loaded when first needed, so the first folder shows sooner. The terminal (xterm) is
 // the largest; it's fetched in the background once the first folder is on screen.
-const loadTerminal = () => import("./components/TerminalPane");
+const loadTerminal = () => import("../terminal/TerminalPane");
 const TerminalPane = lazy(() => loadTerminal().then((m) => ({ default: m.TerminalPane })));
-const SettingsPanel = lazy(() => import("./components/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
-const SearchPanel = lazy(() => import("./components/SearchPanel").then((m) => ({ default: m.SearchPanel })));
-const ShortcutsPanel = lazy(() => import("./components/ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel })));
+const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
+const SearchPanel = lazy(() => import("../search/SearchPanel").then((m) => ({ default: m.SearchPanel })));
+const ShortcutsPanel = lazy(() => import("./ShortcutsPanel").then((m) => ({ default: m.ShortcutsPanel })));
 
 type Theme = "light" | "dark";
 

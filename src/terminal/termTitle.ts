@@ -1,4 +1,4 @@
-import type { ShellInfo } from "./types";
+import type { ShellInfo } from "../lib/types";
 
 /** What a terminal's window title (OSC 0/2) tells us. */
 export interface TermInfo {

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { Column, Entry } from "../types";
-import { SyncBadge } from "./FileIcon";
-import { dropTarget, endDrag } from "../dnd";
-import { Highlight } from "../fuzzy";
-import { EntryIcon } from "../apps";
-import { revealRow, useWindowed } from "../windowed";
+import type { Column, Entry } from "../lib/types";
+import { SyncBadge } from "../ui/FileIcon";
+import { dropTarget, endDrag } from "../lib/dnd";
+import { Highlight } from "../lib/fuzzy";
+import { EntryIcon } from "./apps";
+import { revealRow, useWindowed } from "./windowed";
 
 export interface Mods {
   ctrl: boolean;

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import type { Entry } from "../types";
-import { api, errorText } from "../api";
-import { formatDate, formatSize, kindOf, SHELL_IMAGE } from "../format";
-import { SyncBadge } from "./FileIcon";
-import { AppIcon, SysIcon } from "../apps";
+import type { Entry } from "../lib/types";
+import { api, errorText } from "../lib/api";
+import { formatDate, formatSize, kindOf, SHELL_IMAGE } from "../lib/format";
+import { SyncBadge } from "../ui/FileIcon";
+import { AppIcon, SysIcon } from "./apps";
 import { Grid3x3 } from "lucide-react";
 
 const TEXT_PREVIEW_LIMIT = 5 * 1024 * 1024;

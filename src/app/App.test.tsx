@@ -6,7 +6,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { fakeBackend, HOME, rustError } from "./test/fakeBackend";
+import { fakeBackend, HOME, rustError } from "../test/fakeBackend";
 
 const DOCS = `${HOME}\\Documents`;
 const NOTES = `${HOME}\\notes.txt`;

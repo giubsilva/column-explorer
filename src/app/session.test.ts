@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PaneModel, ShellInfo, TabGroup } from "./types";
+import type { PaneModel, ShellInfo, TabGroup } from "../lib/types";
 
 // session.ts keeps "is this window the owner" in module state, so each test loads a fresh copy.
 const load = async () => {

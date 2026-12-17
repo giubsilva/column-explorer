@@ -12,7 +12,7 @@ How the parts of Column Explorer fit together. For file-level detail, see the co
 | Search helper | Same `.exe` with a command-line flag, run as an elevated scheduled task | Reads the NTFS master file table for instant name search |
 | Installer | NSIS (Tauri bundler), per-user install | Installs to the user's profile; no admin rights needed |
 
-The UI calls Rust through Tauri commands (`invoke`). All calls go through `src/api.ts`.
+The UI calls Rust through Tauri commands (`invoke`). All calls go through `src/lib/api.ts`.
 Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal output.
 
 ## Threads
