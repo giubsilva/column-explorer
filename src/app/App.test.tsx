@@ -3,28 +3,10 @@
 // so they keep working when the code is split into smaller files.
 import { emit } from "@tauri-apps/api/event";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { fakeBackend, HOME, rustError } from "../test/fakeBackend";
-
-const DOCS = `${HOME}\\Documents`;
-const NOTES = `${HOME}\\notes.txt`;
-
-/** Starts the app on Home with a few made-up files, and waits for the first folder. */
-async function start(more: string[] = []) {
-  const fake = fakeBackend([`${DOCS}\\Budget 2026.xlsx`, `${DOCS}\\Report.pdf`, `${HOME}\\Pictures\\`, NOTES, ...more]);
-  const user = userEvent.setup();
-  const view = render(<App />);
-  await screen.findByTitle("Documents");
-  return { fake, user, view };
-}
-
-/** A row in the column view. Rows show the full name as their tooltip. */
-const row = (name: string) => screen.queryByTitle(name);
-
-/** The tab bar. It has no ARIA tab roles yet, so it is found by its class. */
-const tabBar = () => within(document.querySelector<HTMLElement>(".tabbar")!);
+import { DOCS, NOTES, row, startApp as start, tabBar } from "../test/startApp";
 
 describe("start-up", () => {
   it("opens Home, lists its items and shows the sidebar", async () => {
@@ -150,7 +132,7 @@ describe("search", () => {
 
 describe("tabs", () => {
   it("brings the tabs back after a restart", async () => {
-    const { user, view } = await start();
+    const { user, view, App: SameApp } = await start();
     await user.click(row("Documents")!);
     // Ctrl+Enter opens the selected folder in a new tab.
     await user.keyboard("{Control>}{Enter}{/Control}");
@@ -160,7 +142,8 @@ describe("tabs", () => {
     await waitFor(() => expect(localStorage.getItem("session")).toContain("Documents"), { timeout: 3000 });
 
     view.unmount();
-    render(<App />);
+    // The same modules as before: this window still owns the saved tabs.
+    render(<SameApp />);
     await waitFor(() => expect(tabBar().getAllByTitle(DOCS)).toHaveLength(2));
   });
 });

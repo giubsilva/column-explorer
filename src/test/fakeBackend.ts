@@ -97,6 +97,25 @@ export class FakeBackend {
     return to;
   }
 
+  /** Like the Rust paste: never overwrites ("name - Copy.ext"); a move removes the original. */
+  private paste(path: string, dest: string, cut: boolean) {
+    const name = nameOf(path);
+    let to = `${dest}\\${name}`;
+    if (this.exists(to)) {
+      const dot = name.lastIndexOf(".");
+      to = dot > 0 ? `${dest}\\${name.slice(0, dot)} - Copy${name.slice(dot)}` : `${dest}\\${name} - Copy`;
+    }
+    const tree = [...this.items.values()].filter(
+      (e) => key(e.path) === key(path) || key(e.path).startsWith(key(path) + "\\"),
+    );
+    for (const e of tree) {
+      const p = to + e.path.slice(path.length);
+      this.items.set(key(p), { ...e, path: p, name: nameOf(p) });
+    }
+    if (cut) this.remove(path);
+    return to;
+  }
+
   handle(cmd: string, args: Args): unknown {
     this.calls.push({ cmd, args });
     const answer = this.answers.get(cmd);
@@ -131,6 +150,8 @@ export class FakeBackend {
       case "delete_to_trash":
         for (const p of args.paths as string[]) this.remove(p);
         return null;
+      case "paste_items":
+        return (args.paths as string[]).map((p) => this.paste(p, args.dest as string, args.cut as boolean));
       case "instant_search_status":
         return { state: "off", installed: false, outdated: false, drives: [], message: null };
       case "initial_path":
@@ -147,6 +168,7 @@ export class FakeBackend {
       case "shell_thumbnail":
       case "app_icon":
         return "";
+      case "show_properties":
       case "set_keep_ready":
       case "watch_folders":
       case "search_start":
