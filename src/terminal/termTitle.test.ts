@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cdCommand, linuxToWindows, parseTitle, windowsToLinux } from "./termTitle";
-import type { ShellInfo } from "./types";
+import type { ShellInfo } from "../lib/types";
 
 const pwsh: ShellInfo = { id: "powershell", label: "PowerShell", kind: "powershell" };
 const cmd: ShellInfo = { id: "cmd", label: "Command Prompt", kind: "cmd" };

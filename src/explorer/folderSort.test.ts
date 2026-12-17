@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Sort } from "./components/DetailsView";
+import type { Sort } from "./DetailsView";
 
 // folderSort.ts reads localStorage when it loads, so each test loads a fresh copy.
 const load = async () => {

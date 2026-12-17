@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Search } from "lucide-react";
-import { SHORTCUTS, type Shortcut } from "../shortcuts";
-import { fuzzyFilter, Highlight } from "../fuzzy";
+import { SHORTCUTS, type Shortcut } from "./shortcuts";
+import { fuzzyFilter, Highlight } from "../lib/fuzzy";
 
 /**
  * A searchable list of every shortcut, launcher style: type to narrow it down,

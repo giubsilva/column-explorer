@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Grid3x3, X } from "lucide-react";
-import type { Entry } from "../types";
-import { api } from "../api";
-import { usePicture, useNearView } from "../apps";
-import { FileIcon, SyncBadge } from "./FileIcon";
+import type { Entry } from "../lib/types";
+import { api } from "../lib/api";
+import { usePicture, useNearView } from "./apps";
+import { FileIcon, SyncBadge } from "../ui/FileIcon";
 
 export const GALLERY_MIN = 80;
 export const GALLERY_MAX = 360;

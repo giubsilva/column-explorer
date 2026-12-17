@@ -1,4 +1,4 @@
-import type { PaneModel, ShellInfo, TabGroup } from "./types";
+import type { PaneModel, ShellInfo, TabGroup } from "../lib/types";
 
 /** The tabs, split and names, saved between runs (Settings → Reopen my tabs). */
 export interface SavedSession {

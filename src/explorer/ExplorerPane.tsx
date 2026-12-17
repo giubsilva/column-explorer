@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import type { Column, Entry, Location, ShellMenuItem, ViewMode } from "../types";
-import type { Shared } from "../shared";
-import { api, errorText } from "../api";
-import { ancestors, APPS, chainFrom, isApps, parentOf, samePath } from "../paths";
-import { formatSize, kindOf } from "../format";
+import type { Column, Entry, Location, ShellMenuItem, ViewMode } from "../lib/types";
+import type { Shared } from "../lib/shared";
+import { api, errorText } from "../lib/api";
+import { ancestors, APPS, chainFrom, isApps, parentOf, samePath } from "../lib/paths";
+import { formatSize, kindOf } from "../lib/format";
 import { Toolbar } from "./Toolbar";
-import { fuzzyFilter } from "../fuzzy";
+import { fuzzyFilter } from "../lib/fuzzy";
 import { Gallery, GALLERY_MAX, GALLERY_MIN } from "./Gallery";
 import { Preview } from "./Preview";
-import { AppIcon, loadApps } from "../apps";
-import { confirmDialog } from "./ConfirmDialog";
-import { DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../sizes";
+import { AppIcon, loadApps } from "./apps";
+import { confirmDialog } from "../ui/ConfirmDialog";
+import { DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../lib/sizes";
 import { ColumnView, type Mods } from "./ColumnView";
-import { startDrag } from "../dnd";
-import { markFirstFolder } from "../perf";
-import { setFolderSort, sortOf, useFolderSorts } from "../folderSort";
+import { startDrag } from "../lib/dnd";
+import { markFirstFolder } from "../lib/perf";
+import { setFolderSort, sortOf, useFolderSorts } from "./folderSort";
 import {
   AppWindow,
   Keyboard,
@@ -59,7 +59,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { DetailsView, sortEntries, type Sort, type SortKey } from "./DetailsView";
-import { ContextMenu, type MenuItem, type QuickAction } from "./ContextMenu";
+import { ContextMenu, type MenuItem, type QuickAction } from "../ui/ContextMenu";
 
 interface Props {
   paneId: string;

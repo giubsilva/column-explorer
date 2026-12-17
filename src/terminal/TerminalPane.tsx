@@ -4,11 +4,11 @@ import { FitAddon } from "@xterm/addon-fit";
 import { listen } from "@tauri-apps/api/event";
 import "@xterm/xterm/css/xterm.css";
 import { CornerDownLeft, FolderOpen, Rows2, Square, SquarePlus, X } from "lucide-react";
-import type { ShellInfo, TabColor } from "../types";
-import { api, errorText } from "../api";
-import { schemeTheme } from "../terminalSchemes";
-import { cdCommand, parseTitle, type TermInfo } from "../termTitle";
-import { ShellIcon, TAB_COLORS } from "./TabBar";
+import type { ShellInfo, TabColor } from "../lib/types";
+import { api, errorText } from "../lib/api";
+import { schemeTheme } from "./terminalSchemes";
+import { cdCommand, parseTitle, type TermInfo } from "./termTitle";
+import { ShellIcon, TAB_COLORS } from "../app/TabBar";
 
 interface Props {
   shell: ShellInfo;

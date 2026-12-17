@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Gauge, Plus, Settings, Trash2, X } from "lucide-react";
-import { api } from "../api";
-import { average, perfStats } from "../perf";
-import type { ShellInfo, TabColor, TermProfile } from "../types";
-import { SCHEMES } from "../terminalSchemes";
-import { TAB_COLORS } from "./TabBar";
+import { api } from "../lib/api";
+import { average, perfStats } from "../lib/perf";
+import type { ShellInfo, TabColor, TermProfile } from "../lib/types";
+import { SCHEMES } from "../terminal/terminalSchemes";
+import { TAB_COLORS } from "../app/TabBar";
 
 interface Props {
   shells: ShellInfo[];

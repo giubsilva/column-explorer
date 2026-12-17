@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ViewMode } from "../types";
+import type { ViewMode } from "../lib/types";
 import {
   ArrowDownWideNarrow,
   ArrowLeft,
@@ -14,7 +14,7 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { isApps } from "../paths";
+import { isApps } from "../lib/paths";
 
 interface Props {
   location: string;

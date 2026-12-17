@@ -14,12 +14,12 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { api, errorText, type SearchKind, type SearchOnly } from "../api";
-import { baseName, parentOf } from "../paths";
-import type { Entry, InstantStatus, SearchDone, SearchHit } from "../types";
-import { SysIcon } from "../apps";
-import { Preview } from "./Preview";
-import { byLabel, extsOf, FILE_TYPES, typeOf } from "../fileTypes";
+import { api, errorText, type SearchKind, type SearchOnly } from "../lib/api";
+import { baseName, parentOf } from "../lib/paths";
+import type { Entry, InstantStatus, SearchDone, SearchHit } from "../lib/types";
+import { SysIcon } from "../explorer/apps";
+import { Preview } from "../explorer/Preview";
+import { byLabel, extsOf, FILE_TYPES, typeOf } from "./fileTypes";
 
 /** Results shown at once; more are counted but not drawn (narrow the search instead). */
 const SHOWN = 300;

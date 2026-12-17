@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Entry } from "../types";
+import type { Entry } from "../lib/types";
 import { sortEntries, typeLabel } from "./DetailsView";
 
 const entry = (name: string, more: Partial<Entry> = {}): Entry => ({

@@ -2,8 +2,8 @@
 // A folder that was never sorted uses the default order.
 
 import { useSyncExternalStore } from "react";
-import type { Sort } from "./components/DetailsView";
-import { pathKey } from "./paths";
+import type { Sort } from "./DetailsView";
+import { pathKey } from "../lib/paths";
 
 const KEY = "folderSorts";
 /** Folders remembered at most; the ones sorted longest ago are forgotten first. */

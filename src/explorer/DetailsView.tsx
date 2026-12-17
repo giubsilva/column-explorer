@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { Entry } from "../types";
-import { formatDate, formatSize } from "../format";
-import { SyncBadge } from "./FileIcon";
+import type { Entry } from "../lib/types";
+import { formatDate, formatSize } from "../lib/format";
+import { SyncBadge } from "../ui/FileIcon";
 import { RenameBox, type Mods } from "./ColumnView";
-import { Highlight } from "../fuzzy";
-import { dropTarget, endDrag } from "../dnd";
-import { EntryIcon } from "../apps";
-import { revealRow, useWindowed } from "../windowed";
+import { Highlight } from "../lib/fuzzy";
+import { dropTarget, endDrag } from "../lib/dnd";
+import { EntryIcon } from "./apps";
+import { revealRow, useWindowed } from "./windowed";
 
 export type SortKey = "name" | "modified" | "created" | "type" | "size";
 export interface Sort {

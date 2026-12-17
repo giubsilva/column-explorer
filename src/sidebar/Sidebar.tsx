@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Entry, Place, ShellMenuItem, SidePlace } from "../types";
-import type { Shared } from "../shared";
-import { api, errorText } from "../api";
-import { APPS, baseName, isApps, samePath } from "../paths";
+import type { Entry, Place, ShellMenuItem, SidePlace } from "../lib/types";
+import type { Shared } from "../lib/shared";
+import { api, errorText } from "../lib/api";
+import { APPS, baseName, isApps, samePath } from "../lib/paths";
 import {
   AppWindow,
   Copy,
@@ -21,10 +21,10 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { ContextMenu, type MenuItem, type QuickAction } from "./ContextMenu";
-import { PlaceIcon, SyncBadge } from "./FileIcon";
-import { dropTarget } from "../dnd";
-import { formatSize } from "../format";
+import { ContextMenu, type MenuItem, type QuickAction } from "../ui/ContextMenu";
+import { PlaceIcon, SyncBadge } from "../ui/FileIcon";
+import { dropTarget } from "../lib/dnd";
+import { formatSize } from "../lib/format";
 
 type Kind = SidePlace["kind"] | "folder";
 
