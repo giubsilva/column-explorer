@@ -95,6 +95,34 @@ describe("history and keys", () => {
     expect(await screen.findByTitle("Report.pdf")).toBeInTheDocument();
   });
 
+  it("pastes into an empty folder with the keyboard only", async () => {
+    const { fake, user } = await startApp();
+    const path = screen.getByRole("textbox", { name: "Path" });
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{Control>}c{/Control}");
+    // Pictures is empty. → moves the keyboard into it, so Ctrl+V pastes there.
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(path).toHaveValue(`${HOME}\\Pictures`));
+    await user.keyboard("{ArrowRight}");
+    await user.keyboard("{Control>}v{/Control}");
+    await waitFor(() =>
+      expect(fake.callsOf("paste_items")).toEqual([{ paths: [NOTES], dest: `${HOME}\\Pictures`, cut: false }]),
+    );
+  });
+
+  it("makes a new folder inside an empty folder with the keyboard only", async () => {
+    const { fake, user } = await startApp();
+    const path = screen.getByRole("textbox", { name: "Path" });
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(path).toHaveValue(`${HOME}\\Pictures`));
+    await user.keyboard("{ArrowRight}");
+    await user.keyboard("{Control>}{Shift>}N{/Shift}{/Control}");
+    await waitFor(() =>
+      expect(fake.callsOf("create_folder")).toEqual([{ parent: `${HOME}\\Pictures`, name: "New folder" }]),
+    );
+  });
+
   it("goes to the folder above with Backspace", async () => {
     const { fake, user } = await startApp();
     await user.keyboard("{Backspace}");

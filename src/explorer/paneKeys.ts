@@ -18,6 +18,7 @@ export interface PaneKeyDeps {
   menu: Menu | null;
   renaming: string | null;
   setRenaming: (path: string | null) => void;
+  columns: Column[];
   setColumns: Dispatch<SetStateAction<Column[]>>;
   activeCol: number;
   setActiveCol: Dispatch<SetStateAction<number>>;
@@ -55,7 +56,7 @@ export interface PaneKeyDeps {
 
 /** One key press anywhere in the window, for this pane. */
 export function handlePaneKey(e: KeyboardEvent, d: PaneKeyDeps) {
-  const { active, paneId, shared, root, menu, renaming, setRenaming, setColumns, activeCol } = d;
+  const { active, paneId, shared, root, menu, renaming, setRenaming, columns, setColumns, activeCol } = d;
   const { setActiveCol, lastIdx, current, base, view, setView, filter, setFilter, filterCol, changeFilter } = d;
   const { gallery, setGallery, setGalleryPx, setPreviewContents, marked, setMarked, visible, navList } = d;
   const { selectedEntry, selection, select, selectOnly, pick, selectAll, enterFolder, openResult } = d;
@@ -206,8 +207,11 @@ export function handlePaneKey(e: KeyboardEvent, d: PaneKeyDeps) {
         if (sel?.isDir) void enterFolder(col, sel);
         return;
       }
+      if (!sel?.isDir) return;
       const child = visible(col + 1);
-      if (sel?.isDir && child.length) void select(col + 1, child[0]);
+      if (child.length) void select(col + 1, child[0]);
+      // An empty folder: move into its column anyway, so Ctrl+V and Ctrl+Shift+N act on it.
+      else if (columns[col + 1] && columns[col + 1].path === sel.path) setActiveCol(col + 1);
       return;
     }
     case "ArrowLeft":
