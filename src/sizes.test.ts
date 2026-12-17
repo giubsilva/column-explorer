@@ -17,6 +17,23 @@ describe("stepSize", () => {
     expect(stepSize(TEXT_SIZES, 14, -1)).toBe(13);
   });
 
+  it("moves a size beyond either end to that end (#32)", () => {
+    // Larger than the largest choice: smaller goes to the largest, bigger stays there.
+    expect(stepSize(TEXT_SIZES, 24, -1)).toBe(20);
+    expect(stepSize(TEXT_SIZES, 24, 1)).toBe(20);
+    // Smaller than the smallest choice.
+    expect(stepSize(TEXT_SIZES, 10, 1)).toBe(12);
+    expect(stepSize(TEXT_SIZES, 10, -1)).toBe(12);
+    expect(stepSize(ICON_SIZES, 64, -1)).toBe(40);
+  });
+
+  it("has its lists in order from small to large", () => {
+    for (const list of [TEXT_SIZES, ICON_SIZES]) {
+      const px = list.map((s) => s.px);
+      expect(px).toEqual([...px].sort((a, b) => a - b));
+    }
+  });
+
   it("has the defaults in its lists", () => {
     expect(TEXT_SIZES.some((s) => s.px === DEFAULT_TEXT)).toBe(true);
     expect(ICON_SIZES.some((s) => s.px === DEFAULT_ICON)).toBe(true);
