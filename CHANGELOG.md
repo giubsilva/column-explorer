@@ -16,6 +16,7 @@ Entries for 0.4.0 and older keep their original wording.
 - Screen readers now say the name of each text box: the box to rename a file or folder ("Name"), the box to rename a tab ("Tab name") and the search box ("Search for"). The search panel's Clear button and its busy sign also have names. (#34)
 
 ### Changed
+- Delete now asks in the app's own dialog, which screen readers read, instead of a plain browser box. It starts on "Move to Recycle Bin", so Enter still confirms, and Esc cancels. When any confirm dialog closes, the keyboard goes back to where it was. (#34)
 - With many tabs open, the + and ⌄ buttons stay in view after the tabs. Before, they scrolled away with the tabs. The Tab key no longer stops on each tab's × button: select it with the mouse, or press Ctrl+W. (#34)
 - The source code is now public on GitHub under the MIT licence. Installers will be published on GitHub Releases.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.

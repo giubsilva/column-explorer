@@ -6,6 +6,8 @@ export interface ConfirmOptions {
   message: string;
   confirmLabel: string;
   danger?: boolean;
+  /** Start on the confirm button. Use only for an action that can be undone. */
+  focusConfirm?: boolean;
   /** Optional picture shown beside the title (e.g. the app's icon). */
   icon?: React.ReactNode;
 }
@@ -22,23 +24,32 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
 export function ConfirmHost() {
   const [pending, setPending] = useState<Pending | null>(null);
   const cancelBtn = useRef<HTMLButtonElement>(null);
+  const confirmBtn = useRef<HTMLButtonElement>(null);
+  // Where focus was before the dialog opened, so a screen reader keeps its place after it closes.
+  const before = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    show = setPending;
+    show = (p) => {
+      before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setPending(p);
+    };
     return () => {
       show = null;
     };
   }, []);
 
-  // Start on Cancel, so a stray Enter never confirms something destructive.
+  // Start on Cancel, so a stray Enter never confirms something that cannot be undone.
   useEffect(() => {
-    if (pending) cancelBtn.current?.focus();
+    if (pending) (pending.focusConfirm ? confirmBtn : cancelBtn).current?.focus();
   }, [pending]);
 
   if (!pending) return null;
   const done = (ok: boolean) => {
     pending.resolve(ok);
     setPending(null);
+    // The element may be gone (a deleted row); then focus stays on the page, as before.
+    if (before.current?.isConnected) before.current.focus();
+    before.current = null;
   };
 
   return (
@@ -68,7 +79,7 @@ export function ConfirmHost() {
           <button ref={cancelBtn} onClick={() => done(false)}>
             Cancel
           </button>
-          <button className={pending.danger ? "danger" : "primary"} onClick={() => done(true)}>
+          <button ref={confirmBtn} className={pending.danger ? "danger" : "primary"} onClick={() => done(true)}>
             {pending.confirmLabel}
           </button>
         </footer>
