@@ -20,6 +20,7 @@ Entries for 0.4.0 and older keep their original wording.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
 
 ### Fixed
+- With more tabs than fit, you can now reach every tab. ‹ › arrows appear at the ends of the tabs, the mouse wheel scrolls them, and the open tab always scrolls into view. Before, the hidden tabs could only be reached with a touchpad or Shift and the wheel.
 - Copying a folder that contains a folder link (a junction or symbolic link) now copies the link itself, pointing to the same place, as Windows' `robocopy` does. Before, the copy followed the link: a link back to a folder above made many nested copies, and a link to a large folder copied all of it. (#31)
 - Pasting a folder into itself is refused also when the path is spelled another way (forward slashes, a short name, a folder link or a `subst` drive). Before, this could close the app. (#31)
 - A copy of very deeply nested folders stops with a message instead of closing the app. (#31)
