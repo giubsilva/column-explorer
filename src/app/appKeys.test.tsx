@@ -77,8 +77,47 @@ describe("tab menu", () => {
 
   it("opens a new folder tab from the + menu", async () => {
     const { user } = await startApp();
-    await user.click(tabBar().getByTitle("New terminal or profile"));
+    await user.click(screen.getByRole("button", { name: "New terminal or profile" }));
     await user.click(menu().getByRole("button", { name: /^Folder tab/ }));
     await waitFor(() => expect(homeTabs()).toHaveLength(2));
+  });
+});
+
+describe("screen reader roles for tabs (#34)", () => {
+  it("names each tab and marks the open one as selected", async () => {
+    const { user } = await startApp();
+    const [home] = tabBar().getAllByRole("tab");
+    // The title is "…" until the folder's name is known.
+    await waitFor(() => expect(home).toHaveAccessibleName("Sam"));
+    expect(home).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("button", { name: "New tab" }));
+    await waitFor(() => expect(tabBar().getAllByRole("tab")).toHaveLength(2));
+    expect(
+      tabBar()
+        .getAllByRole("tab")
+        .map((t) => t.getAttribute("aria-selected")),
+    ).toEqual(["false", "true"]);
+  });
+
+  it("keeps a pinned tab's name, though it shows no title", async () => {
+    const { user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: homeTabs()[0] });
+    await user.click(menu().getByRole("button", { name: /^Pin tab/ }));
+    const pinned = await tabBar().findByRole("tab", { description: /Pinned$/ });
+    await waitFor(() => expect(pinned).toHaveAccessibleName("Sam"));
+  });
+
+  it("hides the × button: screen readers cannot read inside a tab, and Ctrl+W closes it", async () => {
+    await startApp();
+    expect(screen.queryByRole("button", { name: /Close tab/ })).not.toBeInTheDocument();
+    expect(screen.getByTitle("Close tab (Ctrl+W)")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("keeps the name box heard while renaming", async () => {
+    const { user } = await startApp();
+    await user.keyboard("{Shift>}{F2}{/Shift}");
+    const box = await screen.findByPlaceholderText("Automatic name");
+    expect(tabBar().queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.getByRole("tablist", { name: "Tabs" })).toContainElement(box);
   });
 });

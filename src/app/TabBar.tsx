@@ -88,57 +88,74 @@ function RenameBox({ initial, onDone }: { initial: string; onDone: (name: string
 export function TabBar(p: Props) {
   return (
     <div className="tabbar">
-      {p.tabs.map((t) => {
-        const color = t.color ? TAB_COLORS[t.color] : undefined;
-        return (
-          <div
-            key={t.id}
-            className={`tab ${t.id === p.active ? "active" : ""} ${t.pinned ? "pinned" : ""} ${color ? "colored" : ""}`}
-            style={color ? ({ "--tab-color": color } as React.CSSProperties) : undefined}
-            title={`${t.tooltip}${t.renamed ? "\n(renamed: right-click to reset)" : ""}${t.pinned ? "\nPinned" : ""}`}
-            onMouseDown={(e) => {
-              if (e.button === 1) {
+      {/* A tablist may own only tabs, so the new-tab buttons sit after it. */}
+      <div className="tab-list" role="tablist" aria-label="Tabs">
+        {p.tabs.map((t) => {
+          const color = t.color ? TAB_COLORS[t.color] : undefined;
+          return (
+            <div
+              key={t.id}
+              // The label gives pinned tabs a name: they show no title. The tooltip becomes the
+              // description. While the name is edited, the tab is not a tab: a tab's content is
+              // hidden from screen readers, and the name box must be heard.
+              {...(p.renaming !== t.id && { role: "tab", "aria-selected": t.id === p.active, "aria-label": t.title })}
+              className={`tab ${t.id === p.active ? "active" : ""} ${t.pinned ? "pinned" : ""} ${color ? "colored" : ""}`}
+              style={color ? ({ "--tab-color": color } as React.CSSProperties) : undefined}
+              title={`${t.tooltip}${t.renamed ? "\n(renamed: right-click to reset)" : ""}${t.pinned ? "\nPinned" : ""}`}
+              onMouseDown={(e) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  p.onClose(t.id);
+                } else if (e.button === 0) p.onSelect(t.id);
+              }}
+              onDoubleClick={() => p.onStartRename(t.id)}
+              onContextMenu={(e) => {
                 e.preventDefault();
-                p.onClose(t.id);
-              } else if (e.button === 0) p.onSelect(t.id);
-            }}
-            onDoubleClick={() => p.onStartRename(t.id)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              p.onSelect(t.id);
-              p.onMenu(t.id, e.clientX, e.clientY);
-            }}
-          >
-            <span className="tab-icon">
-              {t.shell ? <ShellIcon kind={t.shell} ssh={t.ssh} size={14} /> : <Folder size={14} />}
-              {color && <span className="tab-dot" />}
-            </span>
-            {p.renaming === t.id ? (
-              <RenameBox initial={t.renamed ? t.title : ""} onDone={(v) => p.onRename(t.id, v)} />
-            ) : (
-              (!t.pinned || t.renamed) && <span className="tab-title">{t.title}</span>
-            )}
-            {t.pinned ? (
-              <Pin size={11} className="tab-pin" />
-            ) : (
-              <button
-                className="tab-close"
-                title="Close tab (Ctrl+W)"
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={() => p.onClose(t.id)}
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
-        );
-      })}
-      <button className="tab-new" title="New tab (Ctrl+T)" onClick={p.onNew}>
+                p.onSelect(t.id);
+                p.onMenu(t.id, e.clientX, e.clientY);
+              }}
+            >
+              <span className="tab-icon">
+                {t.shell ? <ShellIcon kind={t.shell} ssh={t.ssh} size={14} /> : <Folder size={14} />}
+                {color && <span className="tab-dot" />}
+              </span>
+              {p.renaming === t.id ? (
+                <RenameBox initial={t.renamed ? t.title : ""} onDone={(v) => p.onRename(t.id, v)} />
+              ) : (
+                (!t.pinned || t.renamed) && <span className="tab-title">{t.title}</span>
+              )}
+              {t.pinned ? (
+                <Pin size={11} className="tab-pin" />
+              ) : (
+                // Mouse only: screen readers do not read inside a tab, and Ctrl+W closes the tab.
+                <button
+                  className="tab-close"
+                  title="Close tab (Ctrl+W)"
+                  tabIndex={-1}
+                  aria-hidden
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => p.onClose(t.id)}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button
+        className="tab-new"
+        title="New tab (Ctrl+T)"
+        aria-label="New tab"
+        aria-keyshortcuts="Control+T"
+        onClick={p.onNew}
+      >
         <Plus size={16} />
       </button>
       <button
         className="tab-new tab-new-menu"
         title="New terminal or profile"
+        aria-label="New terminal or profile"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           p.onNewMenu(r.left, r.bottom + 4);
