@@ -251,6 +251,7 @@ export function RenameBox(p: { name: string; isDir: boolean; onCommit: (n: strin
     <input
       ref={ref}
       className="rename-input"
+      aria-label="Name"
       defaultValue={p.name}
       spellCheck={false}
       onClick={(e) => e.stopPropagation()}

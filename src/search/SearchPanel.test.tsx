@@ -41,6 +41,20 @@ async function answer(fake: FakeBackend, hits: ReturnType<typeof hit>[]) {
 }
 
 describe("search panel", () => {
+  it("gives the search box, the busy sign and the Clear button names that screen readers say", async () => {
+    const { fake, user } = await startApp();
+    await user.keyboard("{Control>}{Shift>}F{/Shift}{/Control}");
+    const panel = within(await screen.findByRole("dialog", { name: "Search" }));
+    const box = panel.getByRole("textbox", { name: "Search for" });
+    await user.type(box, "plan");
+    await waitFor(() => expect(fake.callsOf("search_start")).toHaveLength(1));
+    expect(panel.getByRole("img", { name: "Searching" })).toBeInTheDocument();
+    await answer(fake, []);
+    await user.click(panel.getByRole("button", { name: "Clear search" }));
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+  });
+
   it("shows one type of result when its chip is picked", async () => {
     const { fake, user } = await startApp();
     const panel = await search(user, fake, "plan", [hit(`${DOCS}\\Plan.xlsx`), hit(`${DOCS}\\Plan.pdf`)]);

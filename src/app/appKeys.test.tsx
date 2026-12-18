@@ -63,6 +63,12 @@ describe("app-wide keys", () => {
     await user.type(box, "Work{Enter}");
     expect(await tabBar().findByText("Work")).toBeInTheDocument();
   });
+
+  it("gives the tab rename box a name that screen readers say", async () => {
+    const { user } = await startApp();
+    await user.keyboard("{Shift>}{F2}{/Shift}");
+    expect(await screen.findByRole("textbox", { name: "Tab name" })).toHaveFocus();
+  });
 });
 
 describe("tab menu", () => {

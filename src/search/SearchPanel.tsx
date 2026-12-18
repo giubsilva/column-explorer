@@ -187,12 +187,18 @@ export function SearchPanel(p: {
               ref={input}
               value={query}
               spellCheck={false}
+              aria-label="Search for"
               placeholder={contents ? "Search names and text inside files…" : "Search files and folders…"}
               onChange={(e) => setQuery(e.target.value)}
             />
-            {busy && <span className="sp-spin" aria-label="Searching" />}
+            {busy && <span className="sp-spin" role="img" aria-label="Searching" />}
             {query && (
-              <button className="sp-clear" title="Clear" onClick={() => (setQuery(""), input.current?.focus())}>
+              <button
+                className="sp-clear"
+                title="Clear"
+                aria-label="Clear search"
+                onClick={() => (setQuery(""), input.current?.focus())}
+              >
                 <X size={14} />
               </button>
             )}

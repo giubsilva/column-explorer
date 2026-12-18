@@ -83,6 +83,7 @@ function RenameBox({ initial, onDone }: { initial: string; onDone: (name: string
     <input
       ref={ref}
       className="tab-rename"
+      aria-label="Tab name"
       defaultValue={initial}
       spellCheck={false}
       placeholder="Automatic name"
