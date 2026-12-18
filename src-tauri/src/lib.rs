@@ -2,6 +2,7 @@ mod apps;
 mod background;
 #[cfg(test)]
 mod data_safety_tests;
+mod delete;
 mod fs_commands;
 mod fs_ops;
 mod hotkey;
@@ -85,6 +86,7 @@ pub fn run() {
             fs_commands::create_folder,
             fs_commands::rename_path,
             fs_commands::delete_to_trash,
+            delete::delete_permanently,
             tutorial::tutorial_folder,
             apps::list_apps,
             apps::launch_app,

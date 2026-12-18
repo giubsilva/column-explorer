@@ -18,6 +18,8 @@ export const api = {
   createFolder: (parent: string, name = "New folder") => invoke<string>("create_folder", { parent, name }),
   renamePath: (path: string, newName: string) => invoke<string>("rename_path", { path, newName }),
   deleteToTrash: (paths: string[]) => invoke<void>("delete_to_trash", { paths }),
+  /** For good, without the Recycle Bin. Ask the user first. */
+  deletePermanently: (paths: string[]) => invoke<void>("delete_permanently", { paths }),
   pasteItems: (paths: string[], dest: string, cut: boolean) => invoke<string[]>("paste_items", { paths, dest, cut }),
   createFile: (parent: string, name = "New Text Document.txt") => invoke<string>("create_file", { parent, name }),
   compressToZip: (paths: string[]) => invoke<string>("compress_to_zip", { paths }),

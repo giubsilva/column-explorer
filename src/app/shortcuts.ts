@@ -89,6 +89,12 @@ export const SHORTCUTS: Shortcut[] = [
   { group: "Files", label: "Paste", keys: k("Ctrl V"), run: { key: "v", ctrl: true } },
   { group: "Files", label: "Rename", keys: k("F2"), run: { key: "F2" } },
   { group: "Files", label: "Delete (to the Recycle Bin)", keys: k("Delete"), run: { key: "Delete" } },
+  {
+    group: "Files",
+    label: "Delete permanently (asks first)",
+    keys: k("Shift Delete"),
+    run: { key: "Delete", shift: true },
+  },
   { group: "Files", label: "New folder", keys: k("Ctrl Shift N"), run: { key: "N", ctrl: true, shift: true } },
   { group: "Files", label: "Copy as path", keys: k("Ctrl Shift C"), run: { key: "C", ctrl: true, shift: true } },
   { group: "Files", label: "Properties", keys: k("Alt Enter"), run: { key: "Enter", alt: true } },

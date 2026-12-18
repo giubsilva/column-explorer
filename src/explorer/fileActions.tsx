@@ -125,6 +125,28 @@ export function fileActions(d: FileActionsDeps) {
     }
   };
 
+  /** Shift+Delete: for good, without the Recycle Bin (#47). */
+  const deletePermanently = async (items: Entry[]) => {
+    items = items.filter((x) => !x.appId);
+    if (!items.length) return;
+    const what = items.length === 1 ? `"${items[0].name}"` : `these ${items.length} items`;
+    // Danger, and focus starts on Cancel: this cannot be undone, so Enter alone never deletes.
+    const ok = await confirmDialog({
+      title: "Delete permanently?",
+      message: `Permanently delete ${what}? You can't undo this.`,
+      confirmLabel: "Delete permanently",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.deletePermanently(items.map((e) => e.path));
+    } catch (e) {
+      fail(e);
+    }
+    // Also after a failure: the other items are gone.
+    await changed().catch(fail);
+  };
+
   const copyPath = (paths: string | string[]) => {
     const list = Array.isArray(paths) ? paths : [paths];
     navigator.clipboard
@@ -189,6 +211,7 @@ export function fileActions(d: FileActionsDeps) {
     newTextFile,
     renameCommit,
     trash,
+    deletePermanently,
     copyPath,
     setClip,
     paste,

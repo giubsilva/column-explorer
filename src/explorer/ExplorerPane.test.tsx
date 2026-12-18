@@ -34,6 +34,20 @@ describe("right-click menu on a file", () => {
     await waitFor(() => expect(fake.callsOf("delete_to_trash")).toEqual([{ paths: [NOTES] }]));
   });
 
+  it("offers Delete permanently only on Shift+right-click", async () => {
+    const { fake, user } = await startApp();
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    expect(menu().queryByRole("button", { name: /^Delete permanently/ })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.keyboard("{Shift>}");
+    await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
+    await user.keyboard("{/Shift}");
+    await user.click(menu().getByRole("button", { name: /^Delete permanently/ }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete permanently?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete permanently" }));
+    await waitFor(() => expect(fake.callsOf("delete_permanently")).toEqual([{ paths: [NOTES] }]));
+  });
+
   it("opens Windows' Properties", async () => {
     const { fake, user } = await startApp();
     await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
