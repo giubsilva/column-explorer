@@ -47,7 +47,7 @@ export function rightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
   const { setMenu, menuSeq, root } = d;
   const { marked, markedSet, setMarked, select, selectOnly, selectedEntry, selection, selectAll } = d;
   const { setRenaming, reload } = d;
-  const { uninstall, openEntry, trash, copyPath, setClip, paste } = d.actions;
+  const { uninstall, openEntry, trash, deletePermanently, copyPath, setClip, paste } = d.actions;
   const { compress, keepOnDevice, properties, refreshApps } = d.actions;
   const fail = (e: unknown) => shared.toast(errorText(e));
   const toast = shared.toast;
@@ -103,6 +103,21 @@ export function rightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
     const folder = columns[col]?.path ?? current;
     const clip = shared.clipboard;
     const at = { x: e.clientX, y: e.clientY };
+    // Only Shift+right-click offers it, so it is never in the everyday menu (#47).
+    // Shift+F10 (keyboardMenu) passes no shiftKey, so it never offers it either.
+    const forGood = (items: Entry[]): (MenuItem | null)[] =>
+      e.shiftKey
+        ? [
+            null,
+            {
+              label: "Delete permanently",
+              icon: Trash2,
+              danger: true,
+              shortcut: "Shift+Delete",
+              action: () => void deletePermanently(items),
+            },
+          ]
+        : [];
 
     // Right-clicking something outside the picked items selects just that item.
     if (entry && !markedSet.has(entry.path)) {
@@ -155,6 +170,7 @@ export function rightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
             shortcut: "Ctrl+Shift+C",
             action: () => copyPath(several.map((x) => x.path)),
           },
+          ...forGood(several),
         ],
         quick,
       });
@@ -215,6 +231,7 @@ export function rightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
             ]
           : []),
         { label: "Show more options", icon: Ellipsis, action: () => windowsMenu(entry.path) },
+        ...forGood([entry]),
       ];
       const quick: QuickAction[] = [
         { label: "Cut", icon: Scissors, action: () => setClip([entry], true) },

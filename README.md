@@ -28,6 +28,7 @@ Requires Windows 10 or 11 (64-bit).
 | Rename | F2 |
 | New folder | Ctrl+Shift+N |
 | Move to Recycle Bin | Delete |
+| Delete permanently (asks first, can't be undone) | Shift+Delete |
 | Back / Forward / Up | Alt+← / Alt+→ / Alt+↑ |
 | Go to a path | Ctrl+L, type it, Enter |
 | Filter the current folder | Ctrl+F |

@@ -61,7 +61,8 @@ export function handlePaneKey(e: KeyboardEvent, d: PaneKeyDeps) {
   const { gallery, setGallery, setGalleryPx, setPreviewContents, marked, setMarked, visible, navList } = d;
   const { selectedEntry, selection, select, selectOnly, pick, selectAll, enterFolder, openResult } = d;
   const { goUp, goHistory, reload } = d;
-  const { openEntry, newFolder, trash, copyPath, setClip, paste, properties, refreshApps } = d.actions;
+  const { openEntry, newFolder, trash, deletePermanently, copyPath, setClip, paste, properties, refreshApps } =
+    d.actions;
   const { terminalItems, sortItems, viewItems, menuBelow, keyboardMenu } = d.menus;
 
   if (!active) return;
@@ -236,7 +237,8 @@ export function handlePaneKey(e: KeyboardEvent, d: PaneKeyDeps) {
       if (sel && !sel.appId && !e.shiftKey) setRenaming(sel.path);
       return;
     case "Delete":
-      void trash(chosen);
+      // Shift+Delete skips the Recycle Bin, as in Windows Explorer. Both ask first.
+      void (e.shiftKey ? deletePermanently(chosen) : trash(chosen));
       return;
     case "Escape":
       if (!marked.length && gallery) setGallery(false);

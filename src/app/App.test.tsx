@@ -129,6 +129,43 @@ describe("delete", () => {
   });
 });
 
+describe("delete permanently (Shift+Delete)", () => {
+  /** Selects notes.txt, presses Shift+Delete and returns the dialog that asks. */
+  async function askToDeleteForGood(user: Awaited<ReturnType<typeof start>>["user"]) {
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{Shift>}{Delete}{/Shift}");
+    return within(await screen.findByRole("alertdialog", { name: "Delete permanently?" }));
+  }
+
+  it("asks with the safe choice first, so Enter alone deletes nothing", async () => {
+    const { fake, user } = await start();
+    const dialog = await askToDeleteForGood(user);
+    expect(dialog.getByText(`Permanently delete "notes.txt"? You can't undo this.`)).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fake.callsOf("delete_permanently")).toEqual([]);
+    expect(row("notes.txt")).toBeInTheDocument();
+  });
+
+  it("deletes for good, not to the Recycle Bin, when the user confirms", async () => {
+    const { fake, user } = await start();
+    const dialog = await askToDeleteForGood(user);
+    await user.click(dialog.getByRole("button", { name: "Delete permanently" }));
+    await waitFor(() => expect(row("notes.txt")).not.toBeInTheDocument());
+    expect(fake.callsOf("delete_permanently")).toEqual([{ paths: [NOTES] }]);
+    expect(fake.callsOf("delete_to_trash")).toEqual([]);
+  });
+
+  it("shows the reason when an item could not be deleted", async () => {
+    const { fake, user } = await start();
+    fake.answers.set("delete_permanently", () => rustError(`${NOTES}: The file is open in another program.`));
+    const dialog = await askToDeleteForGood(user);
+    await user.click(dialog.getByRole("button", { name: "Delete permanently" }));
+    expect(await screen.findByText(/The file is open in another program/)).toBeInTheDocument();
+  });
+});
+
 describe("search", () => {
   it("searches as the user types and groups the results by type", async () => {
     const { fake, user } = await start();

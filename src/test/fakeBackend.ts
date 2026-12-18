@@ -148,6 +148,7 @@ export class FakeBackend {
       case "rename_path":
         return this.rename(args.path as string, args.newName as string);
       case "delete_to_trash":
+      case "delete_permanently":
         for (const p of args.paths as string[]) this.remove(p);
         return null;
       case "paste_items":
