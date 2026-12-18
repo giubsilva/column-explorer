@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import type { Column, Entry } from "../lib/types";
 import { SyncBadge } from "../ui/FileIcon";
 import { dropTarget, endDrag } from "../lib/dnd";
 import { Highlight } from "../lib/fuzzy";
+import { baseName } from "../lib/paths";
 import { EntryIcon } from "./apps";
 import { revealRow, useWindowed } from "./windowed";
 
@@ -140,6 +141,8 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
   const box = useRef<HTMLDivElement>(null);
   const win = useWindowed(box, entries.length, ".row");
   const active = i === p.activeCol;
+  const msgId = useId();
+  const msg = col.error || (!col.loading && entries.length === 0 ? "Empty" : null);
 
   // Keep the keyboard-selected row visible, scrolling only this column (never sideways).
   useEffect(() => {
@@ -154,9 +157,16 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
   }, [active, col.selected, entries, win.rowH]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
+    // A listbox owns only options: the message and spacer divs are hidden from screen readers,
+    // and the message is read as the list's description instead.
     <div
       ref={box}
       data-col={i}
+      role="listbox"
+      aria-label={baseName(col.path)}
+      aria-multiselectable
+      aria-busy={col.loading}
+      aria-describedby={msg ? msgId : undefined}
       className={`column ${i === p.activeCol ? "active" : ""}`}
       {...dropTarget(col.path)}
       onMouseDown={() => p.onFocusColumn(i)}
@@ -164,15 +174,26 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
         if (e.target === e.currentTarget) p.onContextMenu(e, i, null);
       }}
     >
-      {col.error && <div className="column-msg error">{col.error}</div>}
-      {!col.error && !col.loading && entries.length === 0 && <div className="column-msg empty">Empty</div>}
-      {win.top > 0 && <div className="rows-gap" style={{ height: win.top }} />}
-      {entries.slice(win.start, win.end).map((entry) => {
+      {msg && (
+        <div id={msgId} className={`column-msg ${col.error ? "error" : "empty"}`} aria-hidden>
+          {msg}
+        </div>
+      )}
+      {win.top > 0 && <div className="rows-gap" style={{ height: win.top }} aria-hidden />}
+      {entries.slice(win.start, win.end).map((entry, n) => {
         const selected =
           i === p.markedCol && p.marked.size > 0 ? p.marked.has(entry.path) : col.selected === entry.path;
         return (
           <div
             key={entry.path}
+            // While the name is being edited, the row is not an option: an option's content is
+            // hidden from screen readers, and the name box must be heard.
+            {...(p.renaming !== entry.path && {
+              role: "option",
+              "aria-selected": selected,
+              "aria-setsize": entries.length,
+              "aria-posinset": win.start + n + 1,
+            })}
             draggable={p.renaming !== entry.path}
             onDragStart={(e) => p.onDragStart(e, i, entry)}
             onDragEnd={endDrag}
@@ -200,13 +221,17 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
               </span>
             )}
             {entry.sync && <SyncBadge state={entry.sync} />}
-            {entry.isDir && <span className="chevron">›</span>}
+            {entry.isDir && (
+              <span className="chevron" aria-hidden>
+                ›
+              </span>
+            )}
           </div>
         );
       })}
-      {win.bottom > 0 && <div className="rows-gap" style={{ height: win.bottom }} />}
+      {win.bottom > 0 && <div className="rows-gap" style={{ height: win.bottom }} aria-hidden />}
       {/* Empty space below the rows still gets the folder's context menu. */}
-      <div className="column-fill" onContextMenu={(e) => p.onContextMenu(e, i, null)} />
+      <div className="column-fill" aria-hidden onContextMenu={(e) => p.onContextMenu(e, i, null)} />
     </div>
   );
 }
