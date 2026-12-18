@@ -67,11 +67,19 @@
   display: flex;
   align-items: flex-end;
   gap: 2px;
+}
+/* Only the tabs scroll: the new-tab buttons after them stay in view. */
+.tab-list {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
-.tabbar::-webkit-scrollbar {
+.tab-list::-webkit-scrollbar {
   display: none;
 }
 .tab {
@@ -123,6 +131,7 @@
   opacity: 1;
 }
 .tab-new {
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
   margin-bottom: 2px;

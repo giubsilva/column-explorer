@@ -12,8 +12,10 @@ Entries for 0.4.0 and older keep their original wording.
 ### Added
 - Project files for contributors: CONTRIBUTING, Code of Conduct, security policy, issue and pull request forms, architecture notes, glossary and decision records.
 - Screen readers now hear the file lists. Each column is a list named after its folder, and it tells which items are selected and the position of each item ("3 of 12"). The details view is a table: it tells the sort order of each column. An empty folder or an error is read as the list's description. (#34)
+- Screen readers now hear the tab bar as tabs, with each tab's name and which tab is open. Pinned tabs, which show no title, also have a name. (#34)
 
 ### Changed
+- With many tabs open, the + and ⌄ buttons stay in view after the tabs. Before, they scrolled away with the tabs. The Tab key no longer stops on each tab's × button: select it with the mouse, or press Ctrl+W. (#34)
 - The source code is now public on GitHub under the MIT licence. Installers will be published on GitHub Releases.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
 

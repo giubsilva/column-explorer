@@ -25,8 +25,8 @@ export async function startApp(more: string[] = []) {
 /** A row in the column view. Rows show the full name as their tooltip. */
 export const row = (name: string) => screen.queryByTitle(name);
 
-/** The tab bar. It has no ARIA tab roles yet (#34), so it is found by its class. */
-export const tabBar = () => within(document.querySelector<HTMLElement>(".tabbar")!);
+/** The tabs. The new-tab buttons are not in this list: find them on the screen by name. */
+export const tabBar = () => within(screen.getByRole("tablist", { name: "Tabs" }));
 
 /** The open right-click menu. It has no ARIA menu role yet (#34), so it is found by its class. */
 export const menu = () => within(document.querySelector<HTMLElement>(".context-menu")!);
