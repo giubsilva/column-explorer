@@ -33,6 +33,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | One group's panes (folder or terminal)   | `app/TabGroupBody.tsx`                                            | `TabGroupBody`, `loadTerminal` |
 | Top bar buttons                          | `app/TopbarTools.tsx`                                             | `TopbarTools`                  |
 | Tab bar                                  | `app/TabBar.tsx`                                                  | `TabBar`, `TAB_COLORS`         |
+| Tab bar: ‹ › arrows, wheel, open tab     | `app/useTabScroll.ts`                                             | `useTabScroll`                 |
 | Tab menus: right-click, the + menu       | `app/tabMenus.tsx`                                                | `tabMenus`                     |
 | Tabs: open, split, close, names, restore | `app/useTabs.ts`                                                  | `useTabs`                      |
 | Saved settings, sidebar lists            | `app/useAppSettings.ts`                                           | `useAppSettings`, `Theme`      |

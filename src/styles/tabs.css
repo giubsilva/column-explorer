@@ -143,6 +143,28 @@
 .tab-new:hover {
   background: var(--selected-inactive);
 }
+/* ‹ › arrows: shown only when the tabs do not fit. */
+.tab-scroll {
+  flex-shrink: 0;
+  width: 22px;
+  height: 30px;
+  margin-bottom: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tab-scroll:hover:not(:disabled) {
+  background: var(--selected-inactive);
+  color: var(--text);
+}
+.tab-scroll:disabled {
+  opacity: 0.35;
+}
 
 /* Split panes */
 .pane-slot {

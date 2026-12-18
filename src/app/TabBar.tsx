@@ -1,7 +1,19 @@
 import { useEffect, useRef } from "react";
-import { ChevronDown, Folder, Globe, Pin, Plus, SquareChevronRight, SquareTerminal, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Folder,
+  Globe,
+  Pin,
+  Plus,
+  SquareChevronRight,
+  SquareTerminal,
+  X,
+} from "lucide-react";
 import type { ShellInfo, TabColor } from "../lib/types";
 import { PlaceIcon } from "../ui/FileIcon";
+import { useTabScroll } from "./useTabScroll";
 
 /** Accent colours a tab can have (top line and dot). */
 export const TAB_COLORS: Record<TabColor, string> = {
@@ -86,10 +98,31 @@ function RenameBox({ initial, onDone }: { initial: string; onDone: (name: string
 }
 
 export function TabBar(p: Props) {
+  const list = useRef<HTMLDivElement>(null);
+  const { can, scroll } = useTabScroll(list, p.active, p.tabs.length);
+  const overflow = can.left || can.right;
+
+  // Mouse aids only, so not in the Tab order and hidden from screen readers: Ctrl+Tab brings
+  // the open tab into view. Mouse down keeps the focus where it is (a terminal, for example).
+  const arrow = (dir: -1 | 1) => (
+    <button
+      className="tab-scroll"
+      title={dir < 0 ? "Scroll tabs left" : "Scroll tabs right"}
+      tabIndex={-1}
+      aria-hidden
+      disabled={dir < 0 ? !can.left : !can.right}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => scroll(dir)}
+    >
+      {dir < 0 ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+    </button>
+  );
+
   return (
     <div className="tabbar">
+      {overflow && arrow(-1)}
       {/* A tablist may own only tabs, so the new-tab buttons sit after it. */}
-      <div className="tab-list" role="tablist" aria-label="Tabs">
+      <div className="tab-list" role="tablist" aria-label="Tabs" ref={list}>
         {p.tabs.map((t) => {
           const color = t.color ? TAB_COLORS[t.color] : undefined;
           return (
@@ -143,6 +176,7 @@ export function TabBar(p: Props) {
           );
         })}
       </div>
+      {overflow && arrow(1)}
       <button
         className="tab-new"
         title="New tab (Ctrl+T)"
