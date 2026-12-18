@@ -64,6 +64,13 @@ describe("rename and new folder", () => {
     expect(row("notes.txt")).not.toBeInTheDocument();
   });
 
+  it("gives the rename box a name that screen readers say", async () => {
+    const { user } = await start();
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{F2}");
+    expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("notes.txt");
+  });
+
   it("keeps the item and shows the reason when a rename fails", async () => {
     const { fake, user } = await start();
     fake.answers.set("rename_path", () => rustError('"Pictures" already exists here.'));
