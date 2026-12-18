@@ -37,6 +37,16 @@
   align-items: center;
   gap: 6px;
 }
+/* The header cell (role columnheader) holds the sort button, which fills it. */
+.dhead-cell {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+}
+.dhead-cell > .dhead {
+  flex: 1;
+  min-width: 0;
+}
 .dhead.right {
   justify-content: flex-end;
 }

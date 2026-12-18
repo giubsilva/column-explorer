@@ -1,6 +1,6 @@
 // Screen tests for one file pane: right-click menus, Sort menu, history and keys.
 // Added before ExplorerPane is split into smaller files (step 5), so the split can prove it changed nothing.
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HOME } from "../test/fakeBackend";
 import { DOCS, menu, NOTES, row, startApp } from "../test/startApp";
@@ -143,5 +143,64 @@ describe("history and keys", () => {
     await user.keyboard("{ArrowUp}");
     // Documents is selected: its files show in the next column.
     expect(await screen.findByTitle("Report.pdf")).toBeInTheDocument();
+  });
+});
+
+describe("screen reader roles (#34)", () => {
+  it("shows each column as a list of options, named after its folder", async () => {
+    const { user } = await startApp();
+    const home = screen.getByRole("listbox", { name: "Sam" });
+    expect(home).toHaveAttribute("aria-multiselectable", "true");
+    const notes = within(home).getByRole("option", { name: "notes.txt" });
+    expect(notes).toHaveAttribute("aria-selected", "false");
+    expect(notes).toHaveAttribute("aria-setsize", "3");
+    expect(notes).toHaveAttribute("aria-posinset", "3");
+    await user.click(notes);
+    expect(notes).toHaveAttribute("aria-selected", "true");
+    // The folder's arrow is not part of its name.
+    expect(within(home).getByRole("option", { name: "Documents" })).toBeInTheDocument();
+  });
+
+  it("marks every item picked with Ctrl as selected", async () => {
+    const { user } = await startApp();
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{Control>}");
+    await user.click(row("Pictures")!);
+    await user.keyboard("{/Control}");
+    const selected = within(screen.getByRole("listbox", { name: "Sam" })).getAllByRole("option", { selected: true });
+    expect(selected.map((o) => o.title)).toEqual(["Pictures", "notes.txt"]);
+  });
+
+  it("reads an empty folder's message as the list's description", async () => {
+    const { user } = await startApp();
+    await user.click(row("Pictures")!);
+    expect(await screen.findByRole("listbox", { name: "Pictures" })).toHaveAccessibleDescription("Empty");
+  });
+
+  it("keeps the name box heard while renaming", async () => {
+    const { user } = await startApp();
+    await user.click(row("notes.txt")!);
+    await user.keyboard("{F2}");
+    const box = await screen.findByDisplayValue("notes.txt");
+    // An option's content is hidden from screen readers, so the row is not an option now.
+    expect(box.closest('[role="option"]')).toBeNull();
+    expect(screen.getByRole("listbox", { name: "Sam" })).toContainElement(box);
+  });
+
+  it("shows the details view as a grid with sortable column headers", async () => {
+    const { user } = await startApp();
+    await user.keyboard("{Control>}{Shift>}[Digit2]{/Shift}{/Control}");
+    const grid = await screen.findByRole("grid", { name: "Sam" });
+    expect(grid).toHaveAttribute("aria-rowcount", "4");
+    expect(within(grid).getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "ascending");
+    await user.click(within(grid).getByRole("button", { name: "Size" }));
+    expect(within(grid).getByRole("columnheader", { name: "Size" })).toHaveAttribute("aria-sort", "ascending");
+    expect(within(grid).getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "none");
+
+    const notes = within(grid).getByRole("row", { name: /^notes\.txt/ });
+    expect(notes).toHaveAttribute("aria-selected", "false");
+    await user.click(notes);
+    expect(notes).toHaveAttribute("aria-selected", "true");
+    expect(within(notes).getAllByRole("gridcell")).toHaveLength(5);
   });
 });
