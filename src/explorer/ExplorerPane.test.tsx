@@ -1,7 +1,7 @@
 // Screen tests for one file pane: right-click menus, Sort menu, history and keys.
 // Added before ExplorerPane is split into smaller files (step 5), so the split can prove it changed nothing.
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HOME } from "../test/fakeBackend";
 import { DOCS, menu, NOTES, row, startApp } from "../test/startApp";
 
@@ -26,10 +26,11 @@ describe("right-click menu on a file", () => {
 
   it("asks before Delete, then moves the file to the Recycle Bin", async () => {
     const { fake, user } = await startApp();
-    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
     await user.click(menu().getAllByRole("button", { name: /^Delete/ })[0]);
-    expect(ask).toHaveBeenCalledOnce();
+    const dialog = await screen.findByRole("alertdialog", { name: "Move to Recycle Bin?" });
+    expect(fake.callsOf("delete_to_trash")).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Move to Recycle Bin" }));
     await waitFor(() => expect(fake.callsOf("delete_to_trash")).toEqual([{ paths: [NOTES] }]));
   });
 

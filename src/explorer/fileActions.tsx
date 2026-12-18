@@ -107,8 +107,16 @@ export function fileActions(d: FileActionsDeps) {
   const trash = async (items: Entry[]) => {
     items = items.filter((x) => !x.appId);
     if (!items.length) return;
-    const what = items.length === 1 ? `"${items[0].name}"` : `these ${items.length} items`;
-    if (!window.confirm(`Move ${what} to the Recycle Bin?`)) return;
+    const one = items.length === 1;
+    const what = one ? `"${items[0].name}" goes` : `These ${items.length} items go`;
+    // Not "danger", and focus starts on the confirm button: the Recycle Bin can undo this (#34).
+    const ok = await confirmDialog({
+      title: "Move to Recycle Bin?",
+      message: `${what} to the Recycle Bin. You can restore ${one ? "it" : "them"} from there.`,
+      confirmLabel: "Move to Recycle Bin",
+      focusConfirm: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteToTrash(items.map((e) => e.path));
       await changed();

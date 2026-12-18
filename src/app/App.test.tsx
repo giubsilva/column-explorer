@@ -3,7 +3,7 @@
 // so they keep working when the code is split into smaller files.
 import { emit } from "@tauri-apps/api/event";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import App from "./App";
 import { fakeBackend, HOME, rustError } from "../test/fakeBackend";
 import { DOCS, NOTES, row, startApp as start, tabBar } from "../test/startApp";
@@ -94,21 +94,36 @@ describe("rename and new folder", () => {
 });
 
 describe("delete", () => {
-  it("asks first, and does nothing when the user says no", async () => {
-    const { fake, user } = await start();
-    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+  /** Selects notes.txt, presses Delete and returns the dialog that asks. */
+  async function askToDelete(user: Awaited<ReturnType<typeof start>>["user"]) {
     await user.click(row("notes.txt")!);
     await user.keyboard("{Delete}");
-    expect(ask).toHaveBeenCalledWith('Move "notes.txt" to the Recycle Bin?');
+    return within(await screen.findByRole("alertdialog", { name: "Move to Recycle Bin?" }));
+  }
+
+  it("asks first, and does nothing when the user selects Cancel", async () => {
+    const { fake, user } = await start();
+    const dialog = await askToDelete(user);
+    expect(dialog.getByText('"notes.txt" goes to the Recycle Bin. You can restore it from there.')).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(fake.callsOf("delete_to_trash")).toEqual([]);
     expect(row("notes.txt")).toBeInTheDocument();
   });
 
-  it("moves the item to the Recycle Bin when the user says yes", async () => {
+  it("does nothing when the user presses Esc", async () => {
     const { fake, user } = await start();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    await user.click(row("notes.txt")!);
-    await user.keyboard("{Delete}");
+    await askToDelete(user);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fake.callsOf("delete_to_trash")).toEqual([]);
+  });
+
+  it("starts on Move to Recycle Bin, so Enter moves the item there", async () => {
+    const { fake, user } = await start();
+    const dialog = await askToDelete(user);
+    expect(dialog.getByRole("button", { name: "Move to Recycle Bin" })).toHaveFocus();
+    await user.keyboard("{Enter}");
     await waitFor(() => expect(row("notes.txt")).not.toBeInTheDocument());
     expect(fake.callsOf("delete_to_trash")).toEqual([{ paths: [NOTES] }]);
   });
