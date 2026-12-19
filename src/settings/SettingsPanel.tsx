@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Gauge, Plus, Settings, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { average, perfStats } from "../lib/perf";
-import type { ShellInfo, TabColor, TermProfile } from "../lib/types";
+import type { AppInfo, ShellInfo, TabColor, TermProfile } from "../lib/types";
+import { FeedbackButtons } from "../ui/FeedbackButtons";
 import { SCHEMES } from "../terminal/terminalSchemes";
 import { TAB_COLORS } from "../app/TabBar";
 
@@ -81,6 +82,33 @@ function StartupSavings({ on }: { on: boolean }) {
         {on && <small>Closing the window now hides it. To quit, right-click the tray icon → Quit.</small>}
       </div>
     </div>
+  );
+}
+
+/** The app and Windows versions, and the "Send feedback" buttons (#6). */
+function AboutSection() {
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  useEffect(() => {
+    // Without the versions the section still works: only the version line is missing.
+    api
+      .appInfo()
+      .then(setInfo)
+      .catch(() => {});
+  }, []);
+  return (
+    <section>
+      <h4>About and feedback</h4>
+      {info && (
+        <p className="settings-hint">
+          Column Explorer {info.version} · {info.windows}
+        </p>
+      )}
+      <FeedbackButtons />
+      <p className="settings-hint">
+        Opens GitHub in your browser. A problem report has the versions above filled in. Nothing is sent until you post
+        it.
+      </p>
+    </section>
   );
 }
 
@@ -242,6 +270,8 @@ export function SettingsPanel(p: Props) {
               <span>Add profile</span>
             </button>
           </section>
+
+          <AboutSection />
         </div>
       </div>
     </div>

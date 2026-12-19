@@ -125,6 +125,19 @@
 .settings-hint {
   margin-bottom: 10px;
 }
+/* "Send feedback" buttons, also used in the keyboard shortcuts panel. */
+.feedback-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.feedback-error {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
 .profile-row {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr auto;

@@ -65,6 +65,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Settings                                 | `settings/SettingsPanel.tsx`                                      | `SettingsPanel`                |
 | Right-click menu                         | `ui/ContextMenu.tsx`                                              | `ContextMenu`                  |
 | Confirm dialog                           | `ui/ConfirmDialog.tsx`                                            | `confirmDialog`                |
+| Send feedback buttons                    | `ui/FeedbackButtons.tsx`                                          | `FeedbackButtons`              |
 | File and place icons                     | `ui/FileIcon.tsx`                                                 | `FileIcon`                     |
 
 ## Shared logic (`lib/`)
