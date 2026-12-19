@@ -18,6 +18,7 @@
 | `delete.rs` | Permanent delete (Shift+Delete); never follows folder links | `delete_permanently` |
 | `fs_ops.rs` | Paste, new file, zip, Open with, Properties, new window | `paste_items`, `create_file`, `compress_to_zip`, `set_keep_on_device`, `open_with`, `show_properties`, `open_new_window`, `initial_path`, `open_windows_terminal` |
 | `places.rs` | Sidebar places, drives (name, size), Linux distros | `sidebar_sources`, `set_drive_label` |
+| `places/network.rs` | Network drive names and their shared folder, from this PC only (never the server) | — |
 | `watch.rs` | Folder and drive change notices | `watch_folders` |
 | `shell_menu.rs` | Windows' own right-click menu | `shell_menu_items`, `shell_menu_invoke`, `shell_menu_show` |
 | `thumbnail.rs` | Shell icons and thumbnails | `shell_icon`, `shell_thumbnail` |

@@ -21,6 +21,9 @@ pub struct SidePlace {
     pub total: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub free: Option<u64>,
+    /// Network drives only: the shared folder the drive points to, such as `\\server\share`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remote: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -56,31 +59,24 @@ pub fn in_sync_root(path: &str) -> bool {
     })
 }
 
-/// Rename a drive (its volume label). Windows asks for admin rights to rename the
-/// Windows drive and most fixed drives; USB drives usually rename straight away.
+/// Rename a drive. A local or USB drive gets a new volume label: Windows asks for admin
+/// rights for the Windows drive and most fixed drives. A network drive gets the name
+/// Explorer keeps for it on this PC, so the server is never asked.
+/// Async: an offline drive must not freeze the window.
 #[tauri::command]
-pub fn set_drive_label(root: String, label: String) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::Storage::FileSystem::SetVolumeLabelW;
-        let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-        let (r, l) = (wide(&root), wide(label.trim()));
-        if unsafe { SetVolumeLabelW(r.as_ptr(), l.as_ptr()) } != 0 {
-            return Ok(());
-        }
-        let err = std::io::Error::last_os_error();
-        Err(match err.raw_os_error() {
-            Some(5) => {
-                "Windows needs administrator rights to rename this drive. Open Properties to rename it there.".into()
-            }
-            Some(123) => "That name has a character drives can't use.".into(),
-            _ => format!("Couldn't rename the drive: {err}"),
-        })
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (root, label);
-        Err("Only available on Windows.".into())
+pub async fn set_drive_label(root: String, label: String) -> Result<(), String> {
+    let letter = drive_letter(&root).ok_or("Not a drive.")?;
+    tauri::async_runtime::spawn_blocking(move || imp::set_drive_label(letter, label.trim()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The letter of a drive root such as `D:\`. Anything else from the UI is refused.
+fn drive_letter(root: &str) -> Option<char> {
+    let mut c = root.chars();
+    match (c.next(), c.next(), c.next(), c.next()) {
+        (Some(l), Some(':'), Some('\\'), None) if l.is_ascii_alphabetic() => Some(l.to_ascii_uppercase()),
+        _ => None,
     }
 }
 
@@ -98,7 +94,11 @@ pub fn linux_list() -> Vec<SidePlace> {
 }
 
 #[cfg(windows)]
+mod network;
+
+#[cfg(windows)]
 mod imp {
+    use super::network;
     use super::SidePlace;
     use std::path::Path;
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
@@ -204,6 +204,7 @@ mod imp {
     pub fn drives() -> Vec<SidePlace> {
         use windows_sys::Win32::Storage::FileSystem::GetLogicalDrives;
 
+        // SAFETY: GetLogicalDrives takes no arguments and only returns a bit mask.
         let mask = unsafe { GetLogicalDrives() };
         // Each drive is asked on its own thread: a slow or sleeping drive (USB, card
         // reader, disconnected network drive) must not hold up the others. A drive that
@@ -249,20 +250,39 @@ mod imp {
     /// How long the sidebar waits for each drive before listing it without details.
     const DRIVE_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
 
+    // Drive types from GetDriveTypeW.
+    const DRIVE_REMOVABLE: u32 = 2;
+    const DRIVE_FIXED: u32 = 3;
+    const DRIVE_REMOTE: u32 = 4;
+    const DRIVE_CDROM: u32 = 5;
+
+    fn drive_type(root: &[u16]) -> u32 {
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+        // SAFETY: `root` is a NUL-terminated UTF-16 string that lives for the call.
+        unsafe { GetDriveTypeW(root.as_ptr()) }
+    }
+
     fn one_drive(letter: char) -> SidePlace {
-        use windows_sys::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetVolumeInformationW};
-        const DRIVE_REMOVABLE: u32 = 2;
-        const DRIVE_FIXED: u32 = 3;
-        const DRIVE_REMOTE: u32 = 4;
-        const DRIVE_CDROM: u32 = 5;
+        use windows_sys::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetVolumeInformationW};
         {
             let root = format!("{}:\\", letter);
             let w = wide(&root);
-            let kind = unsafe { GetDriveTypeW(w.as_ptr()) };
+            let kind = drive_type(&w);
             // Only ask fixed/removable drives for a label: network ones can hang if offline.
             let mut label = String::new();
+            // A network drive's name comes from this PC, never from the server.
+            let remote = if kind == DRIVE_REMOTE {
+                network::remote_path(letter)
+            } else {
+                None
+            };
+            if let Some(name) = remote.as_deref().and_then(network::name) {
+                label = name;
+            }
             if kind == DRIVE_FIXED || kind == DRIVE_REMOVABLE {
                 let mut buf = [0u16; 261];
+                // SAFETY: `w` is a NUL-terminated UTF-16 string, `buf` has `buf.len()` writable
+                // u16s, and the optional out-pointers are null, which the API allows.
                 let ok = unsafe {
                     GetVolumeInformationW(
                         w.as_ptr(),
@@ -291,6 +311,8 @@ mod imp {
             let (mut total, mut free) = (None, None);
             if kind == DRIVE_FIXED || kind == DRIVE_REMOVABLE {
                 let (mut t, mut f) = (0u64, 0u64);
+                // SAFETY: `w` is a NUL-terminated UTF-16 string; `t` and `f` are valid u64s for
+                // the call; the optional caller-free-bytes pointer is null, which the API allows.
                 if unsafe { GetDiskFreeSpaceExW(w.as_ptr(), std::ptr::null_mut(), &mut t, &mut f) } != 0 && t > 0 {
                     (total, free) = (Some(t), Some(f));
                 }
@@ -301,8 +323,31 @@ mod imp {
                 kind: k.into(),
                 total,
                 free,
+                remote,
             }
         }
+    }
+
+    pub fn set_drive_label(letter: char, label: &str) -> Result<(), String> {
+        use windows_sys::Win32::Storage::FileSystem::SetVolumeLabelW;
+        let r = wide(&format!("{letter}:\\"));
+        // A network drive's volume is on the server: keep Explorer's name on this PC instead.
+        if drive_type(&r) == DRIVE_REMOTE {
+            return network::set_name(letter, label);
+        }
+        let l = wide(label);
+        // SAFETY: `r` and `l` are NUL-terminated UTF-16 strings that live for the call.
+        if unsafe { SetVolumeLabelW(r.as_ptr(), l.as_ptr()) } != 0 {
+            return Ok(());
+        }
+        let err = std::io::Error::last_os_error();
+        Err(match err.raw_os_error() {
+            Some(5) => {
+                "Windows needs administrator rights to rename this drive. Open Properties to rename it there.".into()
+            }
+            Some(123) => "That name has a character drives can't use.".into(),
+            _ => format!("Couldn't rename the drive: {err}"),
+        })
     }
 
     pub fn linux_distros() -> Vec<SidePlace> {
@@ -341,5 +386,19 @@ mod imp {
     }
     pub fn linux_distros() -> Vec<SidePlace> {
         vec![]
+    }
+    pub fn set_drive_label(_letter: char, _label: &str) -> Result<(), String> {
+        Err("Only available on Windows.".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn drive_letter_takes_only_a_drive_root() {
+        assert_eq!(super::drive_letter(r"d:\"), Some('D'));
+        for bad in [r"D:", r"D:\x", r"\\nas\photos", r"1:\", "", r"D:/"] {
+            assert_eq!(super::drive_letter(bad), None, "{bad}");
+        }
     }
 }

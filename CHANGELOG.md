@@ -24,6 +24,7 @@ Entries for 0.4.0 and older keep their original wording.
 - The README now covers install, known limits, privacy and feedback. Developer setup moved to CONTRIBUTING.
 
 ### Fixed
+- Mapped network drives now show their names in the sidebar, as in Windows Explorer: the name you gave the drive, or else the shared folder and its server, such as "photos (\\nas)". Before, each one showed as "Network drive". Point to a network drive to see its full path. You can also rename a network drive from its right-click menu. The new name is kept on this PC, and Windows Explorer shows it too. The app never contacts the server to get or change these names, so an offline drive doesn't slow down the sidebar. (#5)
 - Moving a large folder to the Recycle Bin no longer freezes the window while Windows works on it.
 - With more tabs than fit, you can now reach every tab. ‹ › arrows appear at the ends of the tabs, the mouse wheel scrolls them, and the open tab always scrolls into view. Before, the hidden tabs could only be reached with a touchpad or Shift and the wheel.
 - Copying a folder that contains a folder link (a junction or symbolic link) now copies the link itself, pointing to the same place, as Windows' `robocopy` does. Before, the copy followed the link: a link back to a folder above made many nested copies, and a link to a large folder copied all of it. (#31)

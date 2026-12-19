@@ -82,6 +82,8 @@ export function TreeNode(p: {
   sync?: Entry["sync"];
   /** Drives: size and free space, shown as a bar under the name. */
   usage?: { total: number; free: number };
+  /** Network drives: the shared folder, shown as the tooltip so drives with the same name can be told apart. */
+  remote?: string;
   ctx: TreeCtx;
   onRemove?: () => void;
 }) {
@@ -108,7 +110,9 @@ export function TreeNode(p: {
       <div
         className={`tree-row ${active ? "active" : ""}`}
         style={{ paddingLeft: 4 + p.depth * 14 }}
-        title={p.usage ? `${p.path}\n${formatSize(p.usage.free)} free of ${formatSize(p.usage.total)}` : p.path}
+        title={
+          p.usage ? `${p.path}\n${formatSize(p.usage.free)} free of ${formatSize(p.usage.total)}` : (p.remote ?? p.path)
+        }
         {...dropTarget(p.path)}
         onContextMenu={(e) =>
           p.ctx.onMenu(e, {
