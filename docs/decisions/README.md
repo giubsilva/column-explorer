@@ -46,3 +46,4 @@ What changes, what to watch, what becomes harder.
 | [0008](0008-installer-test.md) | Installer test in CI | accepted |
 | [0009](0009-copy-links-as-links.md) | Copy folder links as links | accepted |
 | [0010](0010-list-focus.md) | The file list holds focus, not its rows | accepted |
+| [0011](0011-releases-from-tags.md) | Releases built from tags, with signed update files | accepted |

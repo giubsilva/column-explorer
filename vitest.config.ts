@@ -6,7 +6,7 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      include: ["src/**/*.test.{ts,tsx}"],
+      include: ["src/**/*.test.{ts,tsx}", "scripts/release/**/*.test.mjs"],
       // A simulated browser: tests never open the real app window or touch the disk.
       environment: "jsdom",
       setupFiles: ["src/test/setup.ts"],
