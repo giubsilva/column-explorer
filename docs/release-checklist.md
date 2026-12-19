@@ -31,7 +31,9 @@ Do these steps once. They are done when the workflow's dry run passes.
 
 1. Tag the merge commit on `main`: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`.
 2. The tag starts 2 workflows: **Release** and **Installer test**. Make sure both pass.
-3. If **Release** stops at "Check the tag", fix the cause. Delete the tag on your PC and on GitHub, then tag again.
+3. A `v*` tag cannot be moved or deleted (ruleset "Protect release tags"). Run Prepare step 6 before you tag.
+   - If **Release** fails in the build, select **Re-run jobs** on the run.
+   - If **Release** stops at "Check the tag", that version is lost. Fix the cause and release the next patch version.
 4. The draft release is on the Releases page. Users cannot see it yet.
 
 ## Test the installer
