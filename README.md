@@ -111,6 +111,7 @@ It reads network drives only when you open them.
 ## Feedback and bugs
 
 - Found a bug or have an idea? [Open an issue](https://github.com/giubsilva/column-explorer/issues/new/choose). You can write in any language.
+- Have a question, or want to share what you think? Write in [Discussions](https://github.com/giubsilva/column-explorer/discussions).
 - Found a security problem? Read [SECURITY.md](SECURITY.md). Don't open a public issue.
 
 ## Contributing

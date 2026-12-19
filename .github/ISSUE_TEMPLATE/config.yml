@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Question or general feedback
+    url: https://github.com/giubsilva/column-explorer/discussions
+    about: Ask a question or share an idea in Discussions. You can write in any language.
   - name: Security problem
     url: https://github.com/giubsilva/column-explorer/security/advisories/new
     about: Report it privately. Do not open a public issue.
