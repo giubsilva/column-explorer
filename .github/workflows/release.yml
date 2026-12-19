@@ -73,6 +73,17 @@ jobs:
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: ${{ github.ref_type != 'tag' }}
 
+      # Proves that the signing key in the secrets matches the public key in tauri.conf.json.
+      # If not, installed copies would refuse the update: then do not publish the draft.
+      - name: Check the update signature
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $installer) { throw 'No installer was built.' }
+          node scripts/release/verify-sig.mjs $installer.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          exit 0
+
       - name: Write the release notes
         if: github.ref_type == 'tag'
         shell: pwsh

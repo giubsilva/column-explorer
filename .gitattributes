@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.ico binary
+# Signed test files: one changed byte breaks the signature.
+scripts/release/fixtures/* binary
