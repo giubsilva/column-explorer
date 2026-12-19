@@ -16,6 +16,7 @@ import { fileActions } from "./fileActions";
 import { paneMenus, type Menu } from "./paneMenus";
 import { handlePaneKey } from "./paneKeys";
 import { usePaneNavigation, type NavRequest } from "./usePaneNavigation";
+import { focusActiveList } from "../lib/focus";
 
 interface Props {
   paneId: string;
@@ -122,7 +123,7 @@ export function ExplorerPane(props: Props) {
   const filterBox = () => root.current?.querySelector<HTMLInputElement>(".filter-input") ?? null;
   const leaveFilter = (clear: boolean) => {
     if (clear) setFilter("");
-    filterBox()?.blur();
+    if (!focusActiveList()) filterBox()?.blur();
   };
 
   /** Enter on a search result: open a file, or step into a folder ready to search it next. */
@@ -331,6 +332,7 @@ export function ExplorerPane(props: Props) {
       />
       {view === "columns" ? (
         <ColumnView
+          paneActive={props.active}
           columns={columns}
           activeCol={activeCol}
           visible={visible}
@@ -362,6 +364,7 @@ export function ExplorerPane(props: Props) {
         />
       ) : (
         <DetailsView
+          paneActive={props.active}
           entries={visible(lastIdx)}
           query={queryFor(lastIdx)}
           selected={lastCol?.selected ?? null}

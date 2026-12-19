@@ -107,6 +107,11 @@ body.resizing-v * {
   cursor: row-resize !important;
   user-select: none;
 }
+/* A file list holds the keyboard for screen readers (#68). The active column and the
+   selected row already show where the keyboard is, so no ring around the whole list. */
+[data-file-list]:focus {
+  outline: none;
+}
 .column {
   height: 100%;
   display: flex;

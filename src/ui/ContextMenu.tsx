@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronRight, type LucideIcon } from "lucide-react";
+import { focusActiveList } from "../lib/focus";
 
 export interface MenuItem {
   label: string;
@@ -48,6 +49,16 @@ export function ContextMenu(p: Props) {
       window.removeEventListener("blur", onClose);
     };
   }, [onClose]);
+
+  // When the menu closes, hand the keyboard back to the files, unless something else took it
+  // (such as a rename box). Otherwise focus drops to the page and screen readers lose their place.
+  useEffect(() => {
+    const el = ref.current;
+    return () => {
+      const a = document.activeElement;
+      if (!a || a === document.body || el?.contains(a)) focusActiveList();
+    };
+  }, []);
 
   return (
     <div ref={ref} onContextMenu={(e) => e.preventDefault()}>

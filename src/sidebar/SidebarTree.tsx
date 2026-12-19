@@ -7,6 +7,7 @@ import { samePath } from "../lib/paths";
 import { PlaceIcon, SyncBadge } from "../ui/FileIcon";
 import { dropTarget } from "../lib/dnd";
 import { formatSize } from "../lib/format";
+import { focusActiveList } from "../lib/focus";
 
 export type Kind = SidePlace["kind"] | "folder";
 
@@ -157,7 +158,7 @@ export function TreeNode(p: {
                 // Show it, and hand the keyboard to the files.
                 e.preventDefault();
                 p.ctx.onOpen(p.root, p.path);
-                e.currentTarget.blur();
+                if (!focusActiveList()) e.currentTarget.blur();
               }
             }}
           >

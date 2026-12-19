@@ -53,6 +53,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Toolbar                                  | `explorer/Toolbar.tsx`                                            | `Toolbar`                      |
 | Each folder's saved sort order           | `explorer/folderSort.ts`                                          | `useFolderSorts`               |
 | Long lists (over 300 rows)               | `explorer/windowed.ts`                                            | `useWindowed`                  |
+| File list focus for screen readers       | `explorer/listFocus.ts`                                           | `useListFocus`                 |
 | Apps view, app and entry icons           | `explorer/apps.tsx`                                               | `loadApps`, `EntryIcon`        |
 | Search: state, results, grouping         | `search/useSearch.ts`                                             | `useSearch`, `SearchState`     |
 | Search: result list and type chips       | `search/SearchResults.tsx`                                        | `SearchResults`                |
@@ -79,6 +80,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | `dnd.ts`     | Drag and drop                                                     |
 | `sizes.ts`   | Text and icon sizes                                               |
 | `perf.ts`    | Start-up timings                                                  |
+| `focus.ts`   | Give the keyboard back to the file list (`focusActiveList`)       |
 | `shared.ts`  | `Shared`: app-wide state and actions that every pane uses         |
 
 Styles: `src/styles/` has one file for each area (sidebar, explorer, tabs, search, …).

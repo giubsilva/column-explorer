@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import type { Column, Entry } from "../lib/types";
 import { SyncBadge } from "../ui/FileIcon";
 import { dropTarget, endDrag } from "../lib/dnd";
@@ -6,6 +6,7 @@ import { Highlight } from "../lib/fuzzy";
 import { baseName } from "../lib/paths";
 import { EntryIcon } from "./apps";
 import { revealRow, useWindowed } from "./windowed";
+import { useListFocus } from "./listFocus";
 
 export interface Mods {
   ctrl: boolean;
@@ -15,6 +16,8 @@ export interface Mods {
 export const DEFAULT_COLUMN_WIDTH = 240;
 
 interface Props {
+  /** This pane has the keyboard. */
+  paneActive: boolean;
   columns: Column[];
   activeCol: number;
   /** Entries to show for column i (filter applied). */
@@ -143,6 +146,8 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
   const active = i === p.activeCol;
   const msgId = useId();
   const msg = col.error || (!col.loading && entries.length === 0 ? "Empty" : null);
+  const cursor = useMemo(() => entries.findIndex((e) => e.path === col.selected), [entries, col.selected]);
+  const { rowId, listProps } = useListFocus(box, p.paneActive && active, cursor, win, p.renaming !== null);
 
   // Keep the keyboard-selected row visible, scrolling only this column (never sideways).
   useEffect(() => {
@@ -167,6 +172,7 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
       aria-multiselectable
       aria-busy={col.loading}
       aria-describedby={msg ? msgId : undefined}
+      {...listProps}
       className={`column ${i === p.activeCol ? "active" : ""}`}
       {...dropTarget(col.path)}
       onMouseDown={() => p.onFocusColumn(i)}
@@ -189,6 +195,7 @@ function ColumnList({ p, i, col, entries }: { p: Props; i: number; col: Column; 
             // While the name is being edited, the row is not an option: an option's content is
             // hidden from screen readers, and the name box must be heard.
             {...(p.renaming !== entry.path && {
+              id: rowId(win.start + n),
               role: "option",
               "aria-selected": selected,
               "aria-setsize": entries.length,
