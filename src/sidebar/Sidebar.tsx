@@ -85,6 +85,8 @@ export function Sidebar(p: Props) {
     const seq = ++menuSeq.current;
     const at = { x: e.clientX, y: e.clientY };
     const drive = t.depth === 0 && (t.kind === "drive" || t.kind === "removable");
+    // Network drives rename on this PC only (as in Explorer), so the server is never asked.
+    const renamable = drive || (t.depth === 0 && t.kind === "network");
     const quick: QuickAction[] = [
       {
         label: "Copy path",
@@ -92,7 +94,7 @@ export function Sidebar(p: Props) {
         action: () =>
           void navigator.clipboard.writeText(`"${t.path}"`).then(() => p.shared.toast("Path copied."), fail),
       },
-      ...(drive ? [{ label: "Rename", icon: PencilLine, action: () => setRenaming(t.path) }] : []),
+      ...(renamable ? [{ label: "Rename", icon: PencilLine, action: () => setRenaming(t.path) }] : []),
     ];
     setMenu({ ...at, items: menuItems(t, []), quick });
     // Format, Eject and Pin to Start come from Windows' own menu for the drive, so each is
@@ -168,6 +170,7 @@ export function Sidebar(p: Props) {
     kind: Kind,
     onRemove?: () => void,
     usage?: { total: number; free: number },
+    remote?: string,
   ) => (
     <TreeNode
       key={path}
@@ -177,6 +180,7 @@ export function Sidebar(p: Props) {
       depth={0}
       root={path}
       usage={usage}
+      remote={remote}
       ctx={ctx}
       onRemove={onRemove}
     />
@@ -194,6 +198,7 @@ export function Sidebar(p: Props) {
               s.kind,
               undefined,
               s.total && s.free != null ? { total: s.total, free: s.free } : undefined,
+              s.remote,
             ),
           )}
         </ul>

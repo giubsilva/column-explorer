@@ -37,6 +37,21 @@ describe("sidebar", () => {
     await waitFor(() => expect(fake.callsOf("set_drive_label")).toEqual([{ root: "C:\\", label: "System" }]));
   });
 
+  it("shows a network drive's name, with its shared folder as the tooltip", async () => {
+    const { fake, user } = await startApp();
+    const drive = treeRow("\\\\nas\\photos");
+    expect(within(drive).getByText(/Photos/)).toBeInTheDocument();
+    // Rename sends the drive root: Rust keeps a network drive's name on this PC.
+    await user.pointer({ keys: "[MouseRight]", target: drive });
+    await user.click(menu().getByRole("button", { name: /^Rename/ }));
+    // Windows' own menu could ask an offline server, so the sidebar never asks for it here.
+    expect(fake.callsOf("shell_menu_items")).toEqual([]);
+    const box = await sidebar().findByDisplayValue("Photos");
+    await user.clear(box);
+    await user.type(box, "Holidays{Enter}");
+    await waitFor(() => expect(fake.callsOf("set_drive_label")).toEqual([{ root: "V:\\", label: "Holidays" }]));
+  });
+
   it("makes a new folder from New → Folder", async () => {
     const { fake, user } = await startApp();
     await user.pointer({ keys: "[MouseRight]", target: treeRow(HOME) });

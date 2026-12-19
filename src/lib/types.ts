@@ -24,6 +24,8 @@ export interface SidePlace {
   /** Local and USB drives: size and free space in bytes. */
   total?: number;
   free?: number;
+  /** Network drives: the shared folder the drive points to, such as `\\server\share`. */
+  remote?: string;
 }
 
 export interface SidebarSources {

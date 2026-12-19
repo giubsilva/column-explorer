@@ -131,7 +131,10 @@ export class FakeBackend {
       case "sidebar_sources":
         return {
           cloud: [],
-          drives: [{ label: "Local Disk (C:)", path: "C:\\", kind: "drive" }],
+          drives: [
+            { label: "Local Disk (C:)", path: "C:\\", kind: "drive" },
+            { label: "Photos (V:)", path: "V:\\", kind: "network", remote: "\\\\nas\\photos" },
+          ],
           linux: [],
         } satisfies SidebarSources;
       case "file_info":
