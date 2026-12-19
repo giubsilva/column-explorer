@@ -8,6 +8,7 @@ import { dropTarget, endDrag } from "../lib/dnd";
 import { baseName } from "../lib/paths";
 import { EntryIcon } from "./apps";
 import { revealRow, useWindowed } from "./windowed";
+import { useListFocus } from "./listFocus";
 
 export type SortKey = "name" | "modified" | "created" | "type" | "size";
 export interface Sort {
@@ -18,6 +19,8 @@ export interface Sort {
 }
 
 interface Props {
+  /** This pane has the keyboard. */
+  paneActive: boolean;
   entries: Entry[];
   /** Filter text, to highlight the matching letters. */
   query: string;
@@ -72,6 +75,9 @@ export function DetailsView(p: Props) {
   const win = useWindowed(body, rows.length, ".drow");
   const msgId = useId();
   const msg = p.error || (rows.length === 0 ? "This folder is empty." : null);
+  const grid = useRef<HTMLDivElement>(null);
+  const cursor = useMemo(() => rows.findIndex((e) => e.path === p.selected), [rows, p.selected]);
+  const { rowId, listProps } = useListFocus(grid, p.paneActive, cursor, win, p.renaming !== null);
 
   // Keep the selected row visible, drawn or not.
   useEffect(() => {
@@ -109,12 +115,14 @@ export function DetailsView(p: Props) {
       {/* A grid owns only rows: the message and spacer divs are hidden from screen readers,
           and the message is read as the grid's description instead. Row 1 is the header. */}
       <div
+        ref={grid}
         className="details"
         role="grid"
         aria-label={baseName(p.folder)}
         aria-multiselectable
         aria-rowcount={rows.length + 1}
         aria-describedby={msg ? msgId : undefined}
+        {...listProps}
       >
         <div className="details-header" role="row" aria-rowindex={1}>
           {header("name", "Name")}
@@ -143,6 +151,7 @@ export function DetailsView(p: Props) {
             return (
               <div
                 key={e.path}
+                id={rowId(win.start + n)}
                 role="row"
                 aria-selected={selected}
                 aria-rowindex={win.start + n + 2}

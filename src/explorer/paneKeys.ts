@@ -4,6 +4,7 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Column, Entry, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { isApps } from "../lib/paths";
+import { focusActiveList } from "../lib/focus";
 import { GALLERY_MAX, GALLERY_MIN } from "./Gallery";
 import type { Mods } from "./ColumnView";
 import type { FileActions } from "./fileActions";
@@ -69,6 +70,8 @@ export function handlePaneKey(e: KeyboardEvent, d: PaneKeyDeps) {
   const target = e.target as HTMLElement;
   // The sidebar, menus and pop-up panels handle their own keys.
   if (target.closest?.(".sidebar, .context-menu, .modal, .tutorial-card")) return;
+  // Focus fell to the page (a panel closed): give it back to the list, so screen readers follow.
+  if (target === document.body) focusActiveList(root.current ?? document);
   const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
   const k = e.key.toLowerCase();
   if (e.altKey && e.key === "ArrowLeft") return goHistory(-1);

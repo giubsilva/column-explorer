@@ -12,6 +12,7 @@ Entries for 0.4.0 and older keep their original wording.
 ### Added
 - Project files for contributors: CONTRIBUTING, Code of Conduct, security policy, issue and pull request forms, architecture notes, glossary and decision records.
 - Screen readers now hear the file lists. Each column is a list named after its folder, and it tells which items are selected and the position of each item ("3 of 12"). The details view is a table: it tells the sort order of each column. An empty folder or an error is read as the list's description. (#34)
+- Screen readers now follow the keyboard in the file lists: when you move with the arrow keys, you hear each item. The "See all" photo grid is read as a list, and it tells which photo is shown. (#68)
 - Screen readers now hear the tab bar as tabs, with each tab's name and which tab is open. Pinned tabs, which show no title, also have a name. (#34)
 - Screen readers now say the name of each text box: the box to rename a file or folder ("Name"), the box to rename a tab ("Tab name") and the search box ("Search for"). The search panel's Clear button and its busy sign also have names. (#34)
 - Shift+Delete deletes the selected items permanently, without the Recycle Bin, as in Windows Explorer. It always asks first, and the question starts on Cancel, so Enter alone never deletes. Shift+right-click an item to find "Delete permanently" in its menu. A folder link (junction or symbolic link) loses only the link: the folder it points to stays. (#47)

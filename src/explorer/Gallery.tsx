@@ -37,6 +37,10 @@ function Tile(p: { entry: Entry; size: number; on: boolean; onPick: () => void; 
   return (
     <div
       ref={ref}
+      // The keyboard stays on the file list, so this is a plain list, not a listbox (#68).
+      // The visible name below is the item's name.
+      role="listitem"
+      aria-current={p.on || undefined}
       className={`tile ${p.on ? "on" : ""}`}
       style={{ width: p.size }}
       title={p.entry.name}
@@ -97,7 +101,7 @@ export function Gallery(p: Props) {
           <X size={14} /> Close
         </button>
       </header>
-      <div className="gallery-grid" ref={grid}>
+      <div className="gallery-grid" ref={grid} role="list" aria-label="Photos and videos">
         {p.items.map((e) => (
           <Tile
             key={e.path}

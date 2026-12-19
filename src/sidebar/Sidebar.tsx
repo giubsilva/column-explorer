@@ -3,6 +3,7 @@ import type { Place, ShellMenuItem, SidePlace } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
 import { APPS, baseName, isApps, samePath } from "../lib/paths";
+import { focusActiveList } from "../lib/focus";
 import {
   AppWindow,
   Copy,
@@ -229,7 +230,7 @@ export function Sidebar(p: Props) {
           e.preventDefault();
           items[e.key === "Home" ? 0 : items.length - 1]?.focus();
         } else if (e.key === "Escape") {
-          el.blur();
+          if (!focusActiveList()) el.blur();
         } else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.altKey) {
           // A letter jumps to the next place starting with it.
           const ch = e.key.toLowerCase();
@@ -256,7 +257,7 @@ export function Sidebar(p: Props) {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     p.onOpen(APPS, APPS);
-                    e.currentTarget.blur();
+                    if (!focusActiveList()) e.currentTarget.blur();
                   }
                 }}
               >

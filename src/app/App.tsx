@@ -4,6 +4,7 @@ import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
 import { baseName, parentOf, samePath } from "../lib/paths";
 import { setDropHandler } from "../lib/dnd";
+import { focusActiveList } from "../lib/focus";
 import { Sidebar } from "../sidebar/Sidebar";
 import { ContextMenu, type MenuItem } from "../ui/ContextMenu";
 import { TutorialCard } from "./TutorialCard";
@@ -202,11 +203,12 @@ export default function App() {
   const focusGroup = (id: string) => {
     setFocusedGroup(id);
     (document.activeElement as HTMLElement | null)?.blur?.();
-    requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLElement>(`[data-group="${id}"] .terminal-pane.focused .xterm-helper-textarea`)
-        ?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const group = document.querySelector(`[data-group="${id}"]`);
+      const term = group?.querySelector<HTMLElement>(".terminal-pane.focused .xterm-helper-textarea");
+      if (term) term.focus();
+      else if (group) focusActiveList(group);
+    });
   };
 
   /** F6 / Shift+F6: sidebar → top pane → bottom pane → sidebar. */
