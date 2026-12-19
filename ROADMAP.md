@@ -16,6 +16,5 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 | Item | Issue |
 |---|---|
 | Google Drive (G:) has no expand arrow | [#1](https://github.com/giubsilva/column-explorer/issues/1) |
-| First release on GitHub Releases, Install section in the README | [#3](https://github.com/giubsilva/column-explorer/issues/3) |
 | Update notices for installed copies | [#2](https://github.com/giubsilva/column-explorer/issues/2) |
 | Built-in text editor tab | [#4](https://github.com/giubsilva/column-explorer/issues/4) |
