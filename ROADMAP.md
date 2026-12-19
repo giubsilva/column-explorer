@@ -15,11 +15,7 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 
 | Item | Issue |
 |---|---|
-| Network drives show their names | [#5](https://github.com/giubsilva/column-explorer/issues/5) |
 | Google Drive (G:) has no expand arrow | [#1](https://github.com/giubsilva/column-explorer/issues/1) |
-| Feedback: issue forms, Discussions, "Send feedback" in the app | [#6](https://github.com/giubsilva/column-explorer/issues/6) |
 | First release on GitHub Releases, Install section in the README | [#3](https://github.com/giubsilva/column-explorer/issues/3) |
 | Update notices for installed copies | [#2](https://github.com/giubsilva/column-explorer/issues/2) |
 | Built-in text editor tab | [#4](https://github.com/giubsilva/column-explorer/issues/4) |
-| Shift+Delete: delete permanently, after a clear question | [#47](https://github.com/giubsilva/column-explorer/issues/47) |
-| Accessibility: roles and labels for lists, tabs and boxes | [#34](https://github.com/giubsilva/column-explorer/issues/34) |

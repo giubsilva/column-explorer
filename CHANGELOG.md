@@ -9,6 +9,10 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19: safer copies, screen readers, feedback
+
+The first release on [GitHub Releases](https://github.com/giubsilva/column-explorer/releases).
+
 ### Added
 - Questions and general feedback now have their own place: GitHub Discussions. The new-issue page and the README link to it. (#6)
 - Project files for contributors: CONTRIBUTING, Code of Conduct, security policy, issue and pull request forms, architecture notes, glossary and decision records.
