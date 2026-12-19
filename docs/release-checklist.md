@@ -13,7 +13,8 @@ Do these steps once. They are done when the workflow's dry run passes.
 4. On GitHub, open **Settings → Environments → release**. Add 2 secrets:
    - `TAURI_SIGNING_PRIVATE_KEY`: the text in the key file.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password.
-5. Put the public key (`column-explorer.key.pub`) in `src-tauri/tauri.conf.json`, under `plugins.updater.pubkey`.
+5. Put the public key (`column-explorer.key.pub`) in `src-tauri/tauri.conf.json`, under `plugins.updater.pubkey`. The build stops without it.
+   A new key pair stops updates for all installed copies: use a new key only if the old one is lost or leaked.
 6. Open **Actions → Release** and select **Run workflow** on `main`. This is a dry run: it builds and signs, and makes no release. Make sure it passes.
 
 ## Prepare
