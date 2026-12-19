@@ -150,6 +150,9 @@ input:focus-visible {
 .sc-foot kbd {
   margin-right: 3px;
 }
+.sc-foot .feedback-buttons {
+  margin-left: auto;
+}
 
 /* ---------- Tutorial card ---------- */
 .tutorial-card {

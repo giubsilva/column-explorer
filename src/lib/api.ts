@@ -1,6 +1,15 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Entry, InstantStatus, Place, ShellInfo, ShellMenuItem, SidebarSources } from "./types";
+import type {
+  AppInfo,
+  Entry,
+  FeedbackKind,
+  InstantStatus,
+  Place,
+  ShellInfo,
+  ShellMenuItem,
+  SidebarSources,
+} from "./types";
 
 export type SearchKind = "folder" | "drive" | "all";
 export type SearchOnly = "all" | "folders" | "files";
@@ -10,6 +19,9 @@ export const api = {
   listDir: (path: string, showHidden: boolean) => invoke<Entry[]>("list_dir", { path, showHidden }),
   sidebarSources: () => invoke<SidebarSources>("sidebar_sources"),
   setDriveLabel: (root: string, label: string) => invoke<void>("set_drive_label", { root, label }),
+  appInfo: () => invoke<AppInfo>("app_info"),
+  /** Opens a GitHub page in the browser. The app sends nothing by itself. */
+  openFeedback: (kind: FeedbackKind) => invoke<void>("open_feedback", { kind }),
   /** The folders a pane has open, watched for changes made outside the app ([] when it closes). */
   watchFolders: (pane: string, paths: string[]) => invoke<void>("watch_folders", { pane, paths }),
   quickAccess: () => invoke<Place[]>("quick_access"),

@@ -3,6 +3,7 @@ mod background;
 #[cfg(test)]
 mod data_safety_tests;
 mod delete;
+mod feedback;
 mod fs_commands;
 mod fs_ops;
 mod hotkey;
@@ -80,6 +81,8 @@ pub fn run() {
             fs_commands::list_dir,
             places::sidebar_sources,
             places::set_drive_label,
+            feedback::app_info,
+            feedback::open_feedback,
             fs_commands::quick_access,
             fs_commands::file_info,
             fs_commands::read_text_preview,

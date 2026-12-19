@@ -17,6 +17,7 @@ Entries for 0.4.0 and older keep their original wording.
 - Screen readers now hear the tab bar as tabs, with each tab's name and which tab is open. Pinned tabs, which show no title, also have a name. (#34)
 - Screen readers now say the name of each text box: the box to rename a file or folder ("Name"), the box to rename a tab ("Tab name") and the search box ("Search for"). The search panel's Clear button and its busy sign also have names. (#34)
 - Shift+Delete deletes the selected items permanently, without the Recycle Bin, as in Windows Explorer. It always asks first, and the question starts on Cancel, so Enter alone never deletes. Shift+right-click an item to find "Delete permanently" in its menu. A folder link (junction or symbolic link) loses only the link: the folder it points to stays. (#47)
+- Send feedback from the app: Settings has a new "About and feedback" section with the app and Windows versions, and buttons to report a problem, suggest an idea or ask a question. Each opens the GitHub page in your browser. A problem report has the versions filled in. The app sends nothing by itself: you see the page and decide to post it. The keyboard shortcuts panel (Ctrl+K) also has "Report a problem". (#6)
 
 ### Changed
 - Delete now asks in the app's own dialog, which screen readers read, instead of a plain browser box. It starts on "Move to Recycle Bin", so Enter still confirms, and Esc cancels. When any confirm dialog closes, the keyboard goes back to where it was. (#34)

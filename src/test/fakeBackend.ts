@@ -3,7 +3,7 @@
 // so the app code runs unchanged and nothing touches the real disk.
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { Entry, SidebarSources } from "../lib/types";
+import type { AppInfo, Entry, SidebarSources } from "../lib/types";
 
 export const HOME = "C:\\Users\\Sam";
 
@@ -178,7 +178,10 @@ export class FakeBackend {
       case "watch_folders":
       case "search_start":
       case "search_cancel":
+      case "open_feedback":
         return null;
+      case "app_info":
+        return { version: "0.4.0", windows: "Windows 11 25H2 (build 26100.1)" } satisfies AppInfo;
       default:
         this.unknown.push(cmd);
         return null;

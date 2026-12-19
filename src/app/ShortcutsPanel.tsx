@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, Search } from "lucide-react";
 import { SHORTCUTS, type Shortcut } from "./shortcuts";
 import { fuzzyFilter, Highlight } from "../lib/fuzzy";
+import { FeedbackButtons } from "../ui/FeedbackButtons";
 
 /**
  * A searchable list of every shortcut, launcher style: type to narrow it down,
@@ -107,6 +108,8 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
           <span>
             <kbd>Esc</kbd> close
           </span>
+          {/* Help lives here, so a problem report is one click away. Settings has all the feedback options. */}
+          <FeedbackButtons kinds={["bug"]} />
         </div>
       </div>
     </div>

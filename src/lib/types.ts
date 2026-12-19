@@ -34,6 +34,15 @@ export interface SidebarSources {
   linux: SidePlace[];
 }
 
+/** The app and Windows versions, for Settings and bug reports. */
+export interface AppInfo {
+  version: string;
+  windows: string;
+}
+
+/** Which GitHub page "Send feedback" opens. */
+export type FeedbackKind = "bug" | "idea" | "question";
+
 export interface Place {
   label: string;
   path: string;

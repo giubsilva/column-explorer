@@ -27,6 +27,7 @@
 | `background.rs` | Keep ready in the background, tray, single instance | `set_keep_ready` |
 | `hotkey.rs` | Global shortcut (Ctrl+Alt+E) | `hotkey_status`, `set_hotkey` |
 | `perf.rs` | Start-up timings, memory use | `startup_done`, `shown_done`, `memory_use` |
+| `feedback.rs` | App and Windows versions; opens the GitHub feedback pages (fixed addresses only) | `app_info`, `open_feedback` |
 | `tutorial.rs` | Tutorial playground folder | `tutorial_folder` |
 | `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
 | `data_safety_tests.rs` | Tests only: paste, move, rename, new folder; shared test helpers | — |
