@@ -16,6 +16,10 @@ Do these steps once. They are done when the workflow's dry run passes.
 5. Put the public key (`column-explorer.key.pub`) in `src-tauri/tauri.conf.json`, under `plugins.updater.pubkey`. The build stops without it.
    A new key pair stops updates for all installed copies: use a new key only if the old one is lost or leaked.
 6. Open **Actions → Release** and select **Run workflow** on `main`. This is a dry run: it builds and signs, and makes no release. Make sure it passes.
+   Its step "Check the update signature" proves that the key in the secrets matches the public key.
+7. Test your backup: sign a file with the backup key and password, then check it with the public key.
+   - `npx tauri signer sign -f "$HOME\.tauri\column-explorer.key" <file>`
+   - `node scripts/release/verify-sig.mjs <file>`. It must say "OK" and the key ID in `tauri.conf.json`.
 
 ## Prepare
 
@@ -30,7 +34,7 @@ Do these steps once. They are done when the workflow's dry run passes.
 ## Build
 
 1. Tag the merge commit on `main`: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`.
-2. The tag starts 2 workflows: **Release** and **Installer test**. Make sure both pass.
+2. The tag starts 2 workflows: **Release** and **Installer test**. Make sure both pass. Never publish a draft from a failed **Release** run.
 3. A `v*` tag cannot be moved or deleted (ruleset "Protect release tags"). Run Prepare step 6 before you tag.
    - If **Release** fails in the build, select **Re-run jobs** on the run.
    - If **Release** stops at "Check the tag", that version is lost. Fix the cause and release the next patch version.
