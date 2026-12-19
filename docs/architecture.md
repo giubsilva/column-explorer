@@ -38,7 +38,7 @@ The app identifier is `com.giuliano.column-explorer`. Changing it would move the
 ## Network
 
 The app sends no data anywhere and has no tracking. It reads network drives only when the user opens them.
-A planned update check (issue #2) will download one file from GitHub Releases. It needs a decision record first.
+A planned update check (issue #2) will download one file from GitHub Releases. Releases are built from tags (decision 0011).
 
 ## Security model
 

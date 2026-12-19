@@ -12,8 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "format": "prettier --write src scripts/demo eslint.config.js vite.config.ts vitest.config.ts",
-    "format:check": "prettier --check src scripts/demo eslint.config.js vite.config.ts vitest.config.ts",
+    "format": "prettier --write src scripts/demo scripts/release eslint.config.js vite.config.ts vitest.config.ts",
+    "format:check": "prettier --check src scripts/demo scripts/release eslint.config.js vite.config.ts vitest.config.ts",
     "demo:record": "node scripts/demo/record.mjs",
     "tauri": "tauri"
   },
