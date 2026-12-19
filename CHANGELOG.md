@@ -10,6 +10,7 @@ Entries for 0.4.0 and older keep their original wording.
 ## [Unreleased]
 
 ### Added
+- Questions and general feedback now have their own place: GitHub Discussions. The new-issue page and the README link to it. (#6)
 - Project files for contributors: CONTRIBUTING, Code of Conduct, security policy, issue and pull request forms, architecture notes, glossary and decision records.
 - Screen readers now hear the file lists. Each column is a list named after its folder, and it tells which items are selected and the position of each item ("3 of 12"). The details view is a table: it tells the sort order of each column. An empty folder or an error is read as the list's description. (#34)
 - Screen readers now follow the keyboard in the file lists: when you move with the arrow keys, you hear each item. The "See all" photo grid is read as a list, and it tells which photo is shown. (#68)
