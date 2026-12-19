@@ -303,8 +303,16 @@ pub fn rename_path(path: String, new_name: String) -> Result<String, String> {
 }
 
 /// Move items to the Recycle Bin (never a permanent delete).
+/// Runs off the main thread: a large folder takes long to recycle, and the window must not freeze.
 #[tauri::command]
-pub fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
+pub async fn delete_to_trash(paths: Vec<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || trash_items(paths))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// `delete_to_trash` on the calling thread. The `trash` crate starts COM on each thread it runs on.
+pub(crate) fn trash_items(paths: Vec<String>) -> Result<(), String> {
     // Practice-folder items are deleted for real, so the tutorial never fills the Recycle Bin.
     let (practice, real): (Vec<String>, Vec<String>) =
         paths.into_iter().partition(|p| crate::tutorial::contains(Path::new(p)));

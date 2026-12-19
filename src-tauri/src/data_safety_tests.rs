@@ -2,7 +2,7 @@
 //! delete and the practice folder. Each test works in its own temporary folder.
 
 use crate::delete::{check_path, delete_all};
-use crate::fs_commands::{create_folder, delete_to_trash, rename_path};
+use crate::fs_commands::{create_folder, rename_path, trash_items};
 use crate::fs_ops::paste_one;
 use crate::tutorial::contains_in;
 use std::fs;
@@ -338,7 +338,12 @@ fn delete_moves_files_to_the_recycle_bin() {
     let name = format!("ce-trash-test-{}.txt", std::process::id());
     let f = t.file(&name, "x");
 
-    delete_to_trash(vec![s(&f)]).unwrap();
+    // From another thread, as the app does it, so COM is started there too.
+    let path = s(&f);
+    std::thread::spawn(move || trash_items(vec![path]))
+        .join()
+        .unwrap()
+        .unwrap();
     assert!(!f.exists());
 
     let found: Vec<_> = trash::os_limited::list()
