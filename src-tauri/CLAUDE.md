@@ -28,7 +28,8 @@
 | `perf.rs` | Start-up timings, memory use | `startup_done`, `shown_done`, `memory_use` |
 | `tutorial.rs` | Tutorial playground folder | `tutorial_folder` |
 | `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
-| `data_safety_tests.rs` | Tests only: paste, move, rename, new folder, delete, practice folder | — |
+| `data_safety_tests.rs` | Tests only: paste, move, rename, new folder; shared test helpers | — |
+| `data_safety_tests/delete.rs` | Tests only: practice folder, Recycle Bin, permanent delete | — |
 
 ## Search (`src/search/`)
 
