@@ -18,6 +18,7 @@ Entries for 0.4.0 and older keep their original wording.
 - Unsaved changes are never lost by closing the window, Quit in the tray or installing an update: the app asks first. (#4)
 
 ### Fixed
+- The sidebar now shows the personal OneDrive when a work or school OneDrive is also signed in. Before, only the work or school one showed. (#100)
 - Some views no longer show old content for one frame: a restored tab shown for the first time, the search results after you change the search, the path box after you move, and the preview after you pick another file. (#24)
 
 ### Changed
