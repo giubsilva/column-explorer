@@ -7,6 +7,7 @@ import { api, errorText } from "../lib/api";
 import { stored } from "../lib/storage";
 import type { UpdateInfo } from "../lib/types";
 import { confirmDialog } from "../ui/ConfirmDialog";
+import { confirmCloseAllEditors } from "../editor/editorRegistry";
 import { checkDue, justUpdated } from "./updatePolicy";
 
 /** What the footer bar shows. */
@@ -146,6 +147,8 @@ export function useUpdates(): Updates {
 
   const install = useCallback(async () => {
     if (!found) return;
+    // The restart closes every tab: ask about unsaved text in editor tabs first (#4).
+    if (!(await confirmCloseAllEditors())) return;
     const open = await api.termCount().catch(() => 0);
     if (open > 0) {
       const one = open === 1;

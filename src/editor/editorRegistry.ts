@@ -68,3 +68,14 @@ export async function confirmCloseEditor(paneId: string): Promise<boolean> {
   if (choice === "alt") return true;
   return h.save();
 }
+
+/**
+ * Before the window closes, the app quits or an update restarts it: ask about each editor tab
+ * with unsaved changes, one by one. Resolves false as soon as the user chooses Cancel.
+ */
+export async function confirmCloseAllEditors(): Promise<boolean> {
+  for (const id of [...dirty]) {
+    if (!(await confirmCloseEditor(id))) return false;
+  }
+  return true;
+}

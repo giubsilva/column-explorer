@@ -34,6 +34,10 @@ export const api = {
   /** Editor tab (src-tauri/src/editor.rs). Both reject with an `EditorError`. */
   readTextFile: (path: string, allowDownload = false) => invoke<TextFile>("read_text_file", { path, allowDownload }),
   saveTextFile: (request: SaveTextRequest) => invoke<SavedText>("save_text_file", { request }),
+  /** This window has unsaved text: closing it or quitting asks first (src-tauri/src/unsaved.rs). */
+  setUnsaved: (unsaved: boolean) => invoke<void>("set_unsaved", { unsaved }),
+  /** The answer to "close-asked": false when the user chose Cancel. */
+  closeAnswered: (proceed: boolean) => invoke<void>("close_answered", { proceed }),
   createFolder: (parent: string, name = "New folder") => invoke<string>("create_folder", { parent, name }),
   renamePath: (path: string, newName: string) => invoke<string>("rename_path", { path, newName }),
   deleteToTrash: (paths: string[]) => invoke<void>("delete_to_trash", { paths }),

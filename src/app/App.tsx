@@ -14,6 +14,7 @@ import { handleAppKey } from "./appKeys";
 import { tabMenus } from "./tabMenus";
 import { useTabs } from "./useTabs";
 import { useEditorTabs } from "./useEditorTabs";
+import { useCloseGuard } from "../editor/useCloseGuard";
 import { useAppSettings } from "./useAppSettings";
 import { loadTerminal } from "./TabGroupBody";
 import { TabGroups } from "./TabGroups";
@@ -96,6 +97,7 @@ export default function App() {
     currentLocation,
   } = tabs;
   const { openEditor, showInFolder } = useEditorTabs(tabs);
+  useCloseGuard();
 
   useEffect(() => {
     if (!toast) return;

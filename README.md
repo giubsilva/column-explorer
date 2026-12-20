@@ -99,8 +99,12 @@ The file opens in its own tab. Save with Ctrl+S; Ctrl+F finds text. A dot on the
 unsaved changes, and the app asks before such a tab closes.
 
 - The file keeps its encoding (UTF-8 or UTF-16) and its line endings (CRLF or LF).
-- If another program changed or deleted the file after you opened it, the app asks before
-  it saves over it.
+- If another program changes or deletes the open file, a bar says so: **Reload** reads it
+  again, **Keep my version** keeps your text. A save never replaces another program's
+  changes without asking.
+- Closing the window, Quit in the tray and installing an update ask about unsaved changes first.
+- Editor tabs reopen at the next start (Settings → Reopen my tabs). The app reads each file
+  again; it never stores your text.
 - Files over 5 MB, read-only files and files in an older encoding open read-only.
   Files over 50 MB open only in their default app.
 - Settings → **Open text files in a tab** makes double-click open .txt, .md, .json and .log
@@ -110,7 +114,6 @@ unsaved changes, and the app asks before such a tab closes.
 
 - A terminal and the folder pane don't follow each other. Use **Show folder** and **cd here** in the terminal header.
 - **cd here** doesn't work in WSL Linux terminals yet.
-- Editor tabs don't reopen at the next start yet, and an open editor tab doesn't notice when another program changes its file until you save (#4).
 - Restored terminals open in their last folder. Programs that ran in them (dev servers and so on) don't restart.
 - There is no web browser tab.
 - Ctrl+C doesn't stop `uvicorn --reload` and some other dev servers on Windows. Use the terminal's **Stop** button.

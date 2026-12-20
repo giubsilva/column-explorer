@@ -15,6 +15,7 @@ mod shell_menu;
 mod terminal;
 mod thumbnail;
 mod tutorial;
+mod unsaved;
 mod updates;
 mod watch;
 
@@ -62,6 +63,7 @@ pub fn run() {
         .manage(watch::Watches::default())
         .manage(updates::Updates::default())
         .manage(editor::OpenedFiles::default())
+        .manage(unsaved::Unsaved::default())
         .setup(|app| {
             if updates::take_show_marker(app.handle()) {
                 background::show_after_update();
@@ -78,10 +80,13 @@ pub fn run() {
         })
         .on_window_event(|win, event| {
             // "Keep ready in the background": closing the main window only hides it.
+            // A window with unsaved text in an editor tab waits for the save question (#4).
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if win.label() == "main" && background::keep_ready() {
                     api.prevent_close();
                     let _ = win.hide();
+                } else if unsaved::hold_close(win) {
+                    api.prevent_close();
                 }
             }
         })
@@ -96,6 +101,8 @@ pub fn run() {
             fs_commands::read_text_preview,
             editor::read_text_file,
             editor::save_text_file,
+            unsaved::set_unsaved,
+            unsaved::close_answered,
             fs_commands::create_folder,
             fs_commands::rename_path,
             fs_commands::delete_to_trash,

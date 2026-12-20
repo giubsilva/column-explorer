@@ -14,6 +14,7 @@ How the parts of Column Explorer fit together. For file-level detail, see the co
 
 The UI calls Rust through Tauri commands (`invoke`). All calls go through `src/lib/api.ts`.
 Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal output.
+Before a window with unsaved editor text closes, or the app quits, Rust sends `close-asked` to that window (`src-tauri/src/unsaved.rs`).
 
 ## Threads
 
