@@ -6,6 +6,8 @@ import type { AppInfo, ShellInfo, TabColor, TermProfile } from "../lib/types";
 import { FeedbackButtons } from "../ui/FeedbackButtons";
 import { SCHEMES } from "../terminal/terminalSchemes";
 import { TAB_COLORS } from "../app/TabBar";
+import { UpdatesSection } from "../updates/UpdatesSection";
+import type { Updates } from "../updates/useUpdates";
 
 interface Props {
   shells: ShellInfo[];
@@ -17,6 +19,7 @@ interface Props {
   onRestore: (v: boolean) => void;
   keepReady: boolean;
   onKeepReady: (v: boolean) => void;
+  updates: Updates;
   onClose: () => void;
 }
 
@@ -270,6 +273,8 @@ export function SettingsPanel(p: Props) {
               <span>Add profile</span>
             </button>
           </section>
+
+          <UpdatesSection u={p.updates} />
 
           <AboutSection />
         </div>

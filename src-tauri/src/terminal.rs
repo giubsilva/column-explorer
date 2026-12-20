@@ -212,6 +212,12 @@ pub fn term_resize(state: State<'_, Terminals>, id: u32, cols: u16, rows: u16) -
         .map_err(|e| e.to_string())
 }
 
+/// How many terminals are open, in all windows. An update closes them (#2).
+#[tauri::command]
+pub fn term_count(state: State<'_, Terminals>) -> usize {
+    state.map.lock().unwrap_or_else(|e| e.into_inner()).len()
+}
+
 #[tauri::command]
 pub fn term_kill(state: State<'_, Terminals>, id: u32) {
     if let Some(mut t) = state.map.lock().unwrap().remove(&id) {

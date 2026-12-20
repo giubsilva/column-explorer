@@ -108,6 +108,10 @@ The reasons are in [docs/decisions/](docs/decisions/0003-earlier-product-decisio
 The app sends no data anywhere. It has no tracking, no account and no ads.
 It reads network drives only when you open them.
 
+Once a day the app asks GitHub if a newer version is out. GitHub sees your IP address, as for any web page, but the app sends nothing about you, your PC or your files.
+It downloads an update only when you select **Install and restart**, and it installs it only if its signature matches.
+To turn the check off, go to **Settings → Updates**.
+
 ## Feedback and bugs
 
 - Found a bug or have an idea? [Open an issue](https://github.com/giubsilva/column-explorer/issues/new/choose). You can write in any language.

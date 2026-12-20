@@ -14,6 +14,7 @@ mod shell_menu;
 mod terminal;
 mod thumbnail;
 mod tutorial;
+mod updates;
 mod watch;
 
 use tauri::Manager;
@@ -55,9 +56,14 @@ pub fn run() {
             background::second_start(app, args)
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(terminal::Terminals::default())
         .manage(watch::Watches::default())
+        .manage(updates::Updates::default())
         .setup(|app| {
+            if updates::take_show_marker(app.handle()) {
+                background::show_after_update();
+            }
             if let Some(win) = app.get_webview_window("main") {
                 // Started at Windows sign-in ("Keep ready in the background"): stay hidden.
                 size_to_screen(&win, !background::started_hidden());
@@ -128,6 +134,11 @@ pub fn run() {
             perf::shown_done,
             perf::memory_use,
             background::set_keep_ready,
+            terminal::term_count,
+            updates::update_check,
+            updates::update_install,
+            updates::update_cancel,
+            updates::open_release_notes,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Column Explorer");

@@ -17,9 +17,17 @@ const TRAY_ID: &str = "main-tray";
 static KEEP_READY: AtomicBool = AtomicBool::new(false);
 static NEXT_WINDOW: AtomicU32 = AtomicU32::new(1);
 
+static SHOWN_AFTER_UPDATE: AtomicBool = AtomicBool::new(false);
+
 /// The app was started with --background (at Windows sign-in): the window stays hidden.
+/// Not at the first start after an update: see `updates::take_show_marker`.
 pub fn started_hidden() -> bool {
-    std::env::args().skip(1).any(|a| a == "--background")
+    !SHOWN_AFTER_UPDATE.load(Ordering::Relaxed) && std::env::args().skip(1).any(|a| a == "--background")
+}
+
+/// Show the window at this start, whatever the arguments say.
+pub fn show_after_update() {
+    SHOWN_AFTER_UPDATE.store(true, Ordering::Relaxed);
 }
 
 /// A folder given on the command line (not an option such as --background).

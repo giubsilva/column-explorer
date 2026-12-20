@@ -1,0 +1,161 @@
+/* ---- Update notices (#2): the bar at the bottom of the window, What's new, Settings → Updates ---- */
+.update-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px 6px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--panel-glass);
+  font-size: var(--ui-font);
+}
+.update-bar.error {
+  background: color-mix(in srgb, var(--danger) 9%, var(--panel));
+}
+.update-text {
+  flex: 1;
+  min-width: 0;
+}
+.update-muted {
+  color: var(--muted);
+}
+.update-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.update-icon.danger,
+.update-danger {
+  color: var(--danger);
+}
+.update-icon.ok,
+.update-ok {
+  color: var(--sync-ok);
+}
+.update-accent {
+  color: var(--accent);
+}
+.update-progress {
+  width: 220px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.update-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.update-btn:hover {
+  background: var(--selected-inactive);
+}
+.update-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.update-btn.primary:hover {
+  filter: brightness(1.1);
+}
+.update-btn.link {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  padding: 0 6px;
+}
+.update-btn.link:hover {
+  text-decoration: underline;
+}
+.update-btn.icon {
+  width: 28px;
+  padding: 0;
+}
+.spin {
+  animation: update-spin 1s linear infinite;
+}
+@keyframes update-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* What's new */
+.modal.whats-new {
+  width: min(520px, 90vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+}
+.whats-new h3 {
+  margin: 0 0 8px;
+  font-size: calc(var(--ui-font) + 3px);
+}
+.whats-new-body {
+  overflow-y: auto;
+  line-height: 1.5;
+  user-select: text;
+}
+.whats-new-body h4 {
+  margin: 12px 0 4px;
+}
+.whats-new-body p,
+.whats-new-body ul {
+  margin: 4px 0;
+}
+.whats-new-body ul {
+  padding-left: 20px;
+}
+.whats-new footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.whats-new footer button {
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.whats-new footer button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Settings → Updates */
+.update-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin: 10px 0 0 26px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.update-check-text {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}

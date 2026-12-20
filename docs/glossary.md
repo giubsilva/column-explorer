@@ -28,3 +28,4 @@ One word has one meaning. Use these terms in code, UI text, docs and issues.
 | Recycle Bin | Where deleted items go | trash (in UI text) |
 | keep ready in the background | The app starts hidden at sign-in and hides on close | background mode |
 | release | A version published on GitHub Releases | build, deploy |
+| update notice | The bar at the bottom of the window that offers a newer version | banner, popup |

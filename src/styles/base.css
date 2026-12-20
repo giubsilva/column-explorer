@@ -71,7 +71,14 @@ button {
   color: inherit;
 }
 
+/* The sidebar and tabs, with the update bar (updates.css) under them. */
 .app {
   display: flex;
+  flex-direction: column;
   height: 100%;
+}
+.app-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }

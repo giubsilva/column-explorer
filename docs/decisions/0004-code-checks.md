@@ -55,3 +55,7 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
   Each skip rule names the issue that does the update and removes the rule (#24, #25).
 - The `windows` and `windows-sys` crates stay on the versions that Tauri uses.
   A newer version builds a second copy of these large crates, for no gain.
+
+## Update 2026-12-19: ISC licence
+- ISC is allowed. The updater's HTTPS code needs `ring`, `rustls-webpki` and `untrusted`, which use it.
+  It is permissive, like MIT. A shipped binary keeps its notice, as for MIT.

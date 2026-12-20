@@ -28,6 +28,7 @@ memchr = "2"
 notify = "9"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 pdf-extract = "0.12"
+tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
