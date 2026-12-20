@@ -10,4 +10,9 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**"] },
   },
+  // Licence notices of the bundled packages ship with the app. Reasons: docs/decisions/0013-vite-8-licence-notices.md
+  build: {
+    license: { fileName: "third-party-licenses.md" },
+    rolldownOptions: { output: { comments: { legal: true } } },
+  },
 });
