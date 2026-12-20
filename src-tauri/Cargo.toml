@@ -1,6 +1,6 @@
 [package]
 name = "column-explorer"
-version = "0.5.0"
+version = "0.6.0"
 description = "A file explorer with a column (Miller columns) view"
 edition = "2021"
 license = "MIT"
