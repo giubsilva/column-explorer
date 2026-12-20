@@ -16,4 +16,3 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 | Item | Issue |
 |---|---|
 | Google Drive (G:) has no expand arrow | [#1](https://github.com/giubsilva/column-explorer/issues/1) |
-| Built-in text editor tab | [#4](https://github.com/giubsilva/column-explorer/issues/4) |
