@@ -1,8 +1,10 @@
 //! Tests for the rule "the app must never lose user files": paste, move, rename, new folder,
 //! delete and the practice folder. Each test works in its own temporary folder.
-//! The delete tests are in `data_safety_tests/delete.rs`; the helpers below serve both files.
+//! The delete tests are in `data_safety_tests/delete.rs` and the editor tests in
+//! `data_safety_tests/editor.rs`; the helpers below serve all three files.
 
 mod delete;
+mod editor;
 
 use crate::fs_commands::{create_folder, rename_path};
 use crate::fs_ops::paste_one;

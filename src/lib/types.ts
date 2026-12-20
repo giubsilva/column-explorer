@@ -167,3 +167,44 @@ export interface InstantStatus {
   drives: { letter: string; state: string; items: number }[];
   message: string | null;
 }
+
+/** How a file's bytes are stored. A save writes them back the same way. "ansi" opens read-only. */
+export type TextEncoding = "utf8" | "utf8Bom" | "utf16Le" | "utf16Be" | "ansi";
+export type LineEnding = "crlf" | "lf";
+
+/** A text file opened by the Rust `read_text_file` command. Lines in `text` end with "\n" only. */
+export interface TextFile {
+  text: string;
+  encoding: TextEncoding;
+  lineEnding: LineEnding;
+  /** The file had both CRLF and LF. A save writes `lineEnding` on every line. */
+  mixedLineEndings: boolean;
+  /** Size and change time when read. Send them back with the save. */
+  size: number;
+  modified: number | null;
+  readOnly: "large" | "attribute" | "encoding" | null;
+}
+
+export interface SaveTextRequest {
+  path: string;
+  text: string;
+  encoding: TextEncoding;
+  lineEnding: LineEnding;
+  /** `size` and `modified` from the last open or save. */
+  size: number;
+  modified: number | null;
+  /** The user chose to replace changes by another program, or to create a deleted file again. */
+  overwrite: boolean;
+}
+
+/** The new size and change time after a save. */
+export interface SavedText {
+  size: number;
+  modified: number | null;
+}
+
+/** Why `read_text_file` or `save_text_file` failed. The promise rejects with this object. */
+export type EditorError =
+  | { kind: "cloud" | "binary" | "notFile" | "notOpened" | "readOnly" | "changed" | "missing" }
+  | { kind: "tooLarge"; size: number }
+  | { kind: "io"; message: string };
