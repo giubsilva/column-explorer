@@ -9,6 +9,11 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+### Added
+- Edit text files in a tab. Right-click a text file and select **Edit in tab**, or use the button in the preview. Save with Ctrl+S. A dot on the tab shows unsaved changes, and the app asks before such a tab closes. (#4)
+- The editor keeps each file's encoding and line endings. If another program changed the file after you opened it, the app asks before it replaces those changes. Files over 5 MB, read-only files and files in an older encoding open read-only. (#4)
+- Settings → Text files → **Open text files in a tab**: double-click opens .txt, .md, .json and .log files in an editor tab. It is off at first. (#4)
+
 ### Fixed
 - Some views no longer show old content for one frame: a restored tab shown for the first time, the search results after you change the search, the path box after you move, and the preview after you pick another file. (#24)
 

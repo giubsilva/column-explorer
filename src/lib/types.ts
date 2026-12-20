@@ -110,7 +110,9 @@ export interface TerminalOpts {
 /** What to show in a new pane. */
 export type NewPane =
   | { kind: "explorer"; base: string; path: string }
-  | ({ kind: "terminal"; shell: ShellInfo; cwd: string } & TerminalOpts);
+  | ({ kind: "terminal"; shell: ShellInfo; cwd: string } & TerminalOpts)
+  /** A text file in the editor tab (#4). */
+  | { kind: "editor"; path: string };
 
 /** Things the user set on a tab: a locked name, a colour, pinned. */
 export interface TabLabel {

@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Folder,
   Globe,
   Pin,
@@ -45,6 +46,10 @@ export interface TabInfo {
   tooltip: string;
   shell: ShellInfo["kind"] | null;
   ssh?: boolean;
+  /** An editor tab (a text file). */
+  editor?: boolean;
+  /** An editor tab with unsaved changes: a dot before the close button. */
+  dirty?: boolean;
   color?: TabColor;
   pinned?: boolean;
   /** The user typed this name, so shell title updates don't change it. */
@@ -132,10 +137,14 @@ export function TabBar(p: Props) {
               // The label gives pinned tabs a name: they show no title. The tooltip becomes the
               // description. While the name is edited, the tab is not a tab: a tab's content is
               // hidden from screen readers, and the name box must be heard.
-              {...(p.renaming !== t.id && { role: "tab", "aria-selected": t.id === p.active, "aria-label": t.title })}
+              {...(p.renaming !== t.id && {
+                role: "tab",
+                "aria-selected": t.id === p.active,
+                "aria-label": t.dirty ? `${t.title}, unsaved changes` : t.title,
+              })}
               className={`tab ${t.id === p.active ? "active" : ""} ${t.pinned ? "pinned" : ""} ${color ? "colored" : ""}`}
               style={color ? ({ "--tab-color": color } as React.CSSProperties) : undefined}
-              title={`${t.tooltip}${t.renamed ? "\n(renamed: right-click to reset)" : ""}${t.pinned ? "\nPinned" : ""}`}
+              title={`${t.tooltip}${t.dirty ? "\nUnsaved changes" : ""}${t.renamed ? "\n(renamed: right-click to reset)" : ""}${t.pinned ? "\nPinned" : ""}`}
               onMouseDown={(e) => {
                 if (e.button === 1) {
                   e.preventDefault();
@@ -150,7 +159,13 @@ export function TabBar(p: Props) {
               }}
             >
               <span className="tab-icon">
-                {t.shell ? <ShellIcon kind={t.shell} ssh={t.ssh} size={14} /> : <Folder size={14} />}
+                {t.shell ? (
+                  <ShellIcon kind={t.shell} ssh={t.ssh} size={14} />
+                ) : t.editor ? (
+                  <FileText size={14} />
+                ) : (
+                  <Folder size={14} />
+                )}
                 {color && <span className="tab-dot" />}
               </span>
               {p.renaming === t.id ? (
@@ -158,6 +173,7 @@ export function TabBar(p: Props) {
               ) : (
                 (!t.pinned || t.renamed) && <span className="tab-title">{t.title}</span>
               )}
+              {t.dirty && <span className="tab-unsaved" aria-hidden />}
               {t.pinned ? (
                 <Pin size={11} className="tab-pin" />
               ) : (

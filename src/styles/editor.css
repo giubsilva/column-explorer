@@ -1,0 +1,132 @@
+/* Editor tab (#4): header, read-only bar, messages, status line, unsaved dot on the tab.
+   CodeMirror's own look is in src/editor/cmEditor.ts; it uses the colours below. */
+:root {
+  --syn-heading: #1a4fc4;
+  --syn-link: #2363eb;
+  --syn-string: #0f7b3f;
+  --syn-number: #b54708;
+  --syn-key: #8a2fc8;
+  --syn-code: #a1366d;
+  --syn-keyword: #6b4fbb;
+  --editor-active-line: rgb(35 99 235 / 0.06);
+  --editor-match: rgb(224 184 74 / 0.35);
+}
+:root[data-theme="dark"] {
+  --syn-heading: #a9c4ff;
+  --syn-link: #8fb0ff;
+  --syn-string: #7ee2a8;
+  --syn-number: #ffb877;
+  --syn-key: #d6a8ff;
+  --syn-code: #ff9fcf;
+  --syn-keyword: #c4b5fd;
+  --editor-active-line: rgb(79 134 247 / 0.1);
+  --editor-match: rgb(224 184 74 / 0.3);
+}
+
+.editor-pane {
+  flex-direction: column;
+  background: var(--panel);
+}
+.editor-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-glass);
+}
+.editor-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.editor-header button,
+.editor-bar button,
+.editor-message button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  white-space: nowrap;
+}
+.editor-header button:not(:disabled):hover,
+.editor-bar button:hover,
+.editor-message button:hover {
+  background: var(--selected-inactive);
+}
+.editor-header button.primary,
+.editor-message button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.editor-header button.primary:not(:disabled):hover,
+.editor-message button.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.editor-header button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+}
+.editor-bar span {
+  flex: 1;
+}
+.editor-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.editor-message {
+  flex: 1;
+  padding: 24px;
+  color: var(--muted);
+}
+.editor-message p {
+  margin: 0 0 12px;
+  color: var(--text);
+}
+.editor-message-actions {
+  display: flex;
+  gap: 8px;
+}
+.editor-status {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 26px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+.editor-state {
+  flex: 1;
+  color: var(--text);
+}
+
+/* The dot on an editor tab with unsaved changes. */
+.tab-unsaved {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}

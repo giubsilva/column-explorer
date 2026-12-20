@@ -99,6 +99,13 @@ export const SHORTCUTS: Shortcut[] = [
   { group: "Files", label: "Copy as path", keys: k("Ctrl Shift C"), run: { key: "C", ctrl: true, shift: true } },
   { group: "Files", label: "Properties", keys: k("Alt Enter"), run: { key: "Enter", alt: true } },
   { group: "Files", label: "Clear the selection", keys: k("Esc") },
+  { group: "Files", label: "Edit a text file in a tab", keys: k("Right-click → Edit in tab") },
+
+  // Editor tab
+  { group: "Editor tab", label: "Save", keys: k("Ctrl S") },
+  { group: "Editor tab", label: "Find in the text", keys: k("Ctrl F") },
+  { group: "Editor tab", label: "Undo / redo", keys: k("Ctrl Z", "Ctrl Y") },
+  { group: "Editor tab", label: "Leave the text (to the next button)", keys: k("Tab") },
 
   // Tabs and split
   { group: "Tabs and split", label: "New tab", keys: k("Ctrl T"), run: { key: "t", ctrl: true } },

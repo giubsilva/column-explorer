@@ -12,12 +12,23 @@ export interface ConfirmOptions {
   icon?: React.ReactNode;
 }
 
-type Pending = ConfirmOptions & { resolve: (ok: boolean) => void };
+/** A third button between Cancel and the confirm button, such as "Don't save". */
+export type ChoiceOptions = ConfirmOptions & { altLabel?: string };
+export type Choice = "confirm" | "alt" | "cancel";
+
+type Pending = ChoiceOptions & { resolve: (choice: Choice) => void };
 let show: ((p: Pending) => void) | null = null;
+
+/** Ask the user to pick in a popup: the confirm button, the alt button or Cancel (also Esc). */
+export function choiceDialog(opts: ChoiceOptions): Promise<Choice> {
+  return new Promise((resolve) =>
+    show ? show({ ...opts, resolve }) : resolve(window.confirm(opts.message) ? "confirm" : "cancel"),
+  );
+}
 
 /** Ask the user to confirm something in a popup. Resolves true only when they confirm. */
 export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
-  return new Promise((resolve) => (show ? show({ ...opts, resolve }) : resolve(window.confirm(opts.message))));
+  return choiceDialog(opts).then((c) => c === "confirm");
 }
 
 /** Mounted once in the app; draws whichever confirmation is open. */
@@ -44,8 +55,8 @@ export function ConfirmHost() {
   }, [pending]);
 
   if (!pending) return null;
-  const done = (ok: boolean) => {
-    pending.resolve(ok);
+  const done = (choice: Choice) => {
+    pending.resolve(choice);
     setPending(null);
     // The element may be gone (a deleted row); then focus stays on the page, as before.
     if (before.current?.isConnected) before.current.focus();
@@ -53,7 +64,7 @@ export function ConfirmHost() {
   };
 
   return (
-    <div className="modal-backdrop center" onMouseDown={() => done(false)}>
+    <div className="modal-backdrop center" onMouseDown={() => done("cancel")}>
       <div
         className="modal confirm"
         role="alertdialog"
@@ -61,7 +72,7 @@ export function ConfirmHost() {
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === "Escape") done(false);
+          if (e.key === "Escape") done("cancel");
           if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Tab") {
             e.preventDefault();
             const btns = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("footer button")];
@@ -76,10 +87,11 @@ export function ConfirmHost() {
         </div>
         <p>{pending.message}</p>
         <footer>
-          <button ref={cancelBtn} onClick={() => done(false)}>
+          <button ref={cancelBtn} onClick={() => done("cancel")}>
             Cancel
           </button>
-          <button ref={confirmBtn} className={pending.danger ? "danger" : "primary"} onClick={() => done(true)}>
+          {pending.altLabel && <button onClick={() => done("alt")}>{pending.altLabel}</button>}
+          <button ref={confirmBtn} className={pending.danger ? "danger" : "primary"} onClick={() => done("confirm")}>
             {pending.confirmLabel}
           </button>
         </footer>

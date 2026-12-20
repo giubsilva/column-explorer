@@ -6,6 +6,7 @@ import { api, errorText } from "../lib/api";
 import { isApps, parentOf } from "../lib/paths";
 import { AppIcon, loadApps } from "./apps";
 import { confirmDialog } from "../ui/ConfirmDialog";
+import { opensInTab } from "../editor/editorText";
 
 export interface FileActionsDeps {
   shared: Shared;
@@ -66,6 +67,7 @@ export function fileActions(d: FileActionsDeps) {
       return;
     }
     if (entry.isDir) void enterFolder(col, entry);
+    else if (shared.openTextInTab && opensInTab(entry)) shared.openEditor(entry.path);
     else api.open(entry.path).catch(fail);
   };
 

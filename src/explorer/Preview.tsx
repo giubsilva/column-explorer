@@ -4,7 +4,8 @@ import { api, errorText } from "../lib/api";
 import { formatDate, formatSize, kindOf, SHELL_IMAGE } from "../lib/format";
 import { SyncBadge } from "../ui/FileIcon";
 import { AppIcon, SysIcon } from "./apps";
-import { Grid3x3 } from "lucide-react";
+import { FilePen, Grid3x3 } from "lucide-react";
+import { canEdit } from "../editor/editorText";
 
 const TEXT_PREVIEW_LIMIT = 5 * 1024 * 1024;
 
@@ -15,6 +16,7 @@ export function Preview({
   onUninstall,
   mediaCount = 0,
   onSeeAll,
+  onEdit,
 }: {
   entry: Entry;
   contents?: boolean;
@@ -22,9 +24,11 @@ export function Preview({
   /** How many photos/videos the folder has, for the "See all" button. */
   mediaCount?: number;
   onSeeAll?: () => void;
+  /** Open a text file in an editor tab. */
+  onEdit?: (path: string) => void;
 }) {
   if (entry.appId) return <AppPreview entry={entry} onUninstall={onUninstall} />;
-  return <FilePreview entry={entry} contents={contents} mediaCount={mediaCount} onSeeAll={onSeeAll} />;
+  return <FilePreview entry={entry} contents={contents} mediaCount={mediaCount} onSeeAll={onSeeAll} onEdit={onEdit} />;
 }
 
 /** An installed app: its icon, name and an Open button. */
@@ -58,11 +62,13 @@ function FilePreview({
   contents,
   mediaCount,
   onSeeAll,
+  onEdit,
 }: {
   entry: Entry;
   contents: boolean;
   mediaCount: number;
   onSeeAll?: () => void;
+  onEdit?: (path: string) => void;
 }) {
   const kind = kindOf(entry.extension, entry.isDir);
   // Loaded text and thumbnails are kept with their path: another file never shows them.
@@ -167,6 +173,11 @@ function FilePreview({
         <button className="preview-open" onClick={() => api.open(entry.path)}>
           Open
         </button>
+        {onEdit && canEdit(entry) && (
+          <button className="preview-open secondary" onClick={() => onEdit(entry.path)}>
+            <FilePen size={13} /> Edit in tab
+          </button>
+        )}
         <button className="preview-open secondary" onClick={() => api.openWith(entry.path)}>
           Open with…
         </button>

@@ -289,6 +289,7 @@ export function ExplorerPane(props: Props) {
       onUninstall={uninstall}
       mediaCount={media.length}
       onSeeAll={() => setGallery(true)}
+      onEdit={shared.openEditor}
     />
   );
   const countCol = filter ? filterCol : lastIdx;

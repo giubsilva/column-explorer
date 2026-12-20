@@ -10,4 +10,5 @@
 @import "./styles/gallery.css"; /* Photo thumbnails and the photo grid */
 @import "./styles/search.css"; /* Search panel */
 @import "./styles/settings.css"; /* Tab names and colours, terminal buttons, settings */
+@import "./styles/editor.css"; /* Editor tab, unsaved dot */
 @import "./styles/updates.css"; /* Update bar, What's new, Settings → Updates */
