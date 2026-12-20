@@ -5,7 +5,8 @@
 //! Sync apps register their folders in the registry under
 //! `...\Explorer\Desktop\NameSpace` (top level of the nav pane) or
 //! `...\Explorer\MyComputer\NameSpace` (under This PC). Each entry is a CLSID whose
-//! `Instance\InitPropertyBag\TargetFolderPath` is the real folder on disk.
+//! `Instance\InitPropertyBag` names the real folder on disk: `TargetFolderPath`, or
+//! `TargetKnownFolder` (a Windows known folder, as the personal OneDrive uses, #100).
 
 use serde::Serialize;
 
@@ -80,6 +81,26 @@ fn drive_letter(root: &str) -> Option<char> {
     }
 }
 
+/// Where a navigation pane entry's folder is.
+#[derive(Debug, PartialEq, Eq)]
+enum Target {
+    /// `TargetFolderPath`: a folder path (may hold %VARIABLES%).
+    Path(String),
+    /// `TargetKnownFolder`: the id of a Windows known folder, such as the personal OneDrive.
+    KnownFolder(String),
+}
+
+/// The folder of a navigation pane entry. A folder path always counts. A known folder counts
+/// only when the entry is pinned to the navigation pane (`System.IsPinnedToNameSpaceTree` = 1):
+/// Windows' own entries (Documents, Downloads, This Device, ...) use known folders too, but are not pinned.
+fn entry_target(folder_path: Option<String>, known_folder: Option<String>, pinned: Option<u32>) -> Option<Target> {
+    match (folder_path, known_folder) {
+        (Some(p), _) if !p.trim().is_empty() => Some(Target::Path(p)),
+        (_, Some(id)) if pinned == Some(1) && !id.trim().is_empty() => Some(Target::KnownFolder(id)),
+        _ => None,
+    }
+}
+
 fn drives() -> Vec<SidePlace> {
     imp::drives()
 }
@@ -99,7 +120,7 @@ mod network;
 #[cfg(windows)]
 mod imp {
     use super::network;
-    use super::SidePlace;
+    use super::{SidePlace, Target};
     use std::path::Path;
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
     use winreg::RegKey;
@@ -130,6 +151,23 @@ mod imp {
         out
     }
 
+    /// The path of a Windows known folder, from its id (with or without braces).
+    /// None if the id is not valid or the folder does not exist.
+    pub(super) fn known_folder_path(id: &str) -> Option<String> {
+        use windows::core::GUID;
+        use windows::Win32::System::Com::CoTaskMemFree;
+        use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+        let guid = GUID::try_from(id.trim().trim_matches(['{', '}'])).ok()?;
+        // SAFETY: on success the shell returns a string allocated with CoTaskMemAlloc. It is
+        // copied, then freed exactly once.
+        unsafe {
+            let p = SHGetKnownFolderPath(&guid, KF_FLAG_DEFAULT, None).ok()?;
+            let s = p.to_string().ok();
+            CoTaskMemFree(Some(p.0 as *const _));
+            s.filter(|s| !s.is_empty())
+        }
+    }
+
     fn clsid_info(clsid: &str) -> Option<(String, String, u32)> {
         for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
             let Ok(key) = RegKey::predef(hive).open_subkey(format!(r"Software\Classes\CLSID\{}", clsid)) else {
@@ -138,15 +176,24 @@ mod imp {
             let Ok(bag) = key.open_subkey(r"Instance\InitPropertyBag") else {
                 continue;
             };
-            let Ok(target) = bag.get_value::<String, _>("TargetFolderPath") else {
-                continue;
+            let pinned = key.get_value::<u32, _>("System.IsPinnedToNameSpaceTree").ok();
+            let target = match super::entry_target(
+                bag.get_value::<String, _>("TargetFolderPath").ok(),
+                bag.get_value::<String, _>("TargetKnownFolder").ok(),
+                pinned,
+            ) {
+                Some(Target::Path(p)) => expand(&p),
+                Some(Target::KnownFolder(id)) => match known_folder_path(&id) {
+                    Some(p) => p,
+                    None => continue,
+                },
+                None => continue,
             };
-            let target = expand(&target);
             if !Path::new(&target).is_dir() {
                 continue;
             }
             // Hidden entries (e.g. legacy OneDrive copies) set this to 0.
-            if let Ok(0u32) = key.get_value::<u32, _>("System.IsPinnedToNameSpaceTree") {
+            if pinned == Some(0) {
                 return None;
             }
             let name = key.get_value::<String, _>("").unwrap_or_default();
@@ -400,5 +447,49 @@ mod tests {
         for bad in [r"D:", r"D:\x", r"\\nas\photos", r"1:\", "", r"D:/"] {
             assert_eq!(super::drive_letter(bad), None, "{bad}");
         }
+    }
+
+    use super::{entry_target, Target};
+    const SKYDRIVE: &str = "{a52bba46-e9e1-435f-b3d9-28daa648c0f6}";
+
+    #[test]
+    fn a_folder_path_always_counts() {
+        let path = || Some(r"C:\Users\Sam\iCloudDrive".to_string());
+        for pinned in [None, Some(0), Some(1)] {
+            assert_eq!(entry_target(path(), None, pinned), Some(Target::Path(path().unwrap())));
+        }
+    }
+
+    #[test]
+    fn a_known_folder_counts_only_when_pinned_to_the_navigation_pane() {
+        // The personal OneDrive (#100): pinned, with a known folder and no folder path.
+        assert_eq!(
+            entry_target(None, Some(SKYDRIVE.into()), Some(1)),
+            Some(Target::KnownFolder(SKYDRIVE.into()))
+        );
+        // Windows' own entries (Documents, This Device, ...): known folder, not pinned.
+        assert_eq!(entry_target(None, Some(SKYDRIVE.into()), None), None);
+        assert_eq!(entry_target(None, Some(SKYDRIVE.into()), Some(0)), None);
+    }
+
+    #[test]
+    fn an_entry_without_a_folder_is_skipped() {
+        assert_eq!(entry_target(None, None, Some(1)), None);
+        assert_eq!(entry_target(Some("  ".into()), Some(String::new()), Some(1)), None);
+    }
+
+    /// Documents exists on every Windows PC, also on CI; the personal OneDrive may not.
+    #[cfg(windows)]
+    #[test]
+    fn known_folder_ids_resolve_with_or_without_braces() {
+        use super::imp::known_folder_path;
+        const DOCUMENTS: &str = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}";
+        let with = known_folder_path(DOCUMENTS);
+        assert!(
+            with.as_deref().is_some_and(|p| std::path::Path::new(p).is_dir()),
+            "{with:?}"
+        );
+        assert_eq!(with, known_folder_path(DOCUMENTS.trim_matches(['{', '}'])));
+        assert_eq!(known_folder_path("not a guid"), None);
     }
 }
