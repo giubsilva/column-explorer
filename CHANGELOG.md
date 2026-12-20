@@ -9,6 +9,9 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+### Fixed
+- Some views no longer show old content for one frame: a restored tab shown for the first time, the search results after you change the search, the path box after you move, and the preview after you pick another file. (#24)
+
 ## [0.6.0] - 2026-12-19: update notices
 
 From this version on, the app updates itself when you choose. Versions 0.5.0 and older can't: install 0.6.0 by hand once.

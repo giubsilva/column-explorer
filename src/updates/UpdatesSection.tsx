@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { checkedText } from "./updatePolicy";
 import type { Updates } from "./useUpdates";
 
 /** Settings → Updates (#2): automatic checks, Check now, and what the last check found. */
 export function UpdatesSection({ u }: { u: Updates }) {
+  // Read the clock once when the section opens: render must stay pure. Only the date part is used.
+  const [now] = useState(() => Date.now());
   const busy = u.bar === "downloading";
   const newer = u.found && u.result === "update" ? u.found.version : null;
   const skipped = newer != null && newer === u.skipped;
@@ -28,7 +31,7 @@ export function UpdatesSection({ u }: { u: Updates }) {
         <div className="update-check-text">
           <span>
             You have <b>{u.current ?? "…"}</b>.{" "}
-            <span className="update-muted">Last checked: {checkedText(u.lastCheck, Date.now())}.</span>
+            <span className="update-muted">Last checked: {checkedText(u.lastCheck, now)}.</span>
           </span>
           {u.checking ? (
             <span className="update-muted">Checking GitHub for a new version…</span>

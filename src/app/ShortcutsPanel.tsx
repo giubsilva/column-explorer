@@ -20,7 +20,6 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
   );
 
   useEffect(() => input.current?.focus(), []);
-  useEffect(() => setAt(0), [query]);
   useEffect(() => {
     list.current?.querySelector(".sc-row.on")?.scrollIntoView({ block: "nearest" });
   }, [at, rows]);
@@ -44,7 +43,6 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
     }
   };
 
-  let lastGroup = "";
   return (
     <div className="modal-backdrop" onMouseDown={p.onClose}>
       <div
@@ -61,15 +59,17 @@ export function ShortcutsPanel(p: { onClose: () => void; onRun: (s: Shortcut) =>
             value={query}
             spellCheck={false}
             placeholder="Search shortcuts…  (Enter runs it)"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setAt(0);
+            }}
           />
           <Keyboard size={16} className="sc-kbd-icon" />
         </div>
         <div className="sc-list" ref={list}>
           {rows.length === 0 && <div className="sc-empty">No shortcut matches “{query}”.</div>}
           {rows.map((s, i) => {
-            const header = !query && s.group !== lastGroup ? s.group : null;
-            lastGroup = s.group;
+            const header = !query && s.group !== rows[i - 1]?.group ? s.group : null;
             return (
               <div key={`${s.group}-${s.label}`}>
                 {header && <h4>{header}</h4>}

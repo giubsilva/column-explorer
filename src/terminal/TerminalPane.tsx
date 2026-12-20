@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { listen } from "@tauri-apps/api/event";
@@ -60,8 +60,8 @@ export function TerminalPane(p: Props) {
   const [info, setInfo] = useState<TermInfo>({});
   const infoRef = useRef<TermInfo>({});
   const [exited, setExited] = useState(false);
-  const onInfo = useRef(p.onInfo);
-  onInfo.current = p.onInfo;
+  // The terminal's listeners live for the whole session; this always calls the latest p.onInfo.
+  const onInfo = useEffectEvent((info: TermInfo) => p.onInfo(info));
 
   useEffect(() => {
     const t = new Terminal({
@@ -83,7 +83,7 @@ export function TerminalPane(p: Props) {
     const report = (next: TermInfo) => {
       infoRef.current = next;
       setInfo(next);
-      onInfo.current(next);
+      onInfo(next);
     };
     // Titles the shell or a program sets (OSC 0 / OSC 2).
     const onTitle = t.onTitleChange((title) => {

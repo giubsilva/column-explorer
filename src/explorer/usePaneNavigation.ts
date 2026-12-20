@@ -1,6 +1,6 @@
 // A file pane's navigation and selection: the open columns, history, the filter, picked items,
 // and reloading when files change. Split out of ExplorerPane.tsx (step 5).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type { Column, Entry, Location, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
@@ -52,8 +52,12 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
 
   // Each navigation bumps this; slower, older folder loads see a new value and drop their result.
   const navToken = useRef(0);
+  // loadDir reads the setting from a ref, so the navigation functions keep their identity when it flips.
+  // A layout effect sets it before the reload effect below runs.
   const showHiddenRef = useRef(shared.showHidden);
-  showHiddenRef.current = shared.showHidden;
+  useLayoutEffect(() => {
+    showHiddenRef.current = shared.showHidden;
+  }, [shared.showHidden]);
 
   const loadDir = useCallback(async (path: string): Promise<Column> => {
     try {
@@ -73,31 +77,52 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
     });
   }, []);
 
-  /** Show `loc.path` with one column per folder from `loc.base` down to it. */
-  const goTo = useCallback(
-    async (loc: Location, opts: { push?: boolean; select?: string } = {}) => {
+  /**
+   * Load the columns for `loc`: one per folder from `loc.base` down to `loc.path`.
+   * Changes no state. Gives null when a newer navigation started meanwhile.
+   */
+  const loadLocation = useCallback(
+    async (loc: Location, select?: string): Promise<Column[] | null> => {
       const token = ++navToken.current;
       const chain = chainFrom(loc.base, loc.path);
       const cols = await Promise.all(chain.map(loadDir));
-      if (token !== navToken.current) return;
+      if (token !== navToken.current) return null;
       // Use the on-disk spelling of each name so highlights match even if the path was typed in another case.
       const match = (c: Column, p: string | undefined) =>
         p ? (c.entries.find((e) => samePath(e.path, p))?.path ?? p) : null;
       cols.forEach((c, i) => (c.selected = match(c, chain[i + 1])));
-      if (opts.select) cols[cols.length - 1].selected = match(cols[cols.length - 1], opts.select);
+      if (select) cols[cols.length - 1].selected = match(cols[cols.length - 1], select);
+      return cols;
+    },
+    [loadDir],
+  );
+
+  /** Show columns from loadLocation, and add the place to the history unless `push` is false. */
+  const showLocation = useCallback(
+    (cols: Column[], path: string, push = true) => {
       setColumns(cols);
       setActiveCol(cols.length - 1);
       setFilter("");
       setRenaming(null);
       setMarked([]);
-      if (opts.push !== false) pushHistory({ base: chain[0], path: loc.path });
+      if (push) pushHistory({ base: cols[0].path, path });
     },
-    [loadDir, pushHistory],
+    [pushHistory],
   );
 
-  // First load. goTo never fails: loadDir shows a folder's error in its column.
+  /** Show `loc.path` with one column per folder from `loc.base` down to it. */
+  const goTo = useCallback(
+    async (loc: Location, opts: { push?: boolean; select?: string } = {}) => {
+      const cols = await loadLocation(loc, opts.select);
+      if (cols) showLocation(cols, loc.path, opts.push !== false);
+    },
+    [loadLocation, showLocation],
+  );
+
+  // First load. It never fails: loadDir shows a folder's error in its column.
+  // State changes only when the load is done (in .then), never straight from the effect.
   useEffect(() => {
-    void goTo(props.start);
+    void loadLocation(props.start).then((cols) => cols && showLocation(cols, props.start.path));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Start-up timing: the first folder of the window is on screen.
@@ -109,7 +134,9 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
   useEffect(() => {
     const nav = props.navRequest;
     if (!nav) return;
-    void goTo({ base: nav.base, path: nav.path }, { select: nav.select }).then(() => {
+    void loadLocation({ base: nav.base, path: nav.path }, nav.select).then((cols) => {
+      if (!cols) return;
+      showLocation(cols, nav.path);
       if (nav.rename && nav.select) setRenaming(nav.select);
     });
   }, [props.navRequest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -143,21 +170,6 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
     [columns, sortedCols, filter, filterCol],
   );
   const queryFor = (i: number) => (i === filterCol ? filter : "");
-
-  /** Start or change the filter, on the column the keyboard is in. */
-  const changeFilter = (text: string) => {
-    if (!filter) setFilterCol(view === "details" ? lastIdx : Math.max(0, Math.min(activeCol, lastIdx)));
-    setFilter(text);
-  };
-
-  // As you type, the best match is picked (without opening it), like a launcher menu.
-  useEffect(() => {
-    if (!filter.trim()) return;
-    const first = visible(filterCol)[0];
-    if (!first || columns[filterCol]?.selected === first.path) return;
-    if (view === "details") selectOnly(first);
-    else void select(filterCol, first);
-  }, [filter, filterCol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const navList = (i: number) => visible(i);
 
@@ -209,6 +221,22 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
     setAnchor(entry.path);
     setActiveCol(lastIdx);
     setColumns((prev) => prev.map((c, i) => (i === prev.length - 1 ? { ...c, selected: entry.path } : c)));
+  };
+
+  /**
+   * Start or change the filter, on the column the keyboard is in. As you type, the best match
+   * is picked (without opening it), like a launcher menu.
+   */
+  const changeFilter = (text: string) => {
+    const col = filter ? filterCol : view === "details" ? lastIdx : Math.max(0, Math.min(activeCol, lastIdx));
+    if (!filter) setFilterCol(col);
+    setFilter(text);
+    if (!text.trim()) return;
+    const entries = columns[col]?.entries ?? [];
+    const first = fuzzyFilter(entries, text, (e) => e.name)[0];
+    if (!first || columns[col]?.selected === first.path) return;
+    if (view === "details") selectOnly(first);
+    else void select(col, first);
   };
 
   const markedSet = useMemo(() => new Set(marked), [marked]);
@@ -300,20 +328,19 @@ export function usePaneNavigation(o: PaneNavigationOptions) {
 
   // Changes made outside the app (a download, another program, a USB stick): the open
   // folders are watched, and a folder that changed reloads. A rename in progress waits.
-  const latest = useRef({ reload, columns, renaming });
-  latest.current = { reload, columns, renaming };
   const reloadAfterRename = useRef(false);
+  // An effect event: the listener below lives as long as the pane, and this sees the latest state.
+  const onDirChanged = useEffectEvent((path: string) => {
+    if (!columns.some((c) => samePath(c.path, path))) return;
+    if (renaming) reloadAfterRename.current = true;
+    else void reload(undefined, true);
+  });
   const watchKey = columns.map((c) => c.path).join("\n");
   useEffect(() => {
     api.watchFolders(props.paneId, watchKey ? watchKey.split("\n") : []).catch(() => {});
   }, [watchKey, props.paneId]);
   useEffect(() => {
-    const off = listen<string>("dir-changed", (ev) => {
-      const now = latest.current;
-      if (!now.columns.some((c) => samePath(c.path, ev.payload))) return;
-      if (now.renaming) reloadAfterRename.current = true;
-      else void now.reload(undefined, true);
-    });
+    const off = listen<string>("dir-changed", (ev) => onDirChanged(ev.payload));
     return () => {
       void off.then((f) => f());
       api.watchFolders(props.paneId, []).catch(() => {});

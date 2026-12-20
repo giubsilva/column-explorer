@@ -205,4 +205,19 @@ describe("tabs", () => {
     render(<SameApp />);
     await waitFor(() => expect(tabBar().getAllByTitle(DOCS)).toHaveLength(2));
   });
+
+  it("starts a restored tab when it is first shown (#24)", async () => {
+    const { user, view, App: SameApp } = await start();
+    await user.click(row("Documents")!);
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(tabBar().getAllByTitle(DOCS)).toHaveLength(2));
+    await waitFor(() => expect(localStorage.getItem("session")).toContain("Documents"), { timeout: 3000 });
+    view.unmount();
+    render(<SameApp />);
+    // The new tab (Documents only) is open; the first tab (Home, then Documents) waits until it is shown.
+    await waitFor(() => expect(tabBar().getAllByTitle(DOCS)).toHaveLength(2));
+    expect(screen.queryByRole("listbox", { name: "Sam", hidden: true })).not.toBeInTheDocument();
+    await user.click(tabBar().getAllByTitle(DOCS)[0]);
+    expect(await screen.findByRole("listbox", { name: "Sam" })).toBeInTheDocument();
+  });
 });

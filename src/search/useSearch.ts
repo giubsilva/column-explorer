@@ -48,7 +48,8 @@ export function useSearch(p: SearchOptions) {
   const [at, setAt] = useState(0);
   const [instant, setInstant] = useState<InstantStatus | null>(null);
   const [enabling, setEnabling] = useState(false);
-  const [entry, setEntry] = useState<Entry | null>(null);
+  /** Details for the picked result, kept with its path. */
+  const [info, setInfo] = useState<{ path: string; entry: Entry } | null>(null);
   const current = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -70,7 +71,24 @@ export function useSearch(p: SearchOptions) {
   useEffect(() => localStorage.setItem("searchContents", String(contents)), [contents]);
   useEffect(() => localStorage.setItem("searchOnly", only), [only]);
   useEffect(() => localStorage.setItem("searchTypes", JSON.stringify(types)), [types]);
-  useEffect(() => setAt(0), [view.type, view.ext]);
+  // These resets run during render, not in effects, so an old list or pick is never drawn.
+  // Another group of results shown: start at its top.
+  const viewKey = `${view.type}\n${view.ext}`;
+  const [atFor, setAtFor] = useState(viewKey);
+  if (atFor !== viewKey) {
+    setAtFor(viewKey);
+    setAt(0);
+  }
+  // Another search (the effect below starts it): drop the old results at once.
+  const searchKey = [query, kind, only, types.join(), contents, p.showHidden].join("\n");
+  const [resultsFor, setResultsFor] = useState(searchKey);
+  if (resultsFor !== searchKey) {
+    setResultsFor(searchKey);
+    setHits([]);
+    setDone(null);
+    setAt(0);
+    if (!query.trim()) setBusy(false);
+  }
 
   // Listen for results; only the latest search's results are kept.
   useEffect(() => {
@@ -116,16 +134,13 @@ export function useSearch(p: SearchOptions) {
     const q = query.trim();
     if (current.current) api.searchCancel(current.current).catch(() => {});
     current.current = 0;
-    setHits([]);
-    setDone(null);
-    setAt(0);
-    if (!q) {
-      setBusy(false);
-      return;
-    }
+    if (!q) return;
     const t = setTimeout(() => {
       const id = nextSearch++;
       current.current = id;
+      // Hits of the old search that came in before it was cancelled: drop them too.
+      setHits([]);
+      setDone(null);
       setBusy(true);
       const scope = kind === "folder" ? (p.folder ?? "") : p.folder && searchable(p.folder) ? p.folder : "C:\\";
       api.searchStart(id, q, scope, kind, only, extsOf(types), contents, p.showHidden).catch((e) => {
@@ -184,14 +199,15 @@ export function useSearch(p: SearchOptions) {
   }, [at]);
 
   // Details for the picked result. Online-only files are never touched.
+  const entry = sel && !sel.cloud && info?.path === sel.path ? info.entry : null;
   useEffect(() => {
-    setEntry(null);
     if (!sel || sel.cloud) return;
+    const path = sel.path;
     const t = setTimeout(
       () =>
         api
-          .fileInfo(sel.path)
-          .then(setEntry)
+          .fileInfo(path)
+          .then((e) => setInfo({ path, entry: e }))
           .catch(() => {}),
       120,
     );

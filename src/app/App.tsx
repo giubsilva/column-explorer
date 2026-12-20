@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { FileClipboard } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
@@ -257,11 +257,11 @@ export default function App() {
       focusSidebar,
       cycleFocus,
     });
-  const onKeyRef = useRef(onKey);
-  onKeyRef.current = onKey;
+  // An effect event always runs the latest handler, so the window listener never goes stale.
+  const onKeyEvent = useEffectEvent(onKey);
   useEffect(() => {
     // Every action the handler starts deals with its own errors.
-    const h = (e: KeyboardEvent) => void onKeyRef.current(e);
+    const h = (e: KeyboardEvent) => void onKeyEvent(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);

@@ -1,6 +1,7 @@
 // Screen tests for one file pane: right-click menus, Sort menu, history and keys.
 // Added before ExplorerPane is split into smaller files (step 5), so the split can prove it changed nothing.
-import { screen, waitFor, within } from "@testing-library/react";
+import { emit } from "@tauri-apps/api/event";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HOME } from "../test/fakeBackend";
 import { DOCS, menu, NOTES, row, startApp } from "../test/startApp";
@@ -158,6 +159,32 @@ describe("history and keys", () => {
     await user.keyboard("{ArrowUp}");
     // Documents is selected: its files show in the next column.
     expect(await screen.findByTitle("Report.pdf")).toBeInTheDocument();
+  });
+});
+
+describe("changes that come from typing or from outside (#24)", () => {
+  it("picks the best match while the user types, without opening it", async () => {
+    const { user } = await startApp();
+    const home = screen.getByRole("listbox", { name: "Sam" });
+    await user.keyboard("not");
+    await waitFor(() =>
+      expect(within(home).getByRole("option", { name: "notes.txt" })).toHaveAttribute("aria-selected", "true"),
+    );
+    expect(screen.getByRole("textbox", { name: "Path" })).toHaveValue(HOME);
+  });
+
+  it("reloads an open folder that changed outside the app", async () => {
+    const { fake } = await startApp();
+    fake.add(`${HOME}\\new.txt`);
+    await act(() => emit("dir-changed", HOME));
+    expect(await screen.findByTitle("new.txt")).toBeInTheDocument();
+  });
+
+  it("ignores a change in a folder that is not open", async () => {
+    const { fake } = await startApp();
+    const before = fake.callsOf("list_dir").length;
+    await act(() => emit("dir-changed", "C:\\Elsewhere"));
+    expect(fake.callsOf("list_dir")).toHaveLength(before);
   });
 });
 

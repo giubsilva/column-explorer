@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ViewMode } from "../lib/types";
 import {
   ArrowDownWideNarrow,
@@ -43,7 +43,12 @@ export function Toolbar(p: Props) {
   // The path box is editable; it resets to the real location whenever that changes.
   const shown = isApps(p.location) ? "Apps" : p.location;
   const [draft, setDraft] = useState(shown);
-  useEffect(() => setDraft(shown), [shown]);
+  // Reset during render (not in an effect), so the old path is never drawn for the new location.
+  const [draftFor, setDraftFor] = useState(shown);
+  if (draftFor !== shown) {
+    setDraftFor(shown);
+    setDraft(shown);
+  }
 
   return (
     <header className="toolbar">

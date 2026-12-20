@@ -54,6 +54,15 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
 - A Dependabot update that needs code changes is closed. `.github/dependabot.yml` skips that version.
   Each skip rule names the issue that does the update and removes the rule (#24, #25).
 - The `windows` and `windows-sys` crates stay on the versions that Tauri uses.
+
+## Update 2026-12-19: React Compiler rules (#24)
+- ESLint 10 and `eslint-plugin-react-hooks` 7. The plugin's recommended rules now include the React Compiler checks.
+- Do not set state straight from an effect. Work the value out during render, keep a loaded value with its key
+  (path, query), or set it in the event that causes the change.
+- Do not read or write `ref.current` during render. A listener that lives long calls the latest code through
+  `useEffectEvent` (React 19.2 or later), not through a ref that render writes.
+- A function that gets refs and is called during render is a hook (`usePaneMenus`), so the compiler allows it.
+- All 25 findings were fixed. None is suppressed.
   A newer version builds a second copy of these large crates, for no gain.
 
 ## Update 2026-12-19: ISC licence
