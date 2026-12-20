@@ -92,6 +92,17 @@ ${section}
 `;
 }
 
+const END = "END_OF_CHANGELOG_SECTION";
+
+/**
+ * Step outputs for GitHub Actions. `section` goes into `latest.json` as the update's notes,
+ * which the app shows in "What's new". It has many lines, so it uses the heredoc form.
+ */
+export function stepOutputs({ version, title, section }) {
+  if (section.split(/\r?\n/).includes(END)) throw new Error(`The changelog section contains the line ${END}.`);
+  return `version=${version}\ntitle=${title}\nsection<<${END}\n${section}\n${END}\n`;
+}
+
 function main([command, tag, installer, outFile]) {
   const read = (path) => readFileSync(path, "utf8");
   if (command === "check" && tag) {
@@ -99,7 +110,8 @@ function main([command, tag, installer, outFile]) {
     const title = releaseTitle(read("CHANGELOG.md"), version);
     // In GitHub Actions, later steps read these as step outputs.
     if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\ntitle=${title}\n`);
+      const section = changelogSection(read("CHANGELOG.md"), version);
+      appendFileSync(process.env.GITHUB_OUTPUT, stepOutputs({ version, title, section }));
     }
     console.log(`Tag ${tag} is ready: "${title}".`);
     return;

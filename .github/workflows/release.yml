@@ -67,7 +67,9 @@ jobs:
           # Without a tag (dry run) the action only builds.
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: ${{ steps.tag.outputs.title }}
-          releaseBody: Release notes follow.
+          # Goes into latest.json: the app shows it in "What's new". The next steps replace the
+          # release page text with the full notes; latest.json keeps this one.
+          releaseBody: ${{ steps.tag.outputs.section || 'Dry run.' }}
           releaseDraft: true
           prerelease: false
           updaterJsonPreferNsis: true

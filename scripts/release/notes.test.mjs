@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetName, changelogSection, check, notes, releaseTitle, versionOfTag } from "./notes.mjs";
+import { assetName, changelogSection, check, notes, releaseTitle, stepOutputs, versionOfTag } from "./notes.mjs";
 
 const CHANGELOG = `# Changelog
 
@@ -68,5 +68,13 @@ describe("release notes", () => {
     expect(text).toContain("```\nABC123\n```");
     expect(text).toContain("Get-FileHash .\\Column.Explorer_1.2.0_x64-setup.exe");
     expect(text).toContain("## What's new in 1.2.0\n\n### Added\n- A new thing.");
+  });
+
+  it("gives the changelog section as a many-line step output for latest.json", () => {
+    const out = stepOutputs({ version: "1.2.0", title: "Column Explorer 1.2.0", section: "### Added\n- A new thing." });
+    expect(out).toBe(
+      "version=1.2.0\ntitle=Column Explorer 1.2.0\nsection<<END_OF_CHANGELOG_SECTION\n### Added\n- A new thing.\nEND_OF_CHANGELOG_SECTION\n",
+    );
+    expect(() => stepOutputs({ version: "1.2.0", title: "x", section: "a\nEND_OF_CHANGELOG_SECTION\nb" })).toThrow();
   });
 });

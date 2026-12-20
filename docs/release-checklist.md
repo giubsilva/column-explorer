@@ -28,6 +28,7 @@ Do these steps once. They are done when the workflow's dry run passes.
 3. Set the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
 4. In `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD: short title`. Add a new empty **Unreleased** above it.
    The release title is "Column Explorer X.Y.Z: short title".
+   The app shows this section in **What's new** (`latest.json`). An edit of the draft notes does not change it.
 5. Merge these changes through a pull request (`chore/release-X.Y.Z`).
 6. Check the release: `node scripts/release/notes.mjs check vX.Y.Z`. It must say the tag is ready.
 
