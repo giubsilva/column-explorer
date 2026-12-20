@@ -2,49 +2,11 @@
 // the tests check what the app does around the editor (open, save, questions), not CodeMirror itself.
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { EditorOptions } from "./cmEditor";
 import { editorError, SAMPLE_TEXT_FILE } from "../test/fakeBackend";
+import { editNotes, typeInto } from "../test/editorTab";
 import { menu, NOTES, row, startApp as start, tabBar } from "../test/startApp";
 
-vi.mock("./cmEditor", () => ({
-  createEditor: (o: EditorOptions) => {
-    const box = document.createElement("textarea");
-    box.value = o.text;
-    box.readOnly = o.readOnly;
-    box.setAttribute("aria-label", o.label);
-    o.parent.append(box);
-    let saved = o.text;
-    box.addEventListener("input", () => o.onDirty(box.value !== saved));
-    return {
-      snapshot: () => {
-        const text = box.value;
-        return {
-          text,
-          saved: () => {
-            saved = text;
-            o.onDirty(box.value !== saved);
-          },
-        };
-      },
-      focus: () => box.focus(),
-      find: () => {},
-      destroy: () => box.remove(),
-    };
-  },
-}));
-
-type User = Awaited<ReturnType<typeof start>>["user"];
-
-async function editNotes(user: User) {
-  await user.pointer({ keys: "[MouseRight]", target: row("notes.txt")! });
-  await user.click(menu().getByRole("button", { name: /^Edit in tab/ }));
-  return screen.findByLabelText<HTMLTextAreaElement>("Text of notes.txt");
-}
-
-async function typeInto(user: User, box: HTMLTextAreaElement, text: string) {
-  await user.click(box);
-  await user.keyboard(`{End}${text}`);
-}
+vi.mock("./cmEditor", () => import("../test/fakeCodeMirror"));
 
 describe("editor tab", () => {
   it("opens a text file in a tab from the right-click menu", async () => {

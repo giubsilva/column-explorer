@@ -44,14 +44,16 @@ export function saveSession(s: SavedSession) {
 }
 
 /** The saved session, with terminals whose shell no longer exists (say, a removed WSL distro) dropped. */
+/** The session never holds file text: an editor tab is saved as its path. */
 /** `shells`: null when the shell list isn't known yet (terminals are then all kept). */
 export function loadSession(shells: ShellInfo[] | null): SavedSession | null {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as SavedSession | null;
     if (!s || !Array.isArray(s.groups)) return null;
+    // Editor tabs come back by path only; the text is read from the file again (#4).
     const ok = (p: PaneModel) =>
       typeof p?.id === "string" &&
-      (p.kind === "explorer"
+      (p.kind === "explorer" || p.kind === "editor"
         ? typeof p.path === "string"
         : p.kind === "terminal" &&
           typeof p.shell?.id === "string" &&

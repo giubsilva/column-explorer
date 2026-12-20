@@ -43,6 +43,12 @@ The main JavaScript is 375.7 kB at start, and the budget is 400 kB (`docs/archit
 - Files over 50 MB, and files with NUL characters, do not open. The user can open them in their default app.
 - An online-only cloud file opens only after the user agrees to download it.
 - Restore editor tabs at start by path. Never store file text in app storage.
+- While a file is open, watch its folder (`watch_folders`). When the folder changes, compare the file's size and change time.
+  A changed or deleted file shows a bar: Reload, or Keep my version. Keep my version takes the new size and time as known,
+  so the next save does not ask again. A later change shows the bar again.
+- Unsaved text is never lost when the app closes (`src-tauri/src/unsaved.rs`). Each window tells Rust when it has unsaved text.
+  The close button, Quit in the tray and Install and restart wait for the save question in that window.
+  With "Keep ready in the background" on, the close button only hides the window, so it does not ask.
 - Double-click keeps opening the default app. The setting "Open text files in a tab" changes that. It is off by default.
 
 ## Effects
@@ -50,4 +56,6 @@ The main JavaScript is 375.7 kB at start, and the budget is 400 kB (`docs/archit
 - The editor file is 398 kB (129 kB compressed). It loads when the first editor tab opens.
 - Markdown uses `markdownLanguage`, not `markdown()`. `markdown()` adds HTML, CSS and JavaScript colouring for code blocks, which made the editor file 558 kB.
 - The installer gets about 0.1–0.2 MB larger.
+- Limits: Install and restart asks only in the window that installs; other windows from "Open in new window" are not asked.
+  Windows shutdown and sign-out do not wait for the save question.
 - Tests: `src-tauri/src/data_safety_tests/editor.rs` and `src/editor/EditorPane.test.tsx`.

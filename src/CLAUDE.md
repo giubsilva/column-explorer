@@ -69,6 +69,7 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Editor: CodeMirror set-up (only import)    | `editor/cmEditor.ts`                                                | `createEditor`                  |
 | Editor: unsaved changes, Ctrl+S, on close  | `editor/editorRegistry.ts`                                          | `useDirtyTabs`, `saveEditor`    |
 | Editor: which files, labels, messages      | `editor/editorText.ts`                                              | `canEdit`, `editorErrorText`    |
+| Editor: ask before the window closes       | `editor/useCloseGuard.ts`                                           | `useCloseGuard`                 |
 | Settings                                   | `settings/SettingsPanel.tsx`                                        | `SettingsPanel`                 |
 | Updates: checks, install, saved choices    | `updates/useUpdates.ts`, `updates/updatePolicy.ts`                  | `useUpdates`, `checkDue`        |
 | Updates: footer bar, What's new, Settings  | `updates/UpdateBar.tsx`, `WhatsNewDialog.tsx`, `UpdatesSection.tsx` | `UpdateBar`, `UpdatesSection`   |
@@ -108,6 +109,7 @@ Search for the class name to find its file.
   - Act like a user: `userEvent` clicks and keys. Find items by text, title, label or role. Do not use class names.
   - Check the commands sent with `fake.callsOf("rename_path")`. Make a command fail with `fake.answers.set(...)`.
   - A new Tauri command: add its answer to `fakeBackend.ts`. `fake.unknown` lists commands without one.
+  - Editor tab tests: `vi.mock("./cmEditor", () => import("../test/fakeCodeMirror"))` and the steps in `test/editorTab.ts`.
 - `test/setup.ts` runs before each test file: it adds missing browser features and cleans up after each test.
 
 ## Rules

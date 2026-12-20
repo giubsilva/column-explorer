@@ -10,6 +10,8 @@
   --syn-keyword: #6b4fbb;
   --editor-active-line: rgb(35 99 235 / 0.06);
   --editor-match: rgb(224 184 74 / 0.35);
+  --editor-warn-bg: #fff4d6;
+  --editor-warn-line: #e0b84a;
 }
 :root[data-theme="dark"] {
   --syn-heading: #a9c4ff;
@@ -21,6 +23,8 @@
   --syn-keyword: #c4b5fd;
   --editor-active-line: rgb(79 134 247 / 0.1);
   --editor-match: rgb(224 184 74 / 0.3);
+  --editor-warn-bg: #3a3017;
+  --editor-warn-line: #7a6326;
 }
 
 .editor-pane {
@@ -88,6 +92,11 @@
 }
 .editor-bar span {
   flex: 1;
+}
+/* Another program changed or deleted the open file. */
+.editor-bar.warn {
+  border-bottom-color: var(--editor-warn-line);
+  background: var(--editor-warn-bg);
 }
 .editor-host {
   flex: 1;

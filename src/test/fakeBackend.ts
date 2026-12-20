@@ -197,6 +197,8 @@ export class FakeBackend {
       case "app_icon":
         return "";
       case "show_properties":
+      case "set_unsaved":
+      case "close_answered":
       case "set_keep_ready":
       case "watch_folders":
       case "search_start":

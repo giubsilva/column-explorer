@@ -1,10 +1,11 @@
 // The editor tab (#4, decision 0014): one text file, its save button and status line.
 // Loaded only when the first editor tab opens, together with CodeMirror.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { FolderOpen, Lock, Save, Search } from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
+import { FolderOpen, Lock, Save, Search, TriangleAlert } from "lucide-react";
 import type { EditorError, TextFile } from "../lib/types";
 import { api } from "../lib/api";
-import { baseName } from "../lib/paths";
+import { baseName, parentOf, samePath } from "../lib/paths";
 import { confirmDialog } from "../ui/ConfirmDialog";
 import { createEditor, type CodeEditor } from "./cmEditor";
 import { registerEditor, saveEditor, setDirty } from "./editorRegistry";
@@ -43,6 +44,12 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
   const savingRef = useRef(false);
   /** Size and change time from the last open or save: Rust compares them to find changes by other programs. */
   const versionRef = useRef<{ size: number; modified: number | null }>({ size: 0, modified: null });
+  /** Another program changed or deleted the file while it is open. */
+  const [onDisk, setOnDisk] = useState<
+    { kind: "changed"; size: number; modified: number | null } | { kind: "deleted" } | null
+  >(null);
+  /** The user chose "Keep my version" after a delete: the next save makes the file again without asking. */
+  const recreateRef = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -90,6 +97,54 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
     if (active && loaded.status === "ready") editor.current?.focus();
   }, [active, loaded]);
 
+  // Notice changes by other programs while the file is open: watch its folder (src-tauri/src/watch.rs),
+  // then compare the file's size and change time with the last open or save.
+  const checkDisk = useEffectEvent(async () => {
+    if (savingRef.current) return;
+    try {
+      const info = await api.fileInfo(path);
+      const v = versionRef.current;
+      setOnDisk(
+        info.size === v.size && info.modified === v.modified
+          ? null
+          : { kind: "changed", size: info.size, modified: info.modified },
+      );
+    } catch {
+      setOnDisk({ kind: "deleted" });
+    }
+  });
+  const folder = parentOf(path);
+  const ready = loaded.status === "ready";
+  useEffect(() => {
+    if (!ready || !folder) return;
+    api.watchFolders(paneId, [folder]).catch(() => {});
+    const off = listen<string>("dir-changed", (ev) => {
+      if (samePath(ev.payload, folder)) void checkDisk();
+    });
+    return () => {
+      void off.then((f) => f());
+      api.watchFolders(paneId, []).catch(() => {});
+    };
+  }, [ready, folder, paneId]);
+
+  const clearDirty = () => {
+    dirtyRef.current = false;
+    setDirtyShown(false);
+    setDirty(paneId, false);
+  };
+  const reload = () => {
+    setOnDisk(null);
+    recreateRef.current = false;
+    clearDirty();
+    retry();
+  };
+  const keepMine = () => {
+    // Changed: take the new size and time as known, so a later change shows the bar again.
+    if (onDisk?.kind === "changed") versionRef.current = { size: onDisk.size, modified: onDisk.modified };
+    else recreateRef.current = true;
+    setOnDisk(null);
+  };
+
   /** Save; asks first when another program changed or deleted the file. Resolves true when saved. */
   const save = useEffectEvent(async (): Promise<boolean> => {
     const ed = editor.current;
@@ -102,7 +157,7 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
     const snap = ed.snapshot();
     savingRef.current = true;
     try {
-      let overwrite = false;
+      let overwrite = recreateRef.current;
       for (;;) {
         try {
           versionRef.current = await api.saveTextFile({
@@ -114,6 +169,8 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
             overwrite,
           });
           snap.saved();
+          recreateRef.current = false;
+          setOnDisk(null);
           toast(`Saved ${name}.`);
           return true;
         } catch (e) {
@@ -185,6 +242,18 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
           <Save size={14} /> Save
         </button>
       </header>
+      {onDisk && (
+        <div className="editor-bar warn" role="alert">
+          <TriangleAlert size={15} />
+          <span>
+            {onDisk.kind === "changed"
+              ? `${name} was changed by another program.${dirty ? " Reload discards your unsaved changes." : ""}`
+              : `${name} was moved or deleted by another program. Save to make it again here.`}
+          </span>
+          {onDisk.kind === "changed" && <button onClick={reload}>Reload</button>}
+          <button onClick={keepMine}>Keep my version</button>
+        </div>
+      )}
       {roText && (
         <div className="editor-bar" role="status">
           <Lock size={15} />
