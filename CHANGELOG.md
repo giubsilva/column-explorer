@@ -9,6 +9,8 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20: text editor tab
+
 ### Added
 - Edit text files in a tab. Right-click a text file and select **Edit in tab**, or use the button in the preview. Save with Ctrl+S. A dot on the tab shows unsaved changes, and the app asks before such a tab closes. (#4)
 - The editor keeps each file's encoding and line endings. If another program changed the file after you opened it, the app asks before it replaces those changes. Files over 5 MB, read-only files and files in an older encoding open read-only. (#4)
