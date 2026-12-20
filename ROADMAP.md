@@ -16,3 +16,4 @@ Finished work moves to [CHANGELOG.md](CHANGELOG.md).
 | Item | Issue |
 |---|---|
 | Google Drive (G:) has no expand arrow | [#1](https://github.com/giubsilva/column-explorer/issues/1) |
+| Personal OneDrive missing from the sidebar when a work OneDrive is also signed in | [#100](https://github.com/giubsilva/column-explorer/issues/100) |
