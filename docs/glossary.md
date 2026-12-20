@@ -12,7 +12,9 @@ One word has one meaning. Use these terms in code, UI text, docs and issues.
 | details view | The table layout with Name, Date, Type and Size | list view |
 | gallery view | The layout with large thumbnails | grid view |
 | pane | One file area in a tab. Split screen shows two panes. | window, frame |
-| tab | One entry in the tab bar. It holds a pane or a terminal. | page |
+| editor tab | A tab that shows one text file to edit and save | text editor window, notepad |
+| unsaved changes | Edits in an editor tab that are not saved to the file yet | dirty (in UI text) |
+| tab | One entry in the tab bar. It holds a pane, a terminal or a text file (editor tab). | page |
 | split screen | Two panes side by side in one tab | dual pane |
 | sidebar | The list on the left: places, drives, Linux, pins | navigation pane, tree |
 | place | A sidebar item for a known folder (Home, Documents, …) | shortcut |

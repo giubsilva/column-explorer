@@ -92,10 +92,25 @@ tabs stay on the left and Ctrl+W / middle-click don't close them. Restored
 terminals start in their last folder: the visible ones right away, the others one
 by one in the background.
 
+## Editing text files
+
+Right-click a text file and select **Edit in tab**, or use **Edit in tab** in the preview.
+The file opens in its own tab. Save with Ctrl+S; Ctrl+F finds text. A dot on the tab shows
+unsaved changes, and the app asks before such a tab closes.
+
+- The file keeps its encoding (UTF-8 or UTF-16) and its line endings (CRLF or LF).
+- If another program changed or deleted the file after you opened it, the app asks before
+  it saves over it.
+- Files over 5 MB, read-only files and files in an older encoding open read-only.
+  Files over 50 MB open only in their default app.
+- Settings → **Open text files in a tab** makes double-click open .txt, .md, .json and .log
+  files in a tab. It is off at first, so double-click opens the default app.
+
 ## Known limits
 
 - A terminal and the folder pane don't follow each other. Use **Show folder** and **cd here** in the terminal header.
 - **cd here** doesn't work in WSL Linux terminals yet.
+- Editor tabs don't reopen at the next start yet, and an open editor tab doesn't notice when another program changes its file until you save (#4).
 - Restored terminals open in their last folder. Programs that ran in them (dev servers and so on) don't restart.
 - There is no web browser tab.
 - Ctrl+C doesn't stop `uvicorn --reload` and some other dev servers on Windows. Use the terminal's **Stop** button.

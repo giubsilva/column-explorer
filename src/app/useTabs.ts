@@ -19,6 +19,7 @@ import { stored } from "../lib/storage";
 import { baseName, parentOf } from "../lib/paths";
 import { markShown } from "../lib/perf";
 import { claimSession, loadSession, saveSession } from "./session";
+import { confirmCloseEditor } from "../editor/editorRegistry";
 
 let nextId = 1;
 // Ids stay unique across runs, since restored tabs keep theirs.
@@ -177,7 +178,7 @@ export function useTabs(o: TabOptions) {
     });
   }, []);
 
-  const closePane = useCallback(
+  const removePane = useCallback(
     (paneId: string) => {
       setGroups((gs) => {
         const owner = gs.find((g) => g.tabs.some((t) => t.id === paneId));
@@ -199,6 +200,12 @@ export function useTabs(o: TabOptions) {
       });
     },
     [home],
+  );
+
+  /** Every way to close a tab comes here. An editor with unsaved changes asks first. */
+  const closePane = useCallback(
+    (paneId: string) => void confirmCloseEditor(paneId).then((ok) => ok && removePane(paneId)),
+    [removePane],
   );
 
   /** Change what the user set on a tab (name, colour, pinned). */
@@ -254,6 +261,7 @@ export function useTabs(o: TabOptions) {
   /** A tab's name: the user's name if they gave one, otherwise the folder or running command. */
   const tabTitle = (p: PaneModel) => {
     if (p.alias) return p.alias;
+    if (p.kind === "editor") return baseName(p.path);
     if (p.kind === "terminal") {
       const info = termInfo[p.id];
       return info?.label || lastSeg(info?.cwd ?? p.cwd) || p.shell.label;
@@ -264,7 +272,9 @@ export function useTabs(o: TabOptions) {
   const tabTooltip = (p: PaneModel) =>
     p.kind === "terminal"
       ? `${p.shell.label}${termInfo[p.id]?.label ? ` · ${termInfo[p.id].label}` : ""}\n${termInfo[p.id]?.cwd ?? p.cwd}`
-      : (locations[p.id] ?? p.path);
+      : p.kind === "editor"
+        ? p.path
+        : (locations[p.id] ?? p.path);
 
   /** The folder pane a terminal's "Show folder" / "cd here" works with: the one on screen in the other half, else the one it was opened from. */
   const folderPaneFor = (termId: string): string | null => {
@@ -325,7 +335,9 @@ export function useTabs(o: TabOptions) {
         tabs: g.tabs.map((t) =>
           t.kind === "explorer"
             ? { ...t, path: locations[t.id] ?? t.path, base: bases[t.id] ?? t.base }
-            : { ...t, cwd: termInfo[t.id]?.cwd ?? t.cwd },
+            : t.kind === "terminal"
+              ? { ...t, cwd: termInfo[t.id]?.cwd ?? t.cwd }
+              : t,
         ),
       })),
     });

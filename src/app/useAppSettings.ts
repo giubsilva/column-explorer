@@ -35,6 +35,8 @@ export function useAppSettings(o: AppSettingsOptions) {
   const [profiles, setProfiles] = useState<TermProfile[]>(() => stored("profiles", []));
   const [integrate, setIntegrate] = useState<boolean>(() => stored("shellIntegration", true));
   const [restoreTabs, setRestoreTabs] = useState<boolean>(() => stored("restoreSession", true));
+  /** Settings → Text files: double-click opens .txt, .md, .json and .log in an editor tab (#4). */
+  const [openTextInTab, setOpenTextInTab] = useState<boolean>(() => stored("openTextInTab", false));
 
   /** Settings → Start-up: start hidden at sign-in, tray icon, closing hides the window. */
   const [keepReady, setKeepReady] = useState<boolean>(() => stored("keepReady", false));
@@ -43,6 +45,7 @@ export function useAppSettings(o: AppSettingsOptions) {
   useEffect(() => localStorage.setItem("profiles", JSON.stringify(profiles)), [profiles]);
   useEffect(() => localStorage.setItem("shellIntegration", JSON.stringify(integrate)), [integrate]);
   useEffect(() => localStorage.setItem("restoreSession", JSON.stringify(restoreTabs)), [restoreTabs]);
+  useEffect(() => localStorage.setItem("openTextInTab", JSON.stringify(openTextInTab)), [openTextInTab]);
   useEffect(() => localStorage.setItem("showHidden", JSON.stringify(showHidden)), [showHidden]);
   useEffect(() => localStorage.setItem("sidebarWidth", JSON.stringify(sidebarWidth)), [sidebarWidth]);
   useLayoutEffect(() => {
@@ -110,6 +113,8 @@ export function useAppSettings(o: AppSettingsOptions) {
     setIntegrate,
     restoreTabs,
     setRestoreTabs,
+    openTextInTab,
+    setOpenTextInTab,
     keepReady,
     setKeepReady,
   };

@@ -13,7 +13,7 @@ The main JavaScript is 375.7 kB at start, and the budget is 400 kB (`docs/archit
 ### Editor in the UI
 #### A. CodeMirror 6 (MIT), loaded only when the first editor tab opens
 - Pros: line numbers, find, undo, colours for JSON and Markdown. Fast with large files. Its own file, so start-up does not change.
-- Cons: a new dependency to keep up to date. About 150–250 kB in a separate file.
+- Cons: a new dependency to keep up to date. About 400 kB in a separate file (measured, see Effects).
 
 #### B. Monaco (the VS Code editor)
 - Pros: the most features.
@@ -46,6 +46,8 @@ The main JavaScript is 375.7 kB at start, and the budget is 400 kB (`docs/archit
 - Double-click keeps opening the default app. The setting "Open text files in a tab" changes that. It is off by default.
 
 ## Effects
-- Start-up does not change: CodeMirror is not in the main JavaScript.
+- Start-up does not change: CodeMirror is not in the main JavaScript. The main JavaScript is 381.2 kB (budget 400 kB).
+- The editor file is 398 kB (129 kB compressed). It loads when the first editor tab opens.
+- Markdown uses `markdownLanguage`, not `markdown()`. `markdown()` adds HTML, CSS and JavaScript colouring for code blocks, which made the editor file 558 kB.
 - The installer gets about 0.1–0.2 MB larger.
-- Tests: `src-tauri/src/data_safety_tests/editor.rs`.
+- Tests: `src-tauri/src/data_safety_tests/editor.rs` and `src/editor/EditorPane.test.tsx`.

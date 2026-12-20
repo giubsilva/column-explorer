@@ -8,6 +8,7 @@ import { TabBar, type TabInfo } from "./TabBar";
 import { TabGroupBody } from "./TabGroupBody";
 import type { Tabs } from "./useTabs";
 import type { AppSettings } from "./useAppSettings";
+import { useDirtyTabs } from "../editor/editorRegistry";
 
 interface Props {
   tabs: Tabs;
@@ -21,6 +22,8 @@ interface Props {
   tabMenu: (p: PaneModel) => (MenuItem | null)[];
   newMenu: (g: TabGroup) => (MenuItem | null)[];
   setToast: Dispatch<SetStateAction<string | null>>;
+  /** An editor tab's "Show in folder". */
+  showInFolder: (path: string) => void;
   /** The buttons at the right of the top tab row. */
   tools: ReactNode;
 }
@@ -29,6 +32,7 @@ export function TabGroups(p: Props) {
   const { groups, focusedGroup, setFocusedGroup, split, setSplit, locations, termInfo, group } = p.tabs;
   const { updateGroup, addTab, requestClose, setLabel, tabTitle, tabTooltip } = p.tabs;
   const { renaming, setRenaming, home } = p;
+  const dirty = useDirtyTabs();
 
   // Drag the bar between the top and bottom halves.
   const startSplitDrag = (e: React.MouseEvent) => {
@@ -53,6 +57,8 @@ export function TabGroups(p: Props) {
         tooltip: tabTooltip(t),
         shell: t.kind === "terminal" ? t.shell.kind : null,
         ssh: t.kind === "terminal" ? termInfo[t.id]?.ssh : false,
+        editor: t.kind === "editor",
+        dirty: dirty.has(t.id),
         color: t.color,
         pinned: t.pinned,
         renamed: !!t.alias,
@@ -120,6 +126,7 @@ export function TabGroups(p: Props) {
               openSplit={p.tabs.openSplit}
               closePane={p.tabs.closePane}
               setToast={p.setToast}
+              showInFolder={p.showInFolder}
             />
           </div>
         </div>

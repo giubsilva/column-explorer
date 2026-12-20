@@ -17,6 +17,8 @@ interface Props {
   onIntegrate: (v: boolean) => void;
   restore: boolean;
   onRestore: (v: boolean) => void;
+  openTextInTab: boolean;
+  onOpenTextInTab: (v: boolean) => void;
   keepReady: boolean;
   onKeepReady: (v: boolean) => void;
   updates: Updates;
@@ -167,6 +169,20 @@ export function SettingsPanel(p: Props) {
                 Reopen my tabs, split screen and tab names when the app starts
                 <small>
                   Terminals restart in their last folder. Programs that were running in them aren't restarted.
+                </small>
+              </span>
+            </label>
+          </section>
+
+          <section>
+            <h4>Text files</h4>
+            <label className="settings-check">
+              <input type="checkbox" checked={p.openTextInTab} onChange={(e) => p.onOpenTextInTab(e.target.checked)} />
+              <span>
+                Open text files in a tab
+                <small>
+                  Double-click opens .txt, .md, .json and .log files in an editor tab. When this is off, they open in
+                  their default app. You can always right-click a text file and select Edit in tab.
                 </small>
               </span>
             </label>

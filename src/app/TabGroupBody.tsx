@@ -1,4 +1,4 @@
-// The panes of one tab group: a folder pane or a terminal for each tab, only the active one shown.
+// The panes of one tab group: a folder pane, a terminal or an editor for each tab, only the active one shown.
 // Split out of App.tsx (step 5).
 import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
 import type { NewPane, PaneModel, TabGroup, TabLabel } from "../lib/types";
@@ -12,6 +12,8 @@ import type { Theme } from "./useAppSettings";
 // largest part; App fetches it in the background once the first folder is on screen.
 export const loadTerminal = () => import("../terminal/TerminalPane");
 const TerminalPane = lazy(() => loadTerminal().then((m) => ({ default: m.TerminalPane })));
+// The editor (CodeMirror) loads only when the first editor tab opens (decision 0014).
+const EditorPane = lazy(() => import("../editor/EditorPane").then((m) => ({ default: m.EditorPane })));
 
 interface Props {
   group: TabGroup;
@@ -39,13 +41,15 @@ interface Props {
   openSplit: (fromPaneId: string, pane: NewPane & TabLabel) => void;
   closePane: (paneId: string) => void;
   setToast: Dispatch<SetStateAction<string | null>>;
+  /** An editor tab's "Show in folder". */
+  showInFolder: (path: string) => void;
 }
 
 export function TabGroupBody(props: Props) {
   const { group: g, activeGroupId, focusedGroup, canClose, setFocusedGroup, waiting, shared, navRequests } = props;
   const { locations } = props;
   const { setLocations, setBases, setTermInfo, tabTitle, folderPaneFor, showTermFolder, integrate, theme } = props;
-  const { addTab, openSplit, closePane, setToast } = props;
+  const { addTab, openSplit, closePane, setToast, showInFolder } = props;
   return (
     <>
       {g.tabs.map((p) => {
@@ -68,6 +72,17 @@ export function TabGroupBody(props: Props) {
                   setBases((b) => (b[p.id] === base ? b : { ...b, [p.id]: base }));
                 }}
               />
+            ) : p.kind === "editor" ? (
+              <Suspense fallback={null}>
+                <EditorPane
+                  paneId={p.id}
+                  path={p.path}
+                  active={active}
+                  toast={setToast}
+                  onFocus={focus}
+                  onShowInFolder={showInFolder}
+                />
+              </Suspense>
             ) : (
               <Suspense fallback={null}>
                 <TerminalPane

@@ -26,7 +26,7 @@ Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal ou
 
 | Where | What |
 |---|---|
-| WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), updates (`updateChecks`, `updateLastCheck`, `updateSkipped`, `updateNotes`, `lastRunVersion`), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
+| WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `openTextInTab`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), updates (`updateChecks`, `updateLastCheck`, `updateSkipped`, `updateNotes`, `lastRunVersion`), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
 | `%LOCALAPPDATA%\Column Explorer\index\` | Search index files of the app (drive cache). Written without admin rights. |
 | `C:\Program Files\Column Explorer\Search helper\` | Only when instant search is on: the helper exe, its index (`index\`), the path of the app that installed it, and an install error if any. Only admins can change this folder. |
 | `%LOCALAPPDATA%\Column Explorer\Tutorial Playground\` | Sample files for the tutorial |

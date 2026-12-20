@@ -3,7 +3,7 @@
 // so the app code runs unchanged and nothing touches the real disk.
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { AppInfo, Entry, SidebarSources } from "../lib/types";
+import type { AppInfo, EditorError, Entry, SavedText, SidebarSources, TextFile } from "../lib/types";
 
 export const HOME = "C:\\Users\\Sam";
 
@@ -21,6 +21,23 @@ export function rustError(message: string): never {
   // eslint-disable-next-line @typescript-eslint/only-throw-error -- Tauri rejects with the Rust error's text.
   throw message;
 }
+
+/** Fails an editor command the way the Rust side does: `Err(EditorError)` rejects with that object. */
+export function editorError(error: EditorError): never {
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- Tauri rejects with the Rust error's value.
+  throw error;
+}
+
+/** What `read_text_file` answers for an existing file, unless a test sets another answer. */
+export const SAMPLE_TEXT_FILE: TextFile = {
+  text: "Sample text.",
+  encoding: "utf8",
+  lineEnding: "crlf",
+  mixedLineEndings: false,
+  size: 12,
+  modified: Date.UTC(2026, 0, 15),
+  readOnly: null,
+};
 
 const key = (p: string) => p.toLowerCase().replace(/[\\/]+$/, "");
 const parent = (p: string) => p.slice(0, p.lastIndexOf("\\")) || p;
@@ -141,6 +158,12 @@ export class FakeBackend {
         return this.items.get(key(args.path as string)) ?? entry(args.path as string, false);
       case "read_text_preview":
         return "Sample text.";
+      case "read_text_file":
+        return this.exists(args.path as string) ? SAMPLE_TEXT_FILE : editorError({ kind: "missing" });
+      case "save_text_file": {
+        const request = args.request as { text: string };
+        return { size: request.text.length, modified: Date.UTC(2026, 0, 16) } satisfies SavedText;
+      }
       case "create_folder": {
         const dir = args.parent as string;
         let p = `${dir}\\${args.name as string}`;

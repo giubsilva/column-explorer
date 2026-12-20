@@ -19,6 +19,10 @@ export interface Shared {
   /** Open a profile's terminal; `cwd` is used when the profile has no starting folder. */
   openProfile: (profile: TermProfile, cwd: string, fromPaneId: string, split: boolean) => void;
   closePane: (paneId: string) => void;
+  /** Open a text file in an editor tab, or show its tab if it is open (#4). */
+  openEditor: (path: string) => void;
+  /** Settings: double-click opens .txt, .md, .json and .log files in an editor tab. */
+  openTextInTab: boolean;
   /** Text size in px, and file icon size in px (View menu, Ctrl+= / Ctrl+-, Ctrl+wheel). */
   textSize: number;
   iconSize: number;

@@ -7,6 +7,7 @@ import { api, errorText } from "../lib/api";
 import { isApps } from "../lib/paths";
 import type { MenuItem, QuickAction } from "../ui/ContextMenu";
 import type { PaneMenuDeps } from "./paneMenus";
+import { canEdit } from "../editor/editorText";
 import {
   AppWindow,
   ClipboardPaste,
@@ -17,6 +18,7 @@ import {
   ExternalLink,
   Eye,
   FileArchive,
+  FilePen,
   FolderSearch,
   Globe,
   History,
@@ -184,6 +186,9 @@ export function useRightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
     if (entry) {
       const items: (MenuItem | null)[] = [
         { label: "Open", icon: ExternalLink, shortcut: "Enter", action: () => openEntry(col, entry) },
+        ...(canEdit(entry)
+          ? [{ label: "Edit in tab", icon: FilePen, action: () => shared.openEditor(entry.path) }]
+          : []),
         ...(entry.isDir
           ? [
               {

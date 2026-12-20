@@ -13,6 +13,7 @@ import { ConfirmHost } from "../ui/ConfirmDialog";
 import { handleAppKey } from "./appKeys";
 import { tabMenus } from "./tabMenus";
 import { useTabs } from "./useTabs";
+import { useEditorTabs } from "./useEditorTabs";
 import { useAppSettings } from "./useAppSettings";
 import { loadTerminal } from "./TabGroupBody";
 import { TabGroups } from "./TabGroups";
@@ -63,6 +64,8 @@ export default function App() {
     setIntegrate,
     restoreTabs,
     setRestoreTabs,
+    openTextInTab,
+    setOpenTextInTab,
     keepReady,
     setKeepReady,
   } = settings;
@@ -92,6 +95,7 @@ export default function App() {
     openFromSidebar,
     currentLocation,
   } = tabs;
+  const { openEditor, showInFolder } = useEditorTabs(tabs);
 
   useEffect(() => {
     if (!toast) return;
@@ -142,6 +146,8 @@ export default function App() {
       openTab,
       openSplit,
       closePane,
+      openEditor,
+      openTextInTab,
       profiles,
       openProfile,
       textSize,
@@ -159,6 +165,8 @@ export default function App() {
       openTab,
       openSplit,
       closePane,
+      openEditor,
+      openTextInTab,
       profiles,
       openProfile,
       textSize,
@@ -311,6 +319,7 @@ export default function App() {
           tabMenu={tabMenu}
           newMenu={newMenu}
           setToast={setToast}
+          showInFolder={showInFolder}
           tools={
             <TopbarTools
               showHidden={showHidden}
@@ -338,6 +347,8 @@ export default function App() {
             onIntegrate={setIntegrate}
             restore={restoreTabs}
             onRestore={setRestoreTabs}
+            openTextInTab={openTextInTab}
+            onOpenTextInTab={setOpenTextInTab}
             keepReady={keepReady}
             onKeepReady={setKeepReady}
             updates={updates}

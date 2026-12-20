@@ -6,6 +6,7 @@ import type { TermInfo } from "../terminal/termTitle";
 import { APPS } from "../lib/paths";
 import { DEFAULT_ICON, DEFAULT_TEXT, ICON_SIZES, stepSize, TEXT_SIZES } from "../lib/sizes";
 import { TUTORIAL_STEPS } from "./TutorialCard";
+import { saveEditor } from "../editor/editorRegistry";
 
 export interface AppKeyDeps {
   setTheme: Dispatch<SetStateAction<"light" | "dark">>;
@@ -44,7 +45,13 @@ export function handleAppKey(e: KeyboardEvent, d: AppKeyDeps) {
   const k = e.key.toLowerCase();
   const target = e.target as HTMLElement;
   const inTerminal = !!target.closest?.(".xterm");
-  const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+  // The editor tab's text is a contenteditable element, not a text box.
+  const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
+  if (e.ctrlKey && !e.shiftKey && !e.altKey && k === "s" && focusedPane?.kind === "editor") {
+    e.preventDefault();
+    saveEditor(focusedPane.id);
+    return;
+  }
   if (
     (e.ctrlKey && !e.shiftKey && k === "k" && !inTerminal) ||
     e.key === "F1" ||

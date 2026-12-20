@@ -5,6 +5,7 @@ import type { NewPane, PaneModel, ShellInfo, TabColor, TabGroup, TabLabel, TermP
 import type { TermInfo } from "../terminal/termTitle";
 import { SCHEMES } from "../terminal/terminalSchemes";
 import type { MenuItem } from "../ui/ContextMenu";
+import { parentOf } from "../lib/paths";
 import { TAB_COLORS } from "./TabBar";
 import { Eraser, Folder, Palette, Pencil, Pin, PinOff, Settings, SquareTerminal, X } from "lucide-react";
 
@@ -76,7 +77,9 @@ export function tabMenus(d: TabMenuDeps) {
         ? locations[at.id]
         : at?.kind === "terminal"
           ? (termInfo[at.id]?.cwd ?? at.cwd)
-          : null) ??
+          : at?.kind === "editor"
+            ? parentOf(at.path)
+            : null) ??
       home ??
       "C:\\";
     const from = at?.kind === "explorer" ? at.id : "";
