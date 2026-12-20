@@ -3,6 +3,7 @@ mod background;
 #[cfg(test)]
 mod data_safety_tests;
 mod delete;
+mod editor;
 mod feedback;
 mod fs_commands;
 mod fs_ops;
@@ -60,6 +61,7 @@ pub fn run() {
         .manage(terminal::Terminals::default())
         .manage(watch::Watches::default())
         .manage(updates::Updates::default())
+        .manage(editor::OpenedFiles::default())
         .setup(|app| {
             if updates::take_show_marker(app.handle()) {
                 background::show_after_update();
@@ -92,6 +94,8 @@ pub fn run() {
             fs_commands::quick_access,
             fs_commands::file_info,
             fs_commands::read_text_preview,
+            editor::read_text_file,
+            editor::save_text_file,
             fs_commands::create_folder,
             fs_commands::rename_path,
             fs_commands::delete_to_trash,

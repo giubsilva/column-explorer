@@ -49,3 +49,4 @@ What changes, what to watch, what becomes harder.
 | [0011](0011-releases-from-tags.md) | Releases built from tags, with signed update files | accepted |
 | [0012](0012-update-check-in-the-app.md) | The app checks GitHub for updates | accepted |
 | [0013](0013-vite-8-licence-notices.md) | Vite 8, and licence notices in the built app | accepted |
+| [0014](0014-editor-tab.md) | Editor tab: how files open and save | accepted |

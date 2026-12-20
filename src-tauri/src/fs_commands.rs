@@ -32,7 +32,7 @@ pub struct Place {
     path: String,
 }
 
-fn to_millis(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
+pub(crate) fn to_millis(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
     t.ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
@@ -72,7 +72,7 @@ fn is_legacy_junction(_link_meta: &fs::Metadata) -> bool {
 }
 
 #[cfg(windows)]
-fn sync_state(meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
+pub(crate) fn sync_state(meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
     use std::os::windows::fs::MetadataExt;
     const OFFLINE: u32 = 0x1000;
     const RECALL_ON_OPEN: u32 = 0x4_0000;
@@ -91,7 +91,7 @@ fn sync_state(meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
 }
 
 #[cfg(not(windows))]
-fn sync_state(_meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
+pub(crate) fn sync_state(_meta: &fs::Metadata, in_root: bool) -> Option<&'static str> {
     in_root.then_some("local")
 }
 

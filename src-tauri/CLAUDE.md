@@ -16,6 +16,8 @@
 | `lib.rs` | App start, window size, command list | — |
 | `fs_commands.rs` | List folders, file info, text preview, new folder, rename, Recycle Bin | `list_dir`, `quick_access`, `file_info`, `read_text_preview`, `create_folder`, `rename_path`, `delete_to_trash` |
 | `delete.rs` | Permanent delete (Shift+Delete); never follows folder links | `delete_permanently` |
+| `editor.rs` | Editor tab: open and save text files, change check, files opened this session (decision 0014) | `read_text_file`, `save_text_file` |
+| `editor/text.rs` | Encodings and line endings: bytes to text and back | — |
 | `fs_ops.rs` | Paste, new file, zip, Open with, Properties, new window | `paste_items`, `create_file`, `compress_to_zip`, `set_keep_on_device`, `open_with`, `show_properties`, `open_new_window`, `initial_path`, `open_windows_terminal` |
 | `places.rs` | Sidebar places, drives (name, size), Linux distros | `sidebar_sources`, `set_drive_label` |
 | `places/network.rs` | Network drive names and their shared folder, from this PC only (never the server) | — |
@@ -33,6 +35,7 @@
 | `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
 | `data_safety_tests.rs` | Tests only: paste, move, rename, new folder; shared test helpers | — |
 | `data_safety_tests/delete.rs` | Tests only: practice folder, Recycle Bin, permanent delete | — |
+| `data_safety_tests/editor.rs` | Tests only: editor encodings, line endings, save checks | — |
 
 ## Search (`src/search/`)
 
@@ -61,6 +64,7 @@
 - Network drives can hang. Never ask an offline share for data while the sidebar waits.
 - A copy never follows a link. Use `fs_ops::copy_tree`: it copies junctions and symbolic links as links.
 - A permanent delete never follows a link. Use `delete::delete_one`: it removes the link, not its target.
+- Save editor text only through `editor::save`. It replaces the file in one step and stops if another program changed it.
 - To compare two folders, resolve them first (`fs::canonicalize`). Do not compare path text.
 - Each `unsafe` block gets a `// SAFETY:` comment.
 - If you change the helper's pipe protocol or where it keeps files, increase `VERSION` in `helper/mod.rs`.

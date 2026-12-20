@@ -6,9 +6,12 @@ import type {
   FeedbackKind,
   InstantStatus,
   Place,
+  SavedText,
+  SaveTextRequest,
   ShellInfo,
   ShellMenuItem,
   SidebarSources,
+  TextFile,
   UpdateInfo,
 } from "./types";
 
@@ -28,6 +31,9 @@ export const api = {
   quickAccess: () => invoke<Place[]>("quick_access"),
   fileInfo: (path: string) => invoke<Entry>("file_info", { path }),
   readTextPreview: (path: string, maxBytes = 8192) => invoke<string | null>("read_text_preview", { path, maxBytes }),
+  /** Editor tab (src-tauri/src/editor.rs). Both reject with an `EditorError`. */
+  readTextFile: (path: string, allowDownload = false) => invoke<TextFile>("read_text_file", { path, allowDownload }),
+  saveTextFile: (request: SaveTextRequest) => invoke<SavedText>("save_text_file", { request }),
   createFolder: (parent: string, name = "New folder") => invoke<string>("create_folder", { parent, name }),
   renamePath: (path: string, newName: string) => invoke<string>("rename_path", { path, newName }),
   deleteToTrash: (paths: string[]) => invoke<void>("delete_to_trash", { paths }),
