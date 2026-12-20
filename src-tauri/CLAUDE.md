@@ -22,13 +22,14 @@
 | `watch.rs` | Folder and drive change notices | `watch_folders` |
 | `shell_menu.rs` | Windows' own right-click menu | `shell_menu_items`, `shell_menu_invoke`, `shell_menu_show` |
 | `thumbnail.rs` | Shell icons and thumbnails | `shell_icon`, `shell_thumbnail` |
-| `terminal.rs` | Terminals (ConPTY), prompt hook | `list_shells`, `term_spawn`, `term_write`, `term_resize`, `term_kill`, `term_stop_children` |
+| `terminal.rs` | Terminals (ConPTY), prompt hook | `list_shells`, `term_spawn`, `term_write`, `term_resize`, `term_kill`, `term_stop_children`, `term_count` |
 | `apps.rs` | Apps view: list, start, uninstall | `list_apps`, `launch_app`, `app_icon`, `uninstall_plan`, `uninstall_app` |
 | `background.rs` | Keep ready in the background, tray, single instance | `set_keep_ready` |
 | `hotkey.rs` | Global shortcut (Ctrl+Alt+E) | `hotkey_status`, `set_hotkey` |
 | `perf.rs` | Start-up timings, memory use | `startup_done`, `shown_done`, `memory_use` |
 | `feedback.rs` | App and Windows versions; opens the GitHub feedback pages (fixed addresses only) | `app_info`, `open_feedback` |
 | `tutorial.rs` | Tutorial playground folder | `tutorial_folder` |
+| `updates.rs` | Update check, signed download and install (decision 0012); release notes page (fixed address) | `update_check`, `update_install`, `update_cancel`, `open_release_notes` |
 | `win_e.rs` | Not used and not compiled. Delete it in a cleanup pull request. | — |
 | `data_safety_tests.rs` | Tests only: paste, move, rename, new folder; shared test helpers | — |
 | `data_safety_tests/delete.rs` | Tests only: practice folder, Recycle Bin, permanent delete | — |

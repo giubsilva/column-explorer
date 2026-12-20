@@ -17,6 +17,9 @@ import { useAppSettings } from "./useAppSettings";
 import { loadTerminal } from "./TabGroupBody";
 import { TabGroups } from "./TabGroups";
 import { TopbarTools } from "./TopbarTools";
+import { UpdateBar } from "../updates/UpdateBar";
+import { useUpdates } from "../updates/useUpdates";
+import { WhatsNewDialog } from "../updates/WhatsNewDialog";
 
 // Loaded when first needed, so the first folder shows sooner (the terminal: see TabGroupBody).
 const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
@@ -34,6 +37,7 @@ export default function App() {
   /** The tutorial step on screen, or null when the tutorial is closed. */
   const [tutorial, setTutorial] = useState<number | null>(null);
   const settings = useAppSettings({ refreshKey, setToast });
+  const updates = useUpdates();
   const {
     places,
     setPlaces,
@@ -280,45 +284,48 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar
-        places={places}
-        cloud={sources.cloud}
-        pinned={pinned}
-        drives={sources.drives}
-        linux={sources.linux}
-        current={currentLocation ?? null}
-        showHidden={showHidden}
-        refreshKey={refreshKey}
-        width={sidebarWidth}
-        onOpen={openFromSidebar}
-        shared={shared}
-        onUnpin={(p) => setPinned((list) => list.filter((x) => !samePath(x, p)))}
-        onResize={setSidebarWidth}
-      />
-      <TabGroups
-        tabs={tabs}
-        settings={settings}
-        shared={shared}
-        home={home}
-        renaming={renaming}
-        setRenaming={setRenaming}
-        showMenu={(x, y, items) => setMenu({ x, y, items })}
-        tabMenu={tabMenu}
-        newMenu={newMenu}
-        setToast={setToast}
-        tools={
-          <TopbarTools
-            showHidden={showHidden}
-            theme={theme}
-            onSearch={() => setShowSearch(true)}
-            onTutorial={() => void startTutorial()}
-            onSettings={() => setShowSettings(true)}
-            onShortcuts={() => setShowShortcuts(true)}
-            onToggleHidden={() => setShowHidden((v) => !v)}
-            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-          />
-        }
-      />
+      <div className="app-main">
+        <Sidebar
+          places={places}
+          cloud={sources.cloud}
+          pinned={pinned}
+          drives={sources.drives}
+          linux={sources.linux}
+          current={currentLocation ?? null}
+          showHidden={showHidden}
+          refreshKey={refreshKey}
+          width={sidebarWidth}
+          onOpen={openFromSidebar}
+          shared={shared}
+          onUnpin={(p) => setPinned((list) => list.filter((x) => !samePath(x, p)))}
+          onResize={setSidebarWidth}
+        />
+        <TabGroups
+          tabs={tabs}
+          settings={settings}
+          shared={shared}
+          home={home}
+          renaming={renaming}
+          setRenaming={setRenaming}
+          showMenu={(x, y, items) => setMenu({ x, y, items })}
+          tabMenu={tabMenu}
+          newMenu={newMenu}
+          setToast={setToast}
+          tools={
+            <TopbarTools
+              showHidden={showHidden}
+              theme={theme}
+              onSearch={() => setShowSearch(true)}
+              onTutorial={() => void startTutorial()}
+              onSettings={() => setShowSettings(true)}
+              onShortcuts={() => setShowShortcuts(true)}
+              onToggleHidden={() => setShowHidden((v) => !v)}
+              onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            />
+          }
+        />
+      </div>
+      <UpdateBar u={updates} />
       {toast && <div className="toast">{toast}</div>}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
       <Suspense fallback={null}>
@@ -333,7 +340,16 @@ export default function App() {
             onRestore={setRestoreTabs}
             keepReady={keepReady}
             onKeepReady={setKeepReady}
+            updates={updates}
             onClose={() => setShowSettings(false)}
+          />
+        )}
+        {updates.notes && (
+          <WhatsNewDialog
+            notes={updates.notes}
+            canInstall={updates.bar !== "updated" && updates.notes.version === updates.found?.version}
+            onInstall={updates.install}
+            onClose={updates.closeNotes}
           />
         )}
         <ConfirmHost />

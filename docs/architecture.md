@@ -26,7 +26,7 @@ Rust sends events back for changes: `dir-changed`, `drives-changed`, terminal ou
 
 | Where | What |
 |---|---|
-| WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
+| WebView `localStorage` | Settings and state: `theme`, `view`, `showHidden`, `showPreview`, `sidebarWidth`, `textSize`, `iconSize`, `pinned`, `folderSorts`, `sort`, `profiles`, `restoreSession`, `shellIntegration`, `keepReady`, `galleryThumb`, `previewContents`, `searchKind`, `searchOnly`, `searchTypes`, `searchContents`, `session` and `sessionOwner` (open tabs), updates (`updateChecks`, `updateLastCheck`, `updateSkipped`, `updateNotes`, `lastRunVersion`), and caches (`cache.places`, `cache.shells`, `cache.sources`) |
 | `%LOCALAPPDATA%\Column Explorer\index\` | Search index files of the app (drive cache). Written without admin rights. |
 | `C:\Program Files\Column Explorer\Search helper\` | Only when instant search is on: the helper exe, its index (`index\`), the path of the app that installed it, and an install error if any. Only admins can change this folder. |
 | `%LOCALAPPDATA%\Column Explorer\Tutorial Playground\` | Sample files for the tutorial |
@@ -38,7 +38,8 @@ The app identifier is `com.giuliano.column-explorer`. Changing it would move the
 ## Network
 
 The app sends no data anywhere and has no tracking. It reads network drives only when the user opens them.
-A planned update check (issue #2) will download one file from GitHub Releases. Releases are built from tags (decision 0011).
+The update check asks GitHub Releases for `latest.json`, at most once a day (`src-tauri/src/updates.rs`, decision 0012).
+It downloads the installer only when the user selects Install. Releases are built from tags (decision 0011).
 
 ## Security model
 
@@ -46,6 +47,7 @@ A planned update check (issue #2) will download one file from GitHub Releases. R
 - Permissions for the UI (`src-tauri/capabilities/default.json`): events, open a path, reveal in Explorer. Nothing else from Tauri.
 - The UI can open any path and read any file through the asset protocol. A file explorer needs both.
 - Reasons and the test results: `docs/decisions/0005-csp-and-permissions.md`.
+- Updates: only Rust talks to GitHub. An update runs only if its signature matches the public key in `tauri.conf.json` (decision 0012).
 - The search helper runs elevated. It talks to the app over a named pipe and only answers search, status and quit requests. Only the user's account, SYSTEM and admins can open the pipe.
 - Elevated code uses only folders that admins alone can change, and paths the user cannot redirect. See `docs/decisions/0006-elevated-search-helper.md`.
 

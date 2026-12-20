@@ -9,6 +9,11 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+### Added
+- The app tells you when a new version is out. A note at the bottom of the window offers What's new, **Install and restart**, Later and Skip this version. Nothing is downloaded until you choose to install, and the update is installed only if its signature matches. If terminals are open, the app asks first, because the restart closes them. After the update, a one-time note says so. (#2)
+- Settings has a new **Updates** section: turn automatic checks on or off, select **Check now**, and see your version and when the app last checked. A skipped version can still be installed there. (#2)
+- Versions 0.5.0 and older can't update themselves: install 0.6.0 by hand once. Later versions update from the app.
+
 ## [0.5.0] - 2026-12-19: safer copies, screen readers, feedback
 
 The first release on [GitHub Releases](https://github.com/giubsilva/column-explorer/releases).

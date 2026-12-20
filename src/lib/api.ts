@@ -9,6 +9,7 @@ import type {
   ShellInfo,
   ShellMenuItem,
   SidebarSources,
+  UpdateInfo,
 } from "./types";
 
 export type SearchKind = "folder" | "drive" | "all";
@@ -61,6 +62,14 @@ export const api = {
   uninstallApp: (id: string, name: string) => invoke<"removed" | "started" | "settings">("uninstall_app", { id, name }),
   appIcon: (id: string, size: number) => invoke<string>("app_icon", { id, size }),
   tutorialFolder: (reset: boolean) => invoke<string>("tutorial_folder", { reset }),
+  /** Ask GitHub for a newer version (#2). `null`: this version is the newest. */
+  updateCheck: () => invoke<UpdateInfo | null>("update_check"),
+  /** Download, check and install the update the last check found. On success the app closes. */
+  updateInstall: () => invoke<void>("update_install"),
+  updateCancel: () => invoke<void>("update_cancel"),
+  openReleaseNotes: (version: string) => invoke<void>("open_release_notes", { version }),
+  /** Open terminals in all windows: an update closes them. */
+  termCount: () => invoke<number>("term_count"),
   listShells: () => invoke<ShellInfo[]>("list_shells"),
   termSpawn: (shell: string, cwd: string, cols: number, rows: number, integrate: boolean) =>
     invoke<number>("term_spawn", { shell, cwd, cols, rows, integrate }),

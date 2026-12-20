@@ -179,7 +179,14 @@ export class FakeBackend {
       case "search_start":
       case "search_cancel":
       case "open_feedback":
+      case "update_check":
+      case "update_cancel":
+      case "open_release_notes":
         return null;
+      case "update_install":
+        return rustError("Downloaded and checked. A development build doesn't install updates.");
+      case "term_count":
+        return 0;
       case "app_info":
         return { version: "0.4.0", windows: "Windows 11 25H2 (build 26100.1)" } satisfies AppInfo;
       default:

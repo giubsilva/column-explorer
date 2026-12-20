@@ -88,7 +88,10 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBBNURBNzZDREJFRjI3MDgKUldRSUorL2JiS2RkQ2tmR3lHbDdOZ29ZNkduZ0ZMd1dQYnZwUm0xbkh6dTd2c3FDZlN0aTJHZ1gK",
-      "endpoints": ["https://github.com/giubsilva/column-explorer/releases/latest/download/latest.json"]
+      "endpoints": ["https://github.com/giubsilva/column-explorer/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

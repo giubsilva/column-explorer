@@ -40,6 +40,13 @@ export interface AppInfo {
   windows: string;
 }
 
+/** A newer version that an update check found (#2). */
+export interface UpdateInfo {
+  version: string;
+  /** Release notes: Markdown from the changelog. Show them as text only. */
+  notes: string;
+}
+
 /** Which GitHub page "Send feedback" opens. */
 export type FeedbackKind = "bug" | "idea" | "question";
 
