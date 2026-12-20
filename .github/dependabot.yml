@@ -8,6 +8,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # Each skip rule names the issue that removes it.
+    ignore:
+      # Issue #93: typescript-eslint does not accept TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:
