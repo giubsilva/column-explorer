@@ -1,5 +1,6 @@
 // The file pane's menus: Sort, View, terminal and New, plus the right-click menus (rightClickMenu.tsx).
-// Split out of ExplorerPane.tsx (step 5); the pane passes in what the menus need.
+// Split out of ExplorerPane.tsx (step 5); the pane passes in what the menus need. A hook: the right-click
+// menus keep a counter (useRef), and the pane's refs are only read in event handlers.
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Column, Entry, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
@@ -8,7 +9,7 @@ import { DEFAULT_TEXT, ICON_SIZES, TEXT_SIZES } from "../lib/sizes";
 import type { Sort, SortKey } from "./DetailsView";
 import type { FileActions } from "./fileActions";
 import type { MenuItem, QuickAction } from "../ui/ContextMenu";
-import { rightClickMenus } from "./rightClickMenu";
+import { useRightClickMenus } from "./rightClickMenu";
 import {
   Keyboard,
   ArrowDownWideNarrow,
@@ -48,8 +49,6 @@ export interface PaneMenuDeps {
   sort: Sort;
   setSort: (change: (s: Sort) => Sort) => void;
   setMenu: Dispatch<SetStateAction<Menu | null>>;
-  /** Bumped for each menu, so a slow OneDrive lookup only fills in the menu it was made for. */
-  menuSeq: { current: number };
   root: RefObject<HTMLDivElement | null>;
   marked: string[];
   markedSet: Set<string>;
@@ -64,7 +63,7 @@ export interface PaneMenuDeps {
   actions: FileActions;
 }
 
-export function paneMenus(d: PaneMenuDeps) {
+export function usePaneMenus(d: PaneMenuDeps) {
   const { shared, paneId, view, setView, showPreview, setShowPreview } = d;
   const { previewContents, setPreviewContents, hotkey, toggleHotkey, sort, setSort } = d;
   const { newFolder, newTextFile } = d.actions;
@@ -181,9 +180,9 @@ export function paneMenus(d: PaneMenuDeps) {
     { label: "Open with Ctrl+Alt+E", icon: Keyboard, checked: hotkey, action: () => void toggleHotkey() },
   ];
 
-  const rightClick = rightClickMenus(d, { terminalItems, newItems, viewItems });
+  const rightClick = useRightClickMenus(d, { terminalItems, newItems, viewItems });
 
   return { terminalItems, newItems, sortItems, viewItems, ...rightClick };
 }
 
-export type PaneMenus = ReturnType<typeof paneMenus>;
+export type PaneMenus = ReturnType<typeof usePaneMenus>;

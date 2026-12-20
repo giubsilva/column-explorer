@@ -1,5 +1,7 @@
 // The file pane's right-click menus: for an item, for several items, for a folder's empty space,
 // for apps; and the same menu from the keyboard (Shift+F10). Split out of paneMenus.tsx (step 5).
+// A hook: it keeps the menu counter, and the pane's refs are only read in event handlers.
+import { useRef } from "react";
 import type { Entry, ShellMenuItem } from "../lib/types";
 import { api, errorText } from "../lib/api";
 import { isApps } from "../lib/paths";
@@ -42,9 +44,11 @@ export interface SubMenus {
   viewItems: () => (MenuItem | null)[];
 }
 
-export function rightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
+export function useRightClickMenus(d: PaneMenuDeps, sub: SubMenus) {
   const { shared, paneId, columns, activeCol, current, lastIdx, view } = d;
-  const { setMenu, menuSeq, root } = d;
+  const { setMenu, root } = d;
+  /** Bumped for each menu, so a slow OneDrive lookup only fills in the menu it was made for. */
+  const menuSeq = useRef(0);
   const { marked, markedSet, setMarked, select, selectOnly, selectedEntry, selection, selectAll } = d;
   const { setRenaming, reload } = d;
   const { uninstall, openEntry, trash, deletePermanently, copyPath, setClip, paste } = d.actions;

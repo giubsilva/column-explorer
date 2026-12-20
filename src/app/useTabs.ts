@@ -1,7 +1,7 @@
 // The tabs: one row, or two when the screen is split. Opening, closing, naming and pinning
 // tabs, the tab names on screen, restoring the tabs at start-up and saving them.
 // Split out of App.tsx (step 5).
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type {
   NewPane,
@@ -69,17 +69,6 @@ export function useTabs(o: TabOptions) {
   const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
   /** Finished restoring (or starting fresh): saving the session may begin. */
   const [ready, setReady] = useState(false);
-
-  // A folder opened from outside while the app runs (Win+E, "Open in Column Explorer"):
-  // a new tab here. And the hidden window shown again: time it for Settings.
-  const openTabRef = useRef<(path: string) => void>(() => {});
-  useEffect(() => {
-    const offs = [
-      listen<string>("open-path", (ev) => openTabRef.current(ev.payload)),
-      listen("app-shown", () => markShown()),
-    ];
-    return () => offs.forEach((o) => void o.then((f) => f()));
-  }, []);
 
   // First launch: open the folder given on the command line, or Home. Only the start
   // folder is waited for; drives, cloud folders and shells fill in as they arrive (a
@@ -161,7 +150,17 @@ export function useTabs(o: TabOptions) {
   }, []);
 
   const openTab = useCallback((pane: NewPane & TabLabel) => group && addTab(group.id, pane), [group, addTab]);
-  openTabRef.current = (path) => openTab({ kind: "explorer", base: path, path });
+
+  // A folder opened from outside while the app runs (Win+E, "Open in Column Explorer"):
+  // a new tab here. And the hidden window shown again: time it for Settings.
+  const openFromOutside = useEffectEvent((path: string) => openTab({ kind: "explorer", base: path, path }));
+  useEffect(() => {
+    const offs = [
+      listen<string>("open-path", (ev) => openFromOutside(ev.payload)),
+      listen("app-shown", () => markShown()),
+    ];
+    return () => offs.forEach((o) => void o.then((f) => f()));
+  }, []);
 
   /** Show `pane` in the other half of the screen, splitting it first if needed. */
   const openSplit = useCallback((fromPaneId: string, pane: NewPane & TabLabel) => {
@@ -289,17 +288,15 @@ export function useTabs(o: TabOptions) {
     setGroups((gs) => gs.map((g) => (g.tabs.some((t) => t.id === target) ? { ...g, active: target } : g)));
   };
 
-  // Restored tabs: start each one when it's first shown...
-  useEffect(() => {
-    if (!waiting.size) return;
-    const shown = groups.map((g) => g.active).filter((id) => waiting.has(id));
-    if (shown.length)
-      setWaiting((w) => {
-        const n = new Set(w);
-        shown.forEach((id) => n.delete(id));
-        return n;
-      });
-  }, [groups, waiting]);
+  // Restored tabs: start each one when it's first shown. This runs during render, not in an
+  // effect, so a tab that is shown never draws one empty frame first. It stops once `shown` is empty.
+  const shown = waiting.size ? groups.map((g) => g.active).filter((id) => waiting.has(id)) : [];
+  if (shown.length)
+    setWaiting((w) => {
+      const n = new Set(w);
+      shown.forEach((id) => n.delete(id));
+      return n;
+    });
   // ...and start the restored terminals in the background, one at a time.
   useEffect(() => {
     const next = groups.flatMap((g) => g.tabs).find((t) => t.kind === "terminal" && waiting.has(t.id));
@@ -317,8 +314,7 @@ export function useTabs(o: TabOptions) {
   }, [groups, waiting]);
 
   // Remember the tabs, split and names (at most once a second, and when the window closes).
-  const sessionRef = useRef<() => void>(() => {});
-  sessionRef.current = () => {
+  const saveNow = useEffectEvent(() => {
     if (!ready || !groups.length) return;
     if (!restoreTabs) return localStorage.removeItem("session");
     saveSession({
@@ -333,13 +329,13 @@ export function useTabs(o: TabOptions) {
         ),
       })),
     });
-  };
+  });
   useEffect(() => {
-    const t = setTimeout(() => sessionRef.current(), 1000);
+    const t = setTimeout(() => saveNow(), 1000);
     return () => clearTimeout(t);
   }, [groups, focusedGroup, split, locations, bases, termInfo, ready, restoreTabs]);
   useEffect(() => {
-    const save = () => sessionRef.current();
+    const save = () => saveNow();
     window.addEventListener("beforeunload", save);
     return () => window.removeEventListener("beforeunload", save);
   }, []);

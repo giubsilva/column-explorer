@@ -65,7 +65,8 @@ function FilePreview({
   onSeeAll?: () => void;
 }) {
   const kind = kindOf(entry.extension, entry.isDir);
-  const [text, setText] = useState<string | null>(null);
+  // Loaded text and thumbnails are kept with their path: another file never shows them.
+  const [loaded, setLoaded] = useState<{ path: string; text: string | null } | null>(null);
   const [thumb, setThumb] = useState<{ path: string; url: string | null; error?: string } | null>(null);
   // Online-only files aren't read: that would make the sync app download them.
   const online = entry.sync === "cloud";
@@ -73,18 +74,20 @@ function FilePreview({
   const pdf = contents && kind === "pdf" && !online;
   const media = kind === "image" || kind === "video" || kind === "audio";
 
+  const wantsText = contents && !online && !media && !pdf && kind !== "office" && !(entry.size > TEXT_PREVIEW_LIMIT);
+  const text = wantsText && loaded?.path === entry.path ? loaded.text : null;
   useEffect(() => {
-    setText(null);
-    if (!contents || online || media || pdf || kind === "office" || entry.size > TEXT_PREVIEW_LIMIT) return;
+    if (!wantsText) return;
     let cancelled = false;
+    const path = entry.path;
     api
-      .readTextPreview(entry.path)
-      .then((t) => !cancelled && setText(t))
+      .readTextPreview(path)
+      .then((t) => !cancelled && setLoaded({ path, text: t }))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [entry.path, entry.size, kind, online, media, pdf, contents]);
+  }, [entry.path, entry.size, wantsText]);
 
   // Online-only photos, videos and PDFs: the sync app (OneDrive, iCloud...) hands Windows a
   // thumbnail from the cloud, the same one Explorer shows, without downloading the file.
@@ -96,7 +99,6 @@ function FilePreview({
   useEffect(() => {
     if (!wantsThumb) return;
     let cancelled = false;
-    setThumb({ path: entry.path, url: null });
     api
       .thumbnail(entry.path, 1024, online && !cloudPicture)
       .then((url) => !cancelled && setThumb({ path: entry.path, url }))
@@ -108,7 +110,7 @@ function FilePreview({
 
   const src = api.fileUrl(entry.path);
   const thumbUrl = thumb?.path === entry.path ? thumb.url : null;
-  const thumbLoading = thumb?.path === entry.path && !thumb.url && !thumb.error;
+  const thumbLoading = wantsThumb && (thumb?.path !== entry.path || (!thumb.url && !thumb.error));
 
   return (
     <aside className={`preview ${pdf ? "wide" : ""}`}>

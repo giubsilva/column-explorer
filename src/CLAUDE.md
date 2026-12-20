@@ -44,8 +44,8 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | One file pane: view settings, layout      | `explorer/ExplorerPane.tsx`                                         | `ExplorerPane`                 |
 | Pane: columns, history, filter, picks     | `explorer/usePaneNavigation.ts`                                     | `usePaneNavigation`            |
 | Pane: open, new, rename, delete, paste…   | `explorer/fileActions.tsx`                                          | `fileActions`                  |
-| Pane: Sort, View, terminal, New menus     | `explorer/paneMenus.tsx`                                            | `paneMenus`, `Menu`            |
-| Pane: right-click menus, Shift+F10        | `explorer/rightClickMenu.tsx`                                       | `rightClickMenus`              |
+| Pane: Sort, View, terminal, New menus     | `explorer/paneMenus.tsx`                                            | `usePaneMenus`, `Menu`         |
+| Pane: right-click menus, Shift+F10        | `explorer/rightClickMenu.tsx`                                       | `useRightClickMenus`           |
 | Pane: keyboard                            | `explorer/paneKeys.ts`                                              | `handlePaneKey`                |
 | Column view, rename box                   | `explorer/ColumnView.tsx`                                           | `ColumnView`, `RenameBox`      |
 | Details view, sorting                     | `explorer/DetailsView.tsx`                                          | `DetailsView`, `sortEntries`   |

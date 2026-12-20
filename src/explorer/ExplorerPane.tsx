@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { Entry, Location, ViewMode } from "../lib/types";
 import type { Shared } from "../lib/shared";
 import { api, errorText } from "../lib/api";
@@ -13,7 +13,7 @@ import { ColumnView } from "./ColumnView";
 import { DetailsView, type SortKey } from "./DetailsView";
 import { ContextMenu } from "../ui/ContextMenu";
 import { fileActions } from "./fileActions";
-import { paneMenus, type Menu } from "./paneMenus";
+import { usePaneMenus, type Menu } from "./paneMenus";
 import { handlePaneKey } from "./paneKeys";
 import { usePaneNavigation, type NavRequest } from "./usePaneNavigation";
 import { focusActiveList } from "../lib/focus";
@@ -42,7 +42,6 @@ export function ExplorerPane(props: Props) {
   const [gallery, setGallery] = useState(false);
   const [galleryPx, setGalleryPx] = useState<number>(() => stored("galleryThumb", 160));
   const [widths, setWidths] = useState<number[]>([]);
-  const menuSeq = useRef(0);
   const root = useRef<HTMLDivElement>(null);
 
   const toast = shared.toast;
@@ -175,7 +174,7 @@ export function ExplorerPane(props: Props) {
   const actions = fileActions({ shared, view, current, columns, activeCol, setRenaming, reload, changed, enterFolder });
   const { uninstall, openEntry, renameCommit } = actions;
 
-  const menus = paneMenus({
+  const menus = usePaneMenus({
     shared,
     paneId: props.paneId,
     columns,
@@ -193,7 +192,6 @@ export function ExplorerPane(props: Props) {
     sort,
     setSort,
     setMenu,
-    menuSeq,
     root,
     marked,
     markedSet,
@@ -209,7 +207,7 @@ export function ExplorerPane(props: Props) {
   });
   const { terminalItems, sortItems, viewItems, openMenu, buttonMenu } = menus;
 
-  // Keyboard: the latest handler is kept in a ref so the window listener never goes stale.
+  // Keyboard: the window listener below runs the latest handler.
   const onKey = (e: KeyboardEvent) =>
     handlePaneKey(e, {
       active: props.active,
@@ -254,11 +252,11 @@ export function ExplorerPane(props: Props) {
       actions,
       menus,
     });
-  const onKeyRef = useRef(onKey);
-  onKeyRef.current = onKey;
+  // An effect event always runs the latest handler, so the window listener never goes stale.
+  const onKeyEvent = useEffectEvent(onKey);
   useEffect(() => {
     // Every action the handler starts deals with its own errors.
-    const h = (e: KeyboardEvent) => void onKeyRef.current(e);
+    const h = (e: KeyboardEvent) => void onKeyEvent(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);

@@ -64,6 +64,32 @@ describe("search panel", () => {
     expect(panel.getByTitle(`${DOCS}\\Plan.pdf`)).toBeInTheDocument();
   });
 
+  it("drops the old results as soon as the search changes, and late ones too (#24)", async () => {
+    const { fake, user } = await startApp();
+    const panel = await search(user, fake, "plan", [hit(`${DOCS}\\Plan.xlsx`)]);
+    expect(await panel.findByTitle(`${DOCS}\\Plan.xlsx`)).toBeInTheDocument();
+    const { id: oldId } = lastSearch(fake) as { id: number };
+    await user.keyboard("s");
+    expect(panel.queryByTitle(`${DOCS}\\Plan.xlsx`)).not.toBeInTheDocument();
+    await waitFor(() => expect(lastSearch(fake)).toMatchObject({ query: "plans" }));
+    await act(() => emit("search-hits", { id: oldId, hits: [hit(`${DOCS}\\Old.pdf`)] }));
+    await answer(fake, [hit(`${DOCS}\\Plans.pdf`)]);
+    expect(await panel.findByTitle(`${DOCS}\\Plans.pdf`)).toBeInTheDocument();
+    expect(panel.queryByTitle(`${DOCS}\\Old.pdf`)).not.toBeInTheDocument();
+  });
+
+  it("picks the first result when another group of results is shown (#24)", async () => {
+    const { fake, user } = await startApp();
+    const hits = [hit(`${DOCS}\\Plan.xlsx`), hit(`${DOCS}\\Plan.pdf`), hit(`${DOCS}\\Plan notes.pdf`)];
+    const panel = await search(user, fake, "plan", hits);
+    await panel.findByTitle(`${DOCS}\\Plan.xlsx`);
+    await user.keyboard("{ArrowDown}");
+    await user.click(panel.getByRole("button", { name: /^PDF\s*2$/ }));
+    const rows = document.querySelectorAll(".sr-row");
+    await waitFor(() => expect(rows[0]).toHaveClass("on"));
+    expect(rows[1]).not.toHaveClass("on");
+  });
+
   it("searches again for files only, and everywhere with Alt+3", async () => {
     const { fake, user } = await startApp();
     const panel = await search(user, fake, "plan", []);

@@ -90,12 +90,13 @@ function picture(key: string, load: () => Promise<string>, done: (url: string | 
 
 /** A picture from Windows, loaded once `enabled` (e.g. once it scrolls into view). */
 export function usePicture(key: string, load: () => Promise<string>, enabled = true) {
-  const [url, setUrl] = useState<string | null>(pictures.get(key) ?? null);
+  // The answer is kept with its key, so a new key never shows the old picture, not even for one frame.
+  const [got, setGot] = useState<{ key: string; url: string | null } | null>(null);
+  const url = got?.key === key ? got.url : (pictures.get(key) ?? null);
   useEffect(() => {
-    setUrl(pictures.get(key) ?? null);
-    if (!enabled) return;
+    if (!enabled || pictures.has(key)) return;
     let alive = true;
-    picture(key, load, (u) => alive && setUrl(u));
+    picture(key, load, (u) => alive && setGot({ key, url: u }));
     return () => {
       alive = false;
     };

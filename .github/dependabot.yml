@@ -10,13 +10,6 @@ updates:
         update-types: [minor, patch]
     # Each skip rule names the issue that removes it.
     ignore:
-      # Issue #24: the new React rules need code fixes first.
-      - dependency-name: eslint-plugin-react-hooks
-        update-types: [version-update:semver-major]
-      - dependency-name: eslint
-        update-types: [version-update:semver-major]
-      - dependency-name: "@eslint/js"
-        update-types: [version-update:semver-major]
       # Issue #25: plugin-react 6 needs Vite 8.
       - dependency-name: vite
         update-types: [version-update:semver-major]
