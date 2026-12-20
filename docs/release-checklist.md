@@ -63,6 +63,8 @@ Do these steps once. They are done when the workflow's dry run passes.
 
 1. Read the draft notes. Edit them if needed.
 2. Make sure the assets include the installer, its `.sig` file and `latest.json`.
-3. Select **Publish release**. Installed copies find the new version within a day.
-4. Close the issues that the release finishes.
-5. If the release fixes a security advisory, publish the advisory with the patched version.
+3. Select **Edit**. Make sure the tag is `vX.Y.Z` and **Set as the latest release** is on.
+   Installed copies read `latest.json` from the latest release only.
+4. Select **Publish release**. Installed copies find the new version within a day.
+5. Close the issues that the release finishes.
+6. If the release fixes a security advisory, publish the advisory with the patched version.

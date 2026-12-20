@@ -98,7 +98,8 @@ jobs:
           if (-not $installer) { throw 'No installer was built.' }
           node scripts/release/notes.mjs write $env:TAG $installer.FullName release-notes.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" -F body=@release-notes.md --silent
+          # Also set the tag: the 0.6.0 draft had none ("untagged-…"), and publishing it could make a wrong tag.
+          gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" -F body=@release-notes.md -f tag_name=$env:TAG --silent
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "Draft ready. Read it, then publish it: https://github.com/$env:GITHUB_REPOSITORY/releases" >> $env:GITHUB_STEP_SUMMARY
           exit 0
