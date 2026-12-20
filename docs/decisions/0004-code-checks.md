@@ -52,7 +52,7 @@ When the checks were added, the code had 84 findings from the strict TypeScript 
 - BSL-1.0 (Boost) is allowed. notify 9 needs `xxhash-rust`, which uses it.
   It is permissive and needs no notice in a shipped binary.
 - A Dependabot update that needs code changes is closed. `.github/dependabot.yml` skips that version.
-  Each skip rule names the issue that does the update and removes the rule (#24, #25).
+  Each skip rule names the issue that does the update and removes the rule (#24, #25, #93).
 - The `windows` and `windows-sys` crates stay on the versions that Tauri uses.
 
 ## Update 2026-12-19: React Compiler rules (#24)
