@@ -9,6 +9,8 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21: colours and editing for code files
+
 ### Added
 - Code files opened with **Edit in tab** now have colours: JavaScript, TypeScript, Python, Rust, C, C++, C#, Java, Go, HTML, CSS, XML, YAML, TOML, INI, PowerShell and SQL. Code blocks in Markdown files get colours too. The status line shows the language. Double-click still opens code files in their default app. (#106)
 - Basic code editing in the editor tab: Tab and Shift+Tab indent and outdent lines, new lines keep the indent, brackets and quotes close by themselves, Ctrl+/ comments lines, and Ctrl+Shift+[ and Ctrl+Shift+] fold and unfold code blocks. To move out of the text with Tab, press Ctrl+M (the status line shows "Tab moves focus"), or press Esc and then Tab. (#106)
