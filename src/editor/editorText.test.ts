@@ -6,20 +6,23 @@ const file = (ext: string | null, isDir = false) => ({ isDir, extension: ext, ap
 
 describe("which files the editor opens", () => {
   it("offers Edit in tab for text files only", () => {
-    for (const ext of ["txt", "md", "json", "log", "ps1", "csv", "yaml"]) expect(canEdit(file(ext))).toBe(true);
+    for (const ext of ["txt", "md", "markdown", "json", "log", "ps1", "csv", "yaml"]) {
+      expect(canEdit(file(ext))).toBe(true);
+    }
     for (const ext of ["pdf", "docx", "png", "zip", "exe", null]) expect(canEdit(file(ext))).toBe(false);
     expect(canEdit(file(null, true))).toBe(false);
     expect(canEdit({ isDir: false, extension: "txt", appId: "Sam.App" })).toBe(false);
   });
 
-  it("opens only .txt, .md, .json and .log in a tab on double-click", () => {
-    expect(["txt", "md", "json", "log"].every((x) => opensInTab(file(x)))).toBe(true);
+  it("opens only .txt, .md, .markdown, .json and .log in a tab on double-click", () => {
+    expect(["txt", "md", "markdown", "json", "log"].every((x) => opensInTab(file(x)))).toBe(true);
     expect(opensInTab(file("ps1"))).toBe(false);
     expect(opensInTab(file("txt", true))).toBe(false);
   });
 
   it("picks colours for Markdown and JSON, from the extension in any case", () => {
     expect(languageOf("C:\\Users\\Sam\\README.MD")).toBe("markdown");
+    expect(languageOf("C:\\Users\\Sam\\notes.markdown")).toBe("markdown");
     expect(languageOf("C:\\Users\\Sam\\a.b\\settings.json")).toBe("json");
     expect(languageOf("C:\\Users\\Sam\\app.log")).toBe("text");
     expect(languageOf("C:\\Users\\Sam\\.gitignore")).toBe("text");

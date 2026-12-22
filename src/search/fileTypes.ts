@@ -46,6 +46,7 @@ export const FILE_TYPES: FileType[] = [
     exts: [
       "txt",
       "md",
+      "markdown",
       "log",
       "json",
       "xml",

@@ -53,6 +53,7 @@ const CODE = [
   "html",
   "css",
   "md",
+  "markdown",
   "txt",
   "ps1",
   "bat",
