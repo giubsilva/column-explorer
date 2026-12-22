@@ -55,7 +55,29 @@ The main JavaScript is 375.7 kB at start, and the budget is 400 kB (`docs/archit
 - Start-up does not change: CodeMirror is not in the main JavaScript. The main JavaScript is 381.2 kB (budget 400 kB).
 - The editor file is 398 kB (129 kB compressed). It loads when the first editor tab opens.
 - Markdown uses `markdownLanguage`, not `markdown()`. `markdown()` adds HTML, CSS and JavaScript colouring for code blocks, which made the editor file 558 kB.
+  #106 replaced this point: see "Update: code files (#106)".
 - The installer gets about 0.1–0.2 MB larger.
 - Limits: Install and restart asks only in the window that installs; other windows from "Open in new window" are not asked.
   Windows shutdown and sign-out do not wait for the save question.
 - Tests: `src-tauri/src/data_safety_tests/editor.rs` and `src/editor/EditorPane.test.tsx`.
+
+## Update: code files (#106)
+
+Date: 2026-12-21
+
+- Code files get colours: JavaScript, TypeScript, Python, Rust, C, C++, C#, Java, Go, HTML, CSS, XML, YAML, TOML, INI, PowerShell, SQL.
+  `src/editor/editorLanguages.ts` maps file extensions to languages.
+- Each language is a separate file, loaded with `import()` when a file of that type opens (`src/editor/cmLanguages.ts`).
+  Until it loads, the text shows without colours. If it does not load, the text stays plain and editing still works.
+- Markdown now uses `markdown()` with colours for code blocks, loaded the same way. It is not in the editor file.
+- C#, TOML, INI and PowerShell use the stream parsers in `@codemirror/legacy-modes`. The others use Lezer grammars.
+- All new packages are MIT, from the CodeMirror project. Nothing loads from the network.
+- Each syntax colour has a contrast of 4.5:1 or more on the editor background, in light and dark themes.
+- Double-click does not change: code files open in their default app. Use **Edit in tab**.
+
+Effects (measured with `npm run build`):
+- The main JavaScript does not change: 382.0 kB (budget 400 kB).
+- The editor file is smaller: 349.9 kB (113.5 kB compressed), was 399.2 kB. Markdown moved out of it.
+- A language file is 1–104 kB, plus one shared parser file of 27 kB.
+- A Markdown file loads about 220 kB more, because Markdown includes HTML, CSS and JavaScript for code blocks.
+- Tests: `src/editor/cmLanguages.test.ts` loads each language. `src/editor/editorLanguages.test.ts` checks the extensions.

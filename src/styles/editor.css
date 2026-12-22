@@ -1,5 +1,6 @@
 /* Editor tab (#4): header, read-only bar, messages, status line, unsaved dot on the tab.
-   CodeMirror's own look is in src/editor/cmEditor.ts; it uses the colours below. */
+   CodeMirror's own look is in src/editor/cmEditor.ts; it uses the colours below.
+   Each colour has a contrast of 4.5:1 or more on the editor background, in both themes. */
 :root {
   --syn-heading: #1a4fc4;
   --syn-link: #2363eb;
@@ -8,6 +9,9 @@
   --syn-key: #8a2fc8;
   --syn-code: #a1366d;
   --syn-keyword: #6b4fbb;
+  --syn-function: #7a5a00;
+  --syn-type: #0f7285;
+  --syn-tag: #b42318;
   --editor-active-line: rgb(35 99 235 / 0.06);
   --editor-match: rgb(224 184 74 / 0.35);
   --editor-warn-bg: #fff4d6;
@@ -21,6 +25,9 @@
   --syn-key: #d6a8ff;
   --syn-code: #ff9fcf;
   --syn-keyword: #c4b5fd;
+  --syn-function: #e8d98a;
+  --syn-type: #6fd6e8;
+  --syn-tag: #ff9b8f;
   --editor-active-line: rgb(79 134 247 / 0.1);
   --editor-match: rgb(224 184 74 / 0.3);
   --editor-warn-bg: #3a3017;

@@ -70,6 +70,16 @@ const CODE = [
   "ini",
   "log",
   "csv",
+  "mjs",
+  "cjs",
+  "mts",
+  "cts",
+  "cc",
+  "hpp",
+  "htm",
+  "psm1",
+  "psd1",
+  "sql",
 ];
 const ARCHIVE = ["zip", "7z", "rar", "tar", "gz"];
 const OFFICE = [

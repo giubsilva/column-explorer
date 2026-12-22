@@ -9,14 +9,8 @@ import { baseName, parentOf, samePath } from "../lib/paths";
 import { confirmDialog } from "../ui/ConfirmDialog";
 import { createEditor, type CodeEditor } from "./cmEditor";
 import { registerEditor, saveEditor, setDirty } from "./editorRegistry";
-import {
-  asEditorError,
-  editorErrorText,
-  ENCODING_LABELS,
-  LANGUAGE_LABELS,
-  languageOf,
-  readOnlyText,
-} from "./editorText";
+import { LANGUAGE_LABELS, languageOf } from "./editorLanguages";
+import { asEditorError, editorErrorText, ENCODING_LABELS, readOnlyText } from "./editorText";
 
 interface Props {
   paneId: string;

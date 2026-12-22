@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditorError, TextFile } from "../lib/types";
-import { asEditorError, canEdit, editorErrorText, languageOf, opensInTab, readOnlyText } from "./editorText";
+import { asEditorError, canEdit, editorErrorText, opensInTab, readOnlyText } from "./editorText";
 
 const file = (ext: string | null, isDir = false) => ({ isDir, extension: ext, appId: undefined });
 
@@ -18,14 +18,6 @@ describe("which files the editor opens", () => {
     expect(["txt", "md", "markdown", "json", "log"].every((x) => opensInTab(file(x)))).toBe(true);
     expect(opensInTab(file("ps1"))).toBe(false);
     expect(opensInTab(file("txt", true))).toBe(false);
-  });
-
-  it("picks colours for Markdown and JSON, from the extension in any case", () => {
-    expect(languageOf("C:\\Users\\Sam\\README.MD")).toBe("markdown");
-    expect(languageOf("C:\\Users\\Sam\\notes.markdown")).toBe("markdown");
-    expect(languageOf("C:\\Users\\Sam\\a.b\\settings.json")).toBe("json");
-    expect(languageOf("C:\\Users\\Sam\\app.log")).toBe("text");
-    expect(languageOf("C:\\Users\\Sam\\.gitignore")).toBe("text");
   });
 });
 
