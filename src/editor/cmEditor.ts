@@ -9,13 +9,23 @@ import {
   highlightSpecialChars,
   keymap,
   lineNumbers,
+  type KeyBinding,
 } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from "@codemirror/search";
-import { bracketMatching, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import {
+  bracketMatching,
+  foldGutter,
+  foldKeymap,
+  HighlightStyle,
+  indentOnInput,
+  indentUnit,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { loadLanguage } from "./cmLanguages";
-import type { EditorLanguage } from "./editorLanguages";
+import { detectIndent, type EditorLanguage } from "./editorLanguages";
 
 export interface EditorOptions {
   parent: HTMLElement;
@@ -27,6 +37,8 @@ export interface EditorOptions {
   onDirty: (dirty: boolean) => void;
   /** Line and column of the cursor, from 1. */
   onCursor: (line: number, col: number) => void;
+  /** Ctrl+M changed what Tab does: true = Tab moves the keyboard out of the text, false = Tab indents. */
+  onTabMovesFocus: (moves: boolean) => void;
 }
 
 export interface CodeEditor {
@@ -75,17 +87,41 @@ const theme = EditorView.theme({
   ".cm-searchMatch": { backgroundColor: "var(--editor-match)", outline: "1px solid var(--warn-line, #e0b84a)" },
   ".cm-panels": { backgroundColor: "var(--bg)", color: "var(--text)" },
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
+  ".cm-foldGutter .cm-gutterElement": { cursor: "pointer", padding: "0 4px" },
+  ".cm-foldPlaceholder": { backgroundColor: "var(--bg)", border: "1px solid var(--border)", color: "var(--muted)" },
 });
+
+/**
+ * Windows sends AltGr as Ctrl+Alt, and CodeMirror matches the typed character first. So a Ctrl+Alt+character key
+ * would take a character that some keyboards type with AltGr: \ in German (AltGr+ß), [ and ] (AltGr+8, AltGr+9).
+ * Arrow keys and other named keys stay.
+ */
+export const withoutAltGrKeys = (bindings: readonly KeyBinding[]) =>
+  bindings.filter((b) => {
+    const parts = (b.key ?? "").split(/-(?!$)/);
+    const ctrl = parts.includes("Ctrl") || parts.includes("Mod");
+    return !(ctrl && parts.includes("Alt") && [...parts[parts.length - 1]].length === 1);
+  });
 
 export function createEditor(o: EditorOptions): CodeEditor {
   // The language loads after the text shows (its own file, see cmLanguages.ts). Until then the text has no colours.
   const language = new Compartment();
+  // Tab indents (#106). Ctrl+M switches Tab to move the keyboard out of the text, so no keyboard user is trapped.
+  // Esc, then Tab, also leaves the text once (built into CodeMirror). Read-only text never takes Tab.
+  let tabMoves = false;
+  const toggleTabMoves = (v: EditorView) => {
+    tabMoves = !tabMoves;
+    v.setTabFocusMode(tabMoves);
+    o.onTabMovesFocus(tabMoves);
+    return true;
+  };
   const view = new EditorView({
     parent: o.parent,
     state: EditorState.create({
       doc: o.text,
       extensions: [
         lineNumbers(),
+        foldGutter(),
         highlightActiveLineGutter(),
         highlightSpecialChars(),
         history(),
@@ -93,9 +129,22 @@ export function createEditor(o: EditorOptions): CodeEditor {
         highlightActiveLine(),
         highlightSelectionMatches(),
         bracketMatching(),
+        closeBrackets(),
+        indentOnInput(),
+        indentUnit.of(detectIndent(o.text)),
         search({ top: true }),
-        // No Tab key binding: Tab moves the keyboard out of the editor, as in the rest of the app.
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+        keymap.of(
+          withoutAltGrKeys([
+            // Before defaultKeymap, which has its own Ctrl+M: this one also tells the status line.
+            { key: "Ctrl-m", run: toggleTabMoves },
+            ...closeBracketsKeymap,
+            ...defaultKeymap,
+            ...historyKeymap,
+            ...searchKeymap,
+            ...foldKeymap,
+            indentWithTab,
+          ]),
+        ),
         syntaxHighlighting(highlight),
         language.of([]),
         EditorState.readOnly.of(o.readOnly),
