@@ -47,6 +47,7 @@ describe("kindOf", () => {
     ["xlsx", "office"],
     ["csv", "text"],
     ["md", "text"],
+    ["markdown", "text"],
     ["zip", "archive"],
     ["pdf", "pdf"],
     ["exe", "app"],

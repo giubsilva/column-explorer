@@ -9,6 +9,9 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+### Fixed
+- Files that end in `.markdown` now open in the editor tab, like `.md` files. Right-click shows **Edit in tab**, and double-click opens them in a tab when that setting is on. Search also lists them under **Text & code**. (#105)
+
 ## [0.7.0] - 2026-12-20: text editor tab
 
 ### Added

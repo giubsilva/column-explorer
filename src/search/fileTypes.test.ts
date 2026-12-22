@@ -5,6 +5,7 @@ describe("typeOf", () => {
   it("finds the group from the extension, in any case", () => {
     expect(typeOf("Report.PDF", false)).toEqual({ id: "pdf", label: "PDF", ext: "pdf" });
     expect(typeOf("backup.tar.gz", false)).toMatchObject({ id: "archives", ext: "gz" });
+    expect(typeOf("notes.markdown", false)).toMatchObject({ id: "text", ext: "markdown" });
   });
 
   it("puts folders in their own group, whatever the name", () => {

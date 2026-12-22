@@ -4,7 +4,7 @@ import { kindOf, formatSize } from "../lib/format";
 import { baseName } from "../lib/paths";
 
 /** Files that double-click opens in a tab when the setting "Open text files in a tab" is on. */
-export const TAB_TYPES = ["txt", "md", "json", "log"];
+export const TAB_TYPES = ["txt", "md", "markdown", "json", "log"];
 
 const extOf = (path: string) => {
   const name = baseName(path);
