@@ -2,8 +2,8 @@
 // the tests check what the app does around the editor (open, save, questions), not CodeMirror itself.
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { editorError, SAMPLE_TEXT_FILE } from "../test/fakeBackend";
-import { editNotes, typeInto } from "../test/editorTab";
+import { editorError, HOME, SAMPLE_TEXT_FILE } from "../test/fakeBackend";
+import { editFile, editNotes, typeInto } from "../test/editorTab";
 import { menu, NOTES, row, startApp as start, tabBar } from "../test/startApp";
 
 vi.mock("./cmEditor", () => import("../test/fakeCodeMirror"));
@@ -16,8 +16,18 @@ describe("editor tab", () => {
     expect(tabBar().getByRole("tab", { name: "notes.txt", selected: true })).toBeInTheDocument();
     expect(screen.getByText("UTF-8")).toBeInTheDocument();
     expect(screen.getByText("CRLF")).toBeInTheDocument();
+    expect(screen.getByText("Plain text")).toBeInTheDocument();
     expect(fake.callsOf("read_text_file")).toEqual([{ path: NOTES, allowDownload: false }]);
     expect(fake.unknown).toEqual([]);
+  });
+
+  it("shows the language of a code file in the status line", async () => {
+    const { user } = await start([`${HOME}\\app.tsx`, `${HOME}\\setup.ps1`]);
+    await editFile(user, "app.tsx");
+    expect(screen.getByText("TypeScript JSX")).toBeInTheDocument();
+    await user.click(tabBar().getAllByRole("tab")[0]);
+    await editFile(user, "setup.ps1");
+    expect(screen.getByText("PowerShell")).toBeInTheDocument();
   });
 
   it("does not offer Edit in tab for a file that is not text", async () => {

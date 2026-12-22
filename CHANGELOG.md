@@ -9,6 +9,9 @@ Entries for 0.4.0 and older keep their original wording.
 
 ## [Unreleased]
 
+### Added
+- Code files opened with **Edit in tab** now have colours: JavaScript, TypeScript, Python, Rust, C, C++, C#, Java, Go, HTML, CSS, XML, YAML, TOML, INI, PowerShell and SQL. Code blocks in Markdown files get colours too. The status line shows the language. Double-click still opens code files in their default app. (#106)
+
 ### Fixed
 - Files that end in `.markdown` now open in the editor tab, like `.md` files. Right-click shows **Edit in tab**, and double-click opens them in a tab when that setting is on. Search also lists them under **Text & code**. (#105)
 

@@ -1,6 +1,6 @@
-// CodeMirror 6, set up for the editor tab (decision 0014). The only file that imports CodeMirror:
-// it is in the editor's own chunk, so start-up does not load it. Screen tests replace this file.
-import { EditorState } from "@codemirror/state";
+// CodeMirror 6, set up for the editor tab (decision 0014). Only this file and cmLanguages.ts import CodeMirror:
+// both are in the editor's own chunk, so start-up does not load them. Screen tests replace this file.
+import { Compartment, EditorState } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -12,11 +12,10 @@ import {
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from "@codemirror/search";
-import { bracketMatching, HighlightStyle, LanguageSupport, syntaxHighlighting } from "@codemirror/language";
-import { json } from "@codemirror/lang-json";
-import { markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
+import { bracketMatching, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import type { EditorLanguage } from "./editorText";
+import { loadLanguage } from "./cmLanguages";
+import type { EditorLanguage } from "./editorLanguages";
 
 export interface EditorOptions {
   parent: HTMLElement;
@@ -40,17 +39,21 @@ export interface CodeEditor {
 }
 
 // Colours come from the app's theme (src/styles/editor.css), so light and dark both work.
+// A rule for a tag also covers the tags made from it (t.keyword covers t.controlKeyword); a more exact rule wins.
 const highlight = HighlightStyle.define([
   { tag: t.heading, color: "var(--syn-heading)", fontWeight: "600" },
   { tag: [t.strong], fontWeight: "600" },
   { tag: [t.emphasis], fontStyle: "italic" },
   { tag: [t.link, t.url], color: "var(--syn-link)" },
-  { tag: [t.string], color: "var(--syn-string)" },
-  { tag: [t.number, t.bool, t.null], color: "var(--syn-number)" },
-  { tag: [t.propertyName], color: "var(--syn-key)" },
+  { tag: [t.string, t.character, t.regexp, t.escape], color: "var(--syn-string)" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syn-number)" },
+  { tag: [t.propertyName, t.attributeName], color: "var(--syn-key)" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], color: "var(--syn-function)" },
+  { tag: [t.typeName, t.className, t.namespace], color: "var(--syn-type)" },
+  { tag: [t.tagName], color: "var(--syn-tag)" },
   { tag: [t.monospace, t.processingInstruction], color: "var(--syn-code)" },
   { tag: [t.comment, t.meta], color: "var(--muted)" },
-  { tag: [t.keyword, t.list, t.quote], color: "var(--syn-keyword)" },
+  { tag: [t.keyword, t.self, t.list, t.quote], color: "var(--syn-keyword)" },
 ]);
 
 const theme = EditorView.theme({
@@ -74,12 +77,9 @@ const theme = EditorView.theme({
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
 });
 
-// Markdown without `markdown()`: that adds HTML, CSS and JavaScript colouring for code blocks, which more than
-// doubles the editor's size. The Markdown keys still continue lists on Enter.
-const languageExtension = (l: EditorLanguage) =>
-  l === "markdown" ? [new LanguageSupport(markdownLanguage), keymap.of(markdownKeymap)] : l === "json" ? [json()] : [];
-
 export function createEditor(o: EditorOptions): CodeEditor {
+  // The language loads after the text shows (its own file, see cmLanguages.ts). Until then the text has no colours.
+  const language = new Compartment();
   const view = new EditorView({
     parent: o.parent,
     state: EditorState.create({
@@ -97,7 +97,7 @@ export function createEditor(o: EditorOptions): CodeEditor {
         // No Tab key binding: Tab moves the keyboard out of the editor, as in the rest of the app.
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
         syntaxHighlighting(highlight),
-        languageExtension(o.language),
+        language.of([]),
         EditorState.readOnly.of(o.readOnly),
         EditorView.contentAttributes.of({ "aria-label": o.label }),
         theme,
@@ -113,6 +113,13 @@ export function createEditor(o: EditorOptions): CodeEditor {
     }),
   });
   let saved = view.state.doc;
+  let open = true;
+  loadLanguage(o.language)
+    .then((support) => {
+      if (open && support) view.dispatch({ effects: language.reconfigure(support) });
+    })
+    // A language that fails to load leaves the text plain. Editing and saving still work.
+    .catch(() => {});
   return {
     snapshot: () => {
       const doc = view.state.doc;
@@ -128,6 +135,9 @@ export function createEditor(o: EditorOptions): CodeEditor {
     find: () => {
       openSearchPanel(view);
     },
-    destroy: () => view.destroy(),
+    destroy: () => {
+      open = false;
+      view.destroy();
+    },
   };
 }

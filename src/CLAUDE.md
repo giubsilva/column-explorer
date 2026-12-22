@@ -66,7 +66,8 @@ One folder for each feature. Code that more than one feature uses is in `lib/` o
 | Sidebar                                    | `sidebar/Sidebar.tsx`                                               | `Sidebar`                       |
 | Terminal                                   | `terminal/TerminalPane.tsx`, `termTitle.ts`, `terminalSchemes.ts`   | `TerminalPane`, `parseTitle`    |
 | Editor tab: file, save, status line        | `editor/EditorPane.tsx` (loaded when first needed)                  | `EditorPane`                    |
-| Editor: CodeMirror set-up (only import)    | `editor/cmEditor.ts`                                                | `createEditor`                  |
+| Editor: CodeMirror set-up                  | `editor/cmEditor.ts`                                                | `createEditor`                  |
+| Editor: languages, each loaded when needed | `editor/cmLanguages.ts`, `editor/editorLanguages.ts`                | `loadLanguage`, `languageOf`    |
 | Editor: unsaved changes, Ctrl+S, on close  | `editor/editorRegistry.ts`                                          | `useDirtyTabs`, `saveEditor`    |
 | Editor: which files, labels, messages      | `editor/editorText.ts`                                              | `canEdit`, `editorErrorText`    |
 | Editor: ask before the window closes       | `editor/useCloseGuard.ts`                                           | `useCloseGuard`                 |
@@ -121,4 +122,5 @@ Search for the class name to find its file.
 - Do not call a side effect inside a `setState` updater. React StrictMode runs updaters twice.
 - Handle each promise: `await` it, return it, or add `.catch`. Use `void` only when a failure is harmless.
 - Close a tab only through `closePane`. It asks about unsaved changes in an editor tab.
-- Import CodeMirror only in `editor/cmEditor.ts`, so it stays out of the start-up JavaScript.
+- Import CodeMirror only in `editor/cmEditor.ts` and `editor/cmLanguages.ts`, so it stays out of the start-up JavaScript.
+- Load each editor language with `import()` in `editor/cmLanguages.ts`. Do not import a language package directly.

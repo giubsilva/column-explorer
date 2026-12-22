@@ -1,16 +1,9 @@
 // Words and choices for the editor tab that need no screen: which files it opens, labels and messages.
 import type { EditorError, Entry, TextEncoding, TextFile } from "../lib/types";
 import { kindOf, formatSize } from "../lib/format";
-import { baseName } from "../lib/paths";
 
 /** Files that double-click opens in a tab when the setting "Open text files in a tab" is on. */
 export const TAB_TYPES = ["txt", "md", "markdown", "json", "log"];
-
-const extOf = (path: string) => {
-  const name = baseName(path);
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : null;
-};
 
 /** "Edit in tab" is offered for text files (the same list as the text preview). */
 export const canEdit = (entry: Pick<Entry, "isDir" | "extension" | "appId">) =>
@@ -19,21 +12,6 @@ export const canEdit = (entry: Pick<Entry, "isDir" | "extension" | "appId">) =>
 /** Double-click opens this file in a tab (setting on). */
 export const opensInTab = (entry: Pick<Entry, "isDir" | "extension">) =>
   !entry.isDir && TAB_TYPES.includes(entry.extension ?? "");
-
-export type EditorLanguage = "markdown" | "json" | "text";
-
-export function languageOf(path: string): EditorLanguage {
-  const ext = extOf(path);
-  if (ext === "md" || ext === "markdown") return "markdown";
-  if (ext === "json") return "json";
-  return "text";
-}
-
-export const LANGUAGE_LABELS: Record<EditorLanguage, string> = {
-  markdown: "Markdown",
-  json: "JSON",
-  text: "Plain text",
-};
 
 export const ENCODING_LABELS: Record<TextEncoding, string> = {
   utf8: "UTF-8",
