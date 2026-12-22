@@ -32,6 +32,7 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
   const [attempt, setAttempt] = useState(0);
   const [dirty, setDirtyShown] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const [tabMoves, setTabMoves] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<CodeEditor | null>(null);
   const dirtyRef = useRef(false);
@@ -79,11 +80,14 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
         setDirty(paneId, d);
       },
       onCursor: (line, col) => setCursor({ line, col }),
+      onTabMovesFocus: setTabMoves,
     });
     editor.current = ed;
     return () => {
       ed.destroy();
       editor.current = null;
+      // A new editor (after Reload) starts with Tab indenting again.
+      setTabMoves(false);
     };
   }, [loaded, language, name, paneId]);
 
@@ -293,6 +297,9 @@ export function EditorPane({ paneId, path, active, toast, onFocus, onShowInFolde
           >
             {file.lineEnding.toUpperCase()}
             {file.mixedLineEndings && " (mixed)"}
+          </span>
+          <span aria-live="polite" title={tabMoves ? "Press Ctrl+M to make Tab indent again." : undefined}>
+            {tabMoves && "Tab moves focus"}
           </span>
           <span>{LANGUAGE_LABELS[language]}</span>
         </footer>

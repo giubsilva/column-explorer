@@ -111,6 +111,7 @@ Search for the class name to find its file.
   - Check the commands sent with `fake.callsOf("rename_path")`. Make a command fail with `fake.answers.set(...)`.
   - A new Tauri command: add its answer to `fakeBackend.ts`. `fake.unknown` lists commands without one.
   - Editor tab tests: `vi.mock("./cmEditor", () => import("../test/fakeCodeMirror"))` and the steps in `test/editorTab.ts`.
+  - Keys in the real CodeMirror: `editor/cmEditor.test.ts` sends `keydown` events to `.cm-content`.
 - `test/setup.ts` runs before each test file: it adds missing browser features and cleans up after each test.
 
 ## Rules

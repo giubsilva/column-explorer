@@ -29,7 +29,14 @@ const LOADERS: Record<CodeLanguage, () => Promise<LanguageSupport>> = {
   xml: () => import("@codemirror/lang-xml").then((m) => m.xml()),
   yaml: () => import("@codemirror/lang-yaml").then((m) => m.yaml()),
   toml: () => stream(import("@codemirror/legacy-modes/mode/toml").then((m) => m.toml)),
-  ini: () => stream(import("@codemirror/legacy-modes/mode/properties").then((m) => m.properties)),
+  // The properties parser has no comment mark; INI files use ";", so Ctrl+/ can comment lines.
+  ini: () =>
+    stream(
+      import("@codemirror/legacy-modes/mode/properties").then((m) => ({
+        ...m.properties,
+        languageData: { commentTokens: { line: ";" } },
+      })),
+    ),
   powershell: () => stream(import("@codemirror/legacy-modes/mode/powershell").then((m) => m.powerShell)),
   sql: () => import("@codemirror/lang-sql").then((m) => m.sql()),
 };

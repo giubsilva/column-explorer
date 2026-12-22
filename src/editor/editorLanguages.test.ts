@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LANGUAGE_BY_EXT, LANGUAGE_LABELS, languageOf } from "./editorLanguages";
+import { detectIndent, LANGUAGE_BY_EXT, LANGUAGE_LABELS, languageOf } from "./editorLanguages";
 import { typeOf } from "../search/fileTypes";
 import { canEdit } from "./editorText";
 
@@ -50,5 +50,19 @@ describe("editor languages", () => {
 
   it("has a label for every language", () => {
     for (const language of LANGUAGE_BY_EXT.values()) expect(LANGUAGE_LABELS[language]).toBeTruthy();
+  });
+});
+
+describe("detectIndent", () => {
+  it("finds the indent the file uses", () => {
+    expect(detectIndent("a\n  b\n    c\n  d")).toBe("  ");
+    expect(detectIndent("def f():\n    x = 1\n    if x:\n        y()")).toBe("    ");
+    expect(detectIndent("{\n\tx\n\t\ty\n}")).toBe("\t");
+    expect(detectIndent("a\r\n  b\r\n")).toBe("  ");
+  });
+
+  it("uses 4 spaces when no line is indented", () => {
+    expect(detectIndent("")).toBe("    ");
+    expect(detectIndent("a\nb")).toBe("    ");
   });
 });

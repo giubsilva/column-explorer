@@ -105,7 +105,11 @@ export const SHORTCUTS: Shortcut[] = [
   { group: "Editor tab", label: "Save", keys: k("Ctrl S") },
   { group: "Editor tab", label: "Find in the text", keys: k("Ctrl F") },
   { group: "Editor tab", label: "Undo / redo", keys: k("Ctrl Z", "Ctrl Y") },
-  { group: "Editor tab", label: "Leave the text (to the next button)", keys: k("Tab") },
+  { group: "Editor tab", label: "Indent / outdent the lines", keys: k("Tab", "Shift Tab") },
+  { group: "Editor tab", label: "Tab moves the focus out of the text (on / off)", keys: k("Ctrl M") },
+  { group: "Editor tab", label: "Leave the text once: press Esc, then Tab", keys: k("Esc") },
+  { group: "Editor tab", label: "Comment / uncomment the lines", keys: k("Ctrl /") },
+  { group: "Editor tab", label: "Fold / unfold the code block", keys: k("Ctrl Shift [", "Ctrl Shift ]") },
 
   // Tabs and split
   { group: "Tabs and split", label: "New tab", keys: k("Ctrl T"), run: { key: "t", ctrl: true } },

@@ -1,5 +1,5 @@
-// Screen tests for the editor tab (#4). CodeMirror does not run in jsdom, so a text box takes its place:
-// the tests check what the app does around the editor (open, save, questions), not CodeMirror itself.
+// Screen tests for the editor tab (#4). A text box takes the place of CodeMirror (test/fakeCodeMirror.ts):
+// the tests check what the app does around the editor (open, save, questions). cmEditor.test.ts tests CodeMirror.
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { editorError, HOME, SAMPLE_TEXT_FILE } from "../test/fakeBackend";
@@ -28,6 +28,17 @@ describe("editor tab", () => {
     await user.click(tabBar().getAllByRole("tab")[0]);
     await editFile(user, "setup.ps1");
     expect(screen.getByText("PowerShell")).toBeInTheDocument();
+  });
+
+  it("shows in the status line when Tab moves the focus (Ctrl+M on and off)", async () => {
+    const { user } = await start();
+    const box = await editNotes(user);
+    await user.click(box);
+    expect(screen.queryByText("Tab moves focus")).not.toBeInTheDocument();
+    await user.keyboard("{Control>}m{/Control}");
+    expect(screen.getByText("Tab moves focus")).toBeInTheDocument();
+    await user.keyboard("{Control>}m{/Control}");
+    expect(screen.queryByText("Tab moves focus")).not.toBeInTheDocument();
   });
 
   it("does not offer Edit in tab for a file that is not text", async () => {

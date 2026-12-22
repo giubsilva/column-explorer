@@ -81,3 +81,14 @@ Effects (measured with `npm run build`):
 - A language file is 1–104 kB, plus one shared parser file of 27 kB.
 - A Markdown file loads about 220 kB more, because Markdown includes HTML, CSS and JavaScript for code blocks.
 - Tests: `src/editor/cmLanguages.test.ts` loads each language. `src/editor/editorLanguages.test.ts` checks the extensions.
+
+Code editing (#106, part 2):
+- Tab indents and Shift+Tab outdents. Before, Tab moved the keyboard out of the text.
+- Ctrl+M switches Tab to move the keyboard out of the text. The status line shows "Tab moves focus".
+  Esc, then Tab, leaves the text once. Read-only text never takes Tab. So no keyboard user is trapped.
+- Indent with the unit that the file already uses: a tab, or 2, 4 or 8 spaces (`detectIndent`). Otherwise 4 spaces.
+- Auto-indent, closing brackets and quotes, Ctrl+/ comments, folding (Ctrl+Shift+[ and Ctrl+Shift+]).
+- No Ctrl+Alt+character keys (`withoutAltGrKeys`). Windows sends AltGr as Ctrl+Alt, and many keyboards type
+  \, [ and ] with AltGr. So "fold all" (Ctrl+Alt+[ and Ctrl+Alt+]) has no key.
+- Effects: the editor file is 370.0 kB (120.1 kB compressed), 20 kB more. The main JavaScript is 382.4 kB (budget 400 kB).
+  Tests: `src/editor/cmEditor.test.ts` runs the real CodeMirror in jsdom.

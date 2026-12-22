@@ -79,3 +79,30 @@ export function languageOf(path: string): EditorLanguage {
   const ext = extOf(path);
   return (ext && LANGUAGE_BY_EXT.get(ext)) || "text";
 }
+
+/**
+ * The indent that the file already uses: a tab, or 2, 4 or 8 spaces. New lines and Tab use it, so an edit does not
+ * mix indents. A file with no indented lines gets 4 spaces.
+ */
+export function detectIndent(text: string): string {
+  let tabs = 0;
+  let spaces = 0;
+  const steps = new Map<number, number>();
+  let last = 0;
+  for (const line of text.split("\n", 5000)) {
+    if (!line.trim()) continue;
+    if (line.startsWith("\t")) {
+      tabs++;
+      continue;
+    }
+    const width = line.length - line.trimStart().length;
+    if (width > 0) spaces++;
+    const step = width - last;
+    if (step === 2 || step === 4 || step === 8) steps.set(step, (steps.get(step) ?? 0) + 1);
+    last = width;
+  }
+  if (tabs > spaces) return "\t";
+  let best = 4;
+  for (const [step, count] of steps) if (count > (steps.get(best) ?? 0)) best = step;
+  return " ".repeat(best);
+}
